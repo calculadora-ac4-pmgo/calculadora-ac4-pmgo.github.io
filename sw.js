@@ -5,15 +5,15 @@
    o app. Até a v86 era network-first arquivo por arquivo: se a rede falhasse no meio
    de uma atualização, o app juntava arquivos novos com antigos do cache e podia
    nem abrir (relato do gestor no iPhone, 05/11/2026). */
-const CACHE = 'ac4-v102';
-const SW_VERSION = '102';
+const CACHE = 'ac4-v103';
+const SW_VERSION = '103';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=102',
-  './js/app.js?v=102',
-  './js/theme.js?v=102',
-  './js/inicio-seguro.js?v=102',
+  './css/styles.css?v=103',
+  './js/app.js?v=103',
+  './js/theme.js?v=103',
+  './js/inicio-seguro.js?v=103',
   // módulos importados sem query string (resolvidos pelo import de app.js)
   './js/modules/formato.mjs',
   './js/modules/calculo.mjs',
@@ -43,6 +43,10 @@ const SHELL = [
   './js/modules/ui/formulario.mjs',
   './js/modules/ui/modelos.mjs',
   './js/modules/ui/agenda-dias.mjs',
+  './js/modules/ir-normas.mjs',
+  './js/modules/ir.mjs',
+  './js/modules/contracheque.mjs',
+  './js/modules/ui/imposto-renda.mjs',
   './manifest.webmanifest',
   './assets/icon.svg',
   './assets/icon-maskable.svg',

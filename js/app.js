@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v102
+   Calculadora AC4 — v103
    Módulo principal: estado, ligação dos módulos de interface (js/modules/ui/),
    render() e init(). Regras de negócio, formatação e agenda vivem em js/modules/.
    ========================================================================== */
@@ -38,6 +38,7 @@ import { criarTextoEscala } from './modules/ui/texto-escala.mjs';
 import { criarFormulario, inicioPadrao } from './modules/ui/formulario.mjs';
 import { criarModelos } from './modules/ui/modelos.mjs';
 import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
+import { criarImpostoRenda } from './modules/ui/imposto-renda.mjs';
 
 (() => {
   'use strict';
@@ -48,7 +49,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   /* Versão da aplicação (sincronizada pelo tools/bump-version.mjs). Serve para
      carimbar o log de erros e detectar clientes presos em cache antigo:
      se __ac4Version no console divergir do rodapé/CHANGELOG, o SW não atualizou. */
-  const APP_VERSION = '102';
+  const APP_VERSION = '103';
 
   const STORAGE = {
     escalas:   'pmgoEscalas',
@@ -150,6 +151,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     $, on, estado, calcularEscala: (e) => calcularEscala(e), render: () => render(),
   });
   const explicarValor = criarExplicarValor({ $, on, estado, calcularEscala: (e) => calcularEscala(e) });
+  const impostoRenda = criarImpostoRenda({ $, on, toast, lerLocal });
   const formulario = criarFormulario({
     $, on, estado, toast, dialogConfirmar, haptic, salvar, clonarEscalas, aposProximoPaint, esperarProximoPaint,
     pedirArmazenamentoPersistente, agendarEscalaItem, PASSO_LISTA,
@@ -381,12 +383,14 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     explicarValor.ligarEventos();
     repetirSemana.ligarEventos();
     textoEscala.ligarEventos();
+    impostoRenda.ligarEventos();
 
     on('btnTheme', 'click', () =>
       aplicarTema(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
     on('btnPrint',     'click', imprimirRelatorio);
     on('btnExportCsv', 'click', exportarCSV);
     on('btnShare',     'click', abrirShareSheet);
+    on('btnIR',        'click', () => impostoRenda.abrir());
 
     on('mobileShare', 'click', abrirShareSheet);
 
