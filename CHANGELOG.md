@@ -1,5 +1,11 @@
 # Changelog
 
+## v110 — Aviso de novidades e atualização entre abas (AC4-007 antecipado)
+
+- Novidades não confirmadas continuam pendentes mesmo quando `pmgoVersion` já é a versão atual; primeira visita registra a linha de base sem abrir o aviso. Confirmação monotônica por versão de conteúdo, sem regressão entre abas.
+- PWA detecta controller mais novo em outra aba e oferece atualização explícita, inclusive se o worker já foi ativado. Banner identifica a versão quando conhecida. Sem recarga automática, sem limpar dados.
+- Bump sincroniza `data-conteudo`, badge, rodapé e lockfile; gate de release verifica igualdade das versões. Smoke cobre primeira visita, aviso pendente e reconhecimento mais recente. Homologação real de PWA entre abas pendente.
+
 ## v109 — Planejamento mensal com menos recálculos (AC4-004)
 
 - Agrupa escalas por mês em uma passagem por render; reaproveita os resumos atual/anterior no gráfico histórico e limita a consulta de horas ao mês selecionado. Mantém mesma ordem, textos e regras, sem cache entre renders.
