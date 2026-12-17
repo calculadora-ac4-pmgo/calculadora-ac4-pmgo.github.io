@@ -80,9 +80,12 @@ export function regraNormativaParaData(valor) {
 export const tabelaEscalaValida = (t) =>
   t && t.valores && ['AD', 'AN', 'VD', 'VN'].every((k) => Number.isFinite(t.valores[k]) && t.valores[k] > 0);
 
-function diaReferenciaOperacional(data, minutoDoDia, noturno) {
-  const ref = new Date(data);
-  if (noturno && minutoDoDia < 5 * 60) ref.setDate(ref.getDate() - 1);
+function diaReferenciaOperacional(data, minutoDoDia, noturno, ref) {
+  if (!noturno || minutoDoDia >= 5 * 60) return data.getDay();
+  /* Preserva a operação de calendário local (inclusive transições de fuso),
+     sem alocar outro Date a cada minuto da madrugada. */
+  ref.setTime(data.getTime());
+  ref.setDate(ref.getDate() - 1);
   return ref.getDay();
 }
 
@@ -106,11 +109,15 @@ export function calcularEscala(e, tabelaVigente = TABELA_OFICIAL) {
   /* Classificação minuto a minuto — Goiás não tem horário de verão, então não
      há saltos de relógio no intervalo. A madrugada até 04:59 pertence ao dia
      operacional anterior para preservar a faixa noturna iniciada às 22h. */
+  const inicioMs = ini.getTime();
+  const atual = new Date(inicioMs);
+  const ref = new Date(inicioMs);
   for (let i = 0; i < mins; i++) {
-    const atual = new Date(ini.getTime() + i * 60000);
+    atual.setTime(inicioMs + i * 60000);
     const td = atual.getHours() * 60 + atual.getMinutes();
     const noturno = td >= 22 * 60 || td < 5 * 60;
-    const vermelha = [5, 6, 0].includes(diaReferenciaOperacional(atual, td, noturno));
+    const dia = diaReferenciaOperacional(atual, td, noturno, ref);
+    const vermelha = dia === 5 || dia === 6 || dia === 0;
     cont[vermelha ? (noturno ? 'VN' : 'VD') : (noturno ? 'AN' : 'AD')]++;
   }
 

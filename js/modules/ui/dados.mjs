@@ -63,11 +63,15 @@ export function criarDados(ctx) {
     try {
       const legado = sessionStorage.getItem(STORAGE.escalas);
       if (legado) { const p = JSON.parse(legado); if (Array.isArray(p) && p.length) localStorage.setItem(STORAGE.escalas, legado); sessionStorage.removeItem(STORAGE.escalas); }
-      const carregadas = desserializarEscalas(localStorage.getItem(STORAGE.escalas));
+      const bruto = localStorage.getItem(STORAGE.escalas);
+      const carregadas = desserializarEscalas(bruto);
       estado.escalas = carregadas.escalas;
-      /* Regrava o formato normalizado e registra a versão do schema. Registros
-         inválidos são descartados antes de alcançar cálculo/renderização. */
-      if (salvar()) avisarRecalculadas(carregadas.recalculadas);
+      /* Normalização e vigência continuam obrigatórias. Evita regravar o
+         histórico e o schema no caminho crítico quando já estão idênticos.
+         A gravação de lançamentos/edições continua pelo salvar() original. */
+      const normalizado = JSON.stringify(estado.escalas);
+      const jaAtual = bruto === normalizado && lerLocal(STORAGE.schema) === STORAGE_SCHEMA_VERSION;
+      if (jaAtual || salvar()) avisarRecalculadas(carregadas.recalculadas);
       if (carregadas.rejeitadas) {
         registrarErro({ msg: `${carregadas.rejeitadas} registro(s) local(is) inválido(s) ignorado(s)`, src: 'storage', ln: 0, col: 0 });
       }
