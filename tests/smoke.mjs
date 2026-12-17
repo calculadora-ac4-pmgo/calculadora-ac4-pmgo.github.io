@@ -629,6 +629,18 @@ try {
     ok: [pi.semShare, pi.sincrona, pi.assincrona].every(n => /^Relatorio-AC4-.*\.pdf$/.test(n)) && pi.cancelado === '',
     detalhe: JSON.stringify({semShare:pi.semShare,sincrona:pi.sincrona,assincrona:pi.assincrona,cancelado:pi.cancelado}) });
 
+  // Os quatro downloads simulados enfileiram toasts de sucesso (3,5s + 320ms).
+  // Aguarda a fila real esvaziar antes de provocar um erro independente.
+  // Não altera temporizadores da aplicação nem a janela de verificação do erro.
+  const filaPdf = await cdp.enviar('Runtime.evaluate', {
+    expression: `(async()=>{const limite=Date.now()+30000;
+      while(document.querySelector('#toastRegion .toast') && Date.now()<limite)
+        await new Promise(r=>setTimeout(r,100));
+      return !document.querySelector('#toastRegion .toast');})()`,
+    awaitPromise: true, returnByValue: true,
+  }, sessionId);
+  if (filaPdf.exceptionDetails || filaPdf.result.value !== true) throw new Error('Fila de avisos do PDF não esvaziou');
+
   // Falha ao montar o relatório: nunca em silêncio. Mostra aviso e não abre a impressão.
   const falhaPdf = await cdp.enviar('Runtime.evaluate', {
     expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));document.getElementById('prSummary').remove();
