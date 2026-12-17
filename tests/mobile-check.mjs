@@ -475,6 +475,57 @@ const ROTEIRO_MOBILE = `(async () => {
   return JSON.stringify(passos);
 })()`;
 
+/* Regresão do caso relatado: sexta 08/01 18h–sábado 08h; sábado 24h.
+   Hit test real da interface em viewport curto, sem depender do seletor nativo. */
+const ROTEIRO_LOTE_CONSECUTIVO = `(async () => {
+  const passos=[];
+  const ok=(nome,cond,detalhe='')=>passos.push({nome,ok:!!cond,detalhe:String(detalhe)});
+  const $=id=>document.getElementById(id);
+  const espera=ms=>new Promise(r=>setTimeout(r,ms));
+  const aguardar=async fn=>{for(let i=0;i<60&&!fn();i++)await espera(50);return !!fn();};
+  const dia=data=>document.querySelector('#loteGrade [data-data="'+data+'"]');
+  const tocar=el=>{const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&el.contains(hit);};
+  for(let i=0;i<60&&!document.documentElement.classList.contains('app-ready');i++)await espera(50);
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  const anterior=JSON.parse(localStorage.getItem('pmgoEscalas')||'[]').length;
+  $('escalaInicio').value='2027-01-08T18:00';
+  $('escalaInicio').dispatchEvent(new Event('change',{bubbles:true}));
+  $('escalaDuracao').value='14';
+  $('escalaDuracao').dispatchEvent(new Event('change',{bubbles:true}));
+  $('btnSubmit').click();
+  const dlg=$('dialogLote');
+  ok('Caso 08/01: calendário abre automaticamente',await aguardar(()=>dlg.open)&&dia('2027-01-08')?.classList.contains('is-base'));
+  await espera(300);
+  const gravado=localStorage.getItem('pmgoEscalas');
+  dia('2027-01-09')?.click();
+  await espera(100);
+  const editar=$('loteAtalhoEditar');
+  ok('Caso 09/01: editar horário é visível e tocável',tocar(editar)&&editar.textContent.includes('09/01'),editar.getBoundingClientRect().top);
+  editar.click();await espera(100);
+  const inicio=document.querySelector('#loteEditar [data-inicio="08:00"]');
+  const dur=document.querySelector('#loteEditar [data-horas="24"]');
+  ok('Caso 09/01: atalho 08h acessível sem teclado',tocar(inicio),inicio.getBoundingClientRect().top);
+  inicio.click();
+  ok('Caso 09/01: início alterado para 08h',$('loteHora').value==='08:00'&&inicio.getAttribute('aria-pressed')==='true');
+  dur.scrollIntoView({block:'center',behavior:'instant'});await espera(50);
+  ok('Caso 09/01: 24h tocável',tocar(dur));
+  dur.click();
+  ok('Caso 09/01: término 10/01 às 08h, 24 horas, sem conflito',$('loteFimData').value==='2027-01-10'&&$('loteFimHora').value==='08:00'&&dur.getAttribute('aria-pressed')==='true'&&!$('loteLancar').disabled&&$('loteDiaConferencia').textContent.includes('Dom 10/01 08:00 · 24h'),$('loteDiaConferencia').textContent);
+  $('loteHora').value='07:59';$('loteHora').dispatchEvent(new Event('change',{bubbles:true}));
+  ok('Caso 09/01: sobreposição de 1 minuto continua bloqueada',$('loteLancar').disabled&&dia('2027-01-09')?.classList.contains('is-problema'));
+  inicio.click();
+  ok('Caso 09/01: início 08h libera e conserva 24h',!$('loteLancar').disabled&&$('loteFimData').value==='2027-01-10'&&$('loteFimHora').value==='08:00');
+  $('loteEditarOk').click();await espera(100);
+  ok('Caso 09/01: voltar mantém dia marcado e foco na grade',dia('2027-01-09')?.getAttribute('aria-pressed')==='true'&&document.activeElement===dia('2027-01-09'));
+  ok('Caso 09/01: nenhum registro adicional sem confirmação',localStorage.getItem('pmgoEscalas')===gravado);
+  $('loteLancar').click();await aguardar(()=>$('loteResultadoTexto').textContent.includes('1 escala lançada'));
+  const lista=JSON.parse(localStorage.getItem('pmgoEscalas')||'[]');
+  ok('Caso 08–10/01: exatamente duas escalas, intervalos corretos',lista.length===anterior+2&&lista.some(e=>e.inicio==='2027-01-08T18:00'&&e.fim==='2027-01-09T08:00')&&lista.some(e=>e.inicio==='2027-01-09T08:00'&&e.fim==='2027-01-10T08:00'));
+  $('loteConcluir').click();
+  localStorage.removeItem('pmgoEscalas');
+  return JSON.stringify(passos);
+})()`;
+
 /* AC4-012: fluxo de campo em tela curta, CPU limitada. Sem dados reais.
    Mede geometria, coerência imediata dos campos e confirmação explícita. */
 const ROTEIRO_CAMPO = `(async () => {
@@ -1141,6 +1192,8 @@ try {
     await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_ANDROID_TECLADO, 'AC4-009 Android 393×852 — teclado simulado, CPU 4×');
     await rodarViewport(cdp, sessionId, porta, 360, 640, ROTEIRO_CAMPO, 'AC4-012 Campo 360×640 — CPU 4×');
     await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_CAMPO, 'AC4-012 Campo 393×852 — CPU 4×');
+    await rodarViewport(cdp, sessionId, porta, 360, 640, ROTEIRO_LOTE_CONSECUTIVO, 'Regressão 08–10/01/2027 — 360×640 CPU 4×');
+    await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_LOTE_CONSECUTIVO, 'Regressão 08–10/01/2027 — 393×852 CPU 4×');
   } finally {
     await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
   }

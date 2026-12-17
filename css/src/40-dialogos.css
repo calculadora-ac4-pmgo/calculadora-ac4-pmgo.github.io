@@ -413,6 +413,10 @@
   .lote-dialog { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; scroll-padding-bottom: 112px; overscroll-behavior-y: contain; }
   .lote-fim-parte .control { font-size: 1rem; }
 }
+@media (min-width: 360px) and (max-width: 374px) {
+  .lote-body { padding-inline: 8px; }
+  .lote-grade, .lote-semana { gap: 3px; }
+}
 .lote-aviso:empty { display: none; }
 .lote-aviso { margin: 0 0 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); font-size: var(--fs-leitura); font-weight: 650; }
 .lote-editar { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
