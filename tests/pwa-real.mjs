@@ -245,8 +245,10 @@ try {
   await B.avaliar(`document.dispatchEvent(new Event('visibilitychange')); window.dispatchEvent(new Event('focus')); true`);
   await B.aguardar(banner(vB), 'banner B na segunda aba');
   exigir(await A.avaliar(pronto(vA)) && await B.avaliar(pronto(vA)), 'nova release espera sem recarregar abas');
+  await cdp.enviar('Target.activateTarget', { targetId: A.targetId });
   await A.avaliar(clicar('updateLater'));
   exigir(await A.avaliar(`document.getElementById('updateBanner').classList.contains('hidden')`), 'adiamento oculta o banner');
+  await cdp.enviar('Target.activateTarget', { targetId: B.targetId });
   await B.avaliar(`document.getElementById('escalaDescricao').value = 'rascunho sintético'; document.getElementById('updateNow').click(); true`);
   await B.aguardar(`document.getElementById('dialogConfirm').open`, 'confirmação de rascunho');
   await B.avaliar(clicar('dialogCancel'));
@@ -256,6 +258,7 @@ try {
   await B.aguardar(versaoAtiva(vB), 'worker B ativo');
   await A.aguardar(banner(vB), 'banner adiado reaparece após ativação em outra aba');
   exigir(await A.avaliar(pronto(vA)), 'aba que adiou continua executando a release anterior');
+  await cdp.enviar('Target.activateTarget', { targetId: A.targetId });
   await A.avaliar(`document.getElementById('escalaDescricao').value = 'segundo rascunho'; document.getElementById('updateNow').click(); true`);
   await A.aguardar(`document.getElementById('dialogConfirm').open`, 'rascunho protegido com worker já ativo');
   await A.avaliar(clicar('dialogCancel'));

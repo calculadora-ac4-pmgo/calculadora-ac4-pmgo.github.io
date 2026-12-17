@@ -1,5 +1,11 @@
 # Changelog
 
+## v113 — Atualização PWA mais segura (AC4-007)
+
+- Distingue worker em espera de worker ativo: aviso adiado volta quando outra aba ativa a versão; não troca uma oferta mais recente por controlador anterior.
+- Impede recarga durante edição, sheet, envio ou diálogo; confirma descarte de campos não salvos e revalida a fotografia do formulário após ativação. Adiar cancela o pedido local de recarga, não a ativação já solicitada. Timeouts associados ao pedido, sem reload automático.
+- Consulta atualizações no foco/visibilidade/conexão e a cada cinco minutos em aba visível, com contenção de consultas; não muda a estratégia de cache. Gate Chrome real com duas releases sintéticas, múltiplas abas, rascunho, instalação incompleta, abertura e lançamento offline. Homologação em aparelhos físicos permanece pendente.
+
 ## v112 — Carregamento inicial mais eficiente (AC4-006)
 
 - Reduz alocações de Date na classificação minuto a minuto: reutiliza dois objetos locais e mantém a operação de calendário para a madrugada. Sem mudança de faixas, arredondamento, tarifas ou valores.
