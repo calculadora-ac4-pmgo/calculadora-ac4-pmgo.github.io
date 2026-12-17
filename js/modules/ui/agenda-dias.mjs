@@ -123,6 +123,11 @@ export function criarAgendaDias(ctx) {
     painel.classList.toggle('hidden', !selecionado);
     /* v92: os campos de horário abrem junto com o dia (sem o passo "Alterar"). */
     $('loteEditar')?.classList.toggle('hidden', !selecionado);
+    const atalho = $('loteAtalhoEditar');
+    if (atalho) {
+      atalho.classList.toggle('hidden', !selecionado);
+      if (selecionado) atalho.textContent = `Editar ${rotuloDia(selecionado)}`;
+    }
     if (!selecionado) return;
     const marcado = marcados.has(selecionado);
     $('loteDiaTexto').textContent = textoIntervalo(selecionado);
@@ -133,6 +138,23 @@ export function criarAgendaDias(ctx) {
     $('loteHora').value = inicio.slice(11, 16);
     $('loteFimData').value = fim.slice(0, 10);
     $('loteFimHora').value = fim.slice(11, 16);
+    const duracao = horarioAtual(selecionado).duracaoMin;
+    const resumo = $('loteDiaConferencia');
+    if (resumo) resumo.textContent = `${rotuloDia(inicio.slice(0, 10))} ${inicio.slice(11, 16)} → ${rotuloDia(fim.slice(0, 10))} ${fim.slice(11, 16)} · ${Math.floor(duracao / 60)}h${duracao % 60 ? String(duracao % 60).padStart(2, '0') : ''}`;
+    document.querySelectorAll('#loteEditar [data-inicio]').forEach((chip) =>
+      chip.setAttribute('aria-pressed', String(chip.dataset.inicio === inicio.slice(11, 16))));
+    document.querySelectorAll('#loteEditar .lote-dur').forEach((chip) =>
+      chip.setAttribute('aria-pressed', String(Number(chip.dataset.horas) * 60 === duracao)));
+  }
+
+  /* A grade continua no lugar para marcar vários dias rapidamente.
+     O atalho leva aos controles sem procurar abaixo da dobra. */
+  function mostrarEditorDia() {
+    if (!selecionado) return;
+    const painel = $('loteDiaPainel');
+    if (!painel) return;
+    painel.scrollIntoView({ block: 'start', behavior: 'instant' });
+    $('loteHora')?.focus({ preventScroll: true });
   }
 
   /* v82: depois de lançar, a janela mostra o resultado (agenda / desfazer / concluir). */
@@ -282,7 +304,18 @@ export function criarAgendaDias(ctx) {
       const btn = ev.target.closest('.lote-dia');
       if (btn) tocarDia(btn);
     });
-    on('loteEditarOk', 'click', () => { selecionado = null; renderTudo(); });
+    on('loteAtalhoEditar', 'click', mostrarEditorDia);
+    on('loteEditarOk', 'click', () => {
+      const dia = selecionado;
+      selecionado = null;
+      renderTudo();
+      const botao = [...$('loteGrade').querySelectorAll('.lote-dia')].find((el) => el.dataset.data === dia);
+      botao?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      botao?.focus({ preventScroll: true });
+    });
+    document.querySelectorAll('#loteEditar [data-inicio]').forEach((chip) => {
+      chip.addEventListener('click', () => trocarHorario({ hora: chip.dataset.inicio }));
+    });
     on('loteHora', 'change', () => trocarHorario({ hora: $('loteHora').value }));
     const mudouTermino = () => {
       if ($('loteFimData').value && $('loteFimHora').value) trocarTermino(`${$('loteFimData').value}T${$('loteFimHora').value}`);

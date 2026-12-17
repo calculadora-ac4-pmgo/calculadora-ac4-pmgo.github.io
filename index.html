@@ -793,12 +793,20 @@
       <div class="lote-dia-painel hidden" id="loteDiaPainel" aria-live="polite">
         <div class="lote-dia-resumo">
           <span class="lote-dia-texto" id="loteDiaTexto"></span>
+          <span class="lote-dia-conferencia" id="loteDiaConferencia"></span>
         </div>
         <span class="lote-problema" id="loteDiaProblema"></span>
         <div class="lote-editar hidden" id="loteEditar">
           <div class="lote-editar-campos">
             <label class="fb-label" for="loteHora">Início</label>
-            <input class="control" id="loteHora" type="time">
+            <input class="control" id="loteHora" type="time" step="60">
+            <div class="lote-inicios" role="group" aria-label="Horários rápidos de início">
+              <button class="lote-inicio" type="button" data-inicio="07:00" aria-pressed="false">07h</button>
+              <button class="lote-inicio" type="button" data-inicio="08:00" aria-pressed="false">08h</button>
+              <button class="lote-inicio" type="button" data-inicio="18:00" aria-pressed="false">18h</button>
+              <button class="lote-inicio" type="button" data-inicio="19:00" aria-pressed="false">19h</button>
+            </div>
+            <span class="fb-label">Duração</span>
             <div class="lote-durs" role="group" aria-label="Duração">
               <button class="lote-dur" type="button" data-horas="12">12h</button>
               <button class="lote-dur" type="button" data-horas="14">14h</button>
@@ -810,7 +818,7 @@
               <label class="lote-fim-parte" for="loteFimHora"><span>Hora</span><input class="control" id="loteFimHora" type="time" step="60"></label>
             </div>
           </div>
-          <button class="btn btn-ghost" id="loteEditarOk" type="button">Pronto</button>
+          <button class="btn btn-ghost" id="loteEditarOk" type="button">Pronto, voltar ao calendário</button>
         </div>
       </div>
       <div class="lote-resultado hidden" id="loteResultado" role="status">
@@ -823,7 +831,10 @@
         </div>
       </div>
       <div class="lote-rodape" id="loteRodape">
-        <span class="lote-contador" id="loteContador" aria-live="polite">0 dias marcados</span>
+        <div class="lote-rodape-info">
+          <span class="lote-contador" id="loteContador" aria-live="polite">0 dias marcados</span>
+          <button class="btn btn-outline lote-atalho-editar hidden" id="loteAtalhoEditar" type="button">Editar dia</button>
+        </div>
         <button class="btn btn-primary" id="loteLancar" type="button" disabled>Lançar</button>
       </div>
     </div>
