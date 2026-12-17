@@ -389,6 +389,34 @@ try {
   passos.push({ nome: 'Atualização exibe novidades automaticamente uma única vez',
     ok: avisoAtualizacao.result.value === true, detalhe: String(avisoAtualizacao.result.value) });
 
+  // v106: quem viu a edição anterior ainda deve receber o novo conteúdo.
+  // Usa o identificador do conteúdo, não um número fixo que envelhece a cada release.
+  await cdp.enviar('Runtime.evaluate', {
+    expression: `(() => {
+      const d = document.getElementById('dialogNovidades');
+      const anterior = String(Number(window.__ac4Version) - 1);
+      localStorage.setItem('pmgoVersion', anterior);
+      localStorage.setItem('pmgoNovidadesVistas', String(Number(d.dataset.conteudo) - 1));
+    })()`,
+  }, sessionId);
+  const novaEdicao = cdp.aguardarEvento('Page.loadEventFired');
+  await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
+  await novaEdicao;
+  const avisoEdicao = await cdp.enviar('Runtime.evaluate', {
+    expression: `(async () => {
+      const limite = performance.now() + 2000;
+      while (!document.getElementById('dialogNovidades')?.open && performance.now() < limite)
+        await new Promise(r => setTimeout(r, 50));
+      const d = document.getElementById('dialogNovidades');
+      const aberto = !!d?.open;
+      document.getElementById('novidadesContinuar')?.click();
+      return aberto && !d.open && localStorage.getItem('pmgoNovidadesVistas') === window.__ac4Version;
+    })()`,
+    awaitPromise: true, returnByValue: true,
+  }, sessionId);
+  passos.push({ nome: 'Atualização com novo conteúdo aparece para quem já viu edição anterior',
+    ok: avisoEdicao.result.value === true, detalhe: String(avisoEdicao.result.value) });
+
   // Versão sem novidade nova: quem já viu o conteúdo atual (data-conteudo) não recebe o aviso de novo.
   await cdp.enviar('Runtime.evaluate', {
     expression: `localStorage.setItem('pmgoVersion','1'); localStorage.setItem('pmgoNovidadesVistas', document.getElementById('dialogNovidades').dataset.conteudo);`,
