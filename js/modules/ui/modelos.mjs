@@ -50,17 +50,24 @@ export function criarModelos(ctx) {
     atualizarResumoFim();
     atualizarChipsDuracao();
     atualizarResumoLancamento();
-    const temDetalhes = ![12, 14, 24].includes(horas) || !!descricao || (origem && origem !== 'AC4');
+    const temDetalhes = ![12, 14, 24].includes(horas) || (!!descricao && descricao !== 'Escala AC4') || (origem && origem !== 'AC4');
     setDetalhesAvancados(temDetalhes);
   }
 
   function repetirUltimaEscala() {
-    const ultima = [...estado.escalas].sort((a, b) => (parseDateTimeLocal(b.inicio) || new Date(b.inicio)) - (parseDateTimeLocal(a.inicio) || new Date(a.inicio)))[0];
+    let ultima = null, inicio = null, fim = null;
+    for (const escala of estado.escalas) {
+      const a = parseDateTimeLocal(escala.inicio);
+      const b = parseDateTimeLocal(escala.fim);
+      if (a && b && b > a && (!inicio || a > inicio)) {
+        ultima = escala; inicio = a; fim = b;
+      }
+    }
     if (!ultima) return;
-    const inicio = parseDateTimeLocal(ultima.inicio) || new Date(ultima.inicio);
-    const fim = parseDateTimeLocal(ultima.fim) || new Date(ultima.fim);
     const duracao = (fim - inicio) / 3600000;
-    const proximoInicio = toInputLocal(new Date(inicio.getTime() + 24 * 3600000));
+    const proximo = new Date(inicio);
+    proximo.setDate(proximo.getDate() + 1);
+    const proximoInicio = toInputLocal(proximo);
     preencherConfiguracaoRapida({ ...ultima, duracao }, proximoInicio);
     toast('Última escala preenchida para o dia seguinte. Confira e adicione.');
   }
@@ -96,8 +103,9 @@ export function criarModelos(ctx) {
       descricao: ($('escalaDescricao')?.value || '').trim(),
       origem: $('escalaOrigem')?.value || 'AC4',
     };
-    estado.modelos = existente ? estado.modelos.map((m) => m.id === existente.id ? modelo : m) : [...estado.modelos, modelo].slice(-20);
-    if (!salvarModelos()) return false;
+    const anteriores = estado.modelos;
+    estado.modelos = existente ? anteriores.map((m) => m.id === existente.id ? modelo : m) : [...anteriores, modelo].slice(-20);
+    if (!salvarModelos()) { estado.modelos = anteriores; return false; }
     renderModelos();
     $('templateSelect').value = modelo.id;
     $('btnDeleteTemplate')?.classList.remove('hidden');
@@ -112,11 +120,11 @@ export function criarModelos(ctx) {
     if (!modelo) return;
     const ok = await dialogConfirmar(`Excluir o modelo “${modelo.nome}”?`);
     if (!ok) return;
-    estado.modelos = estado.modelos.filter((m) => m.id !== id);
-    if (salvarModelos()) {
-      renderModelos();
-      toast('Modelo excluído.');
-    }
+    const anteriores = estado.modelos;
+    estado.modelos = anteriores.filter((m) => m.id !== id);
+    if (!salvarModelos()) { estado.modelos = anteriores; return; }
+    renderModelos();
+    toast('Modelo excluído.');
   }
 
   function ligarEventos() {

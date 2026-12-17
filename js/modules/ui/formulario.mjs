@@ -44,6 +44,26 @@ export function inicioPadrao(escalas, agora = new Date()) {
   return `${toInputLocal(agora).slice(0, 10)}T${horaUltimaEscala(escalas)}`;
 }
 
+/** Dia de referência local, inclusive virada de mês/ano. */
+export function diaRapido(deslocamento, agora = new Date()) {
+  const data = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate() + deslocamento);
+  return toInputLocal(data).slice(0, 10);
+}
+
+/** Muda o dia escolhido, mantendo a hora e a duração válida.
+ * Sem término válido ou duração explícita, não inventa um horário final. */
+export function intervaloDiaRapido(inicio, fim, duracao, dia, horaPadrao = '07:00') {
+  const atual = parseDateTimeLocal(inicio);
+  const hora = atual ? toInputLocal(atual).slice(11, 16) : horaPadrao;
+  const novoInicio = combinarDataHoraLocal(dia, hora);
+  if (!novoInicio) return null;
+  const novo = toInputLocal(novoInicio);
+  const anterior = validarIntervaloEscala(inicio, fim);
+  const horas = [12, 14, 24].includes(Number(duracao)) ? Number(duracao)
+    : anterior.ok ? (anterior.fim - anterior.inicio) / 3600000 : 0;
+  return { inicio: novo, fim: horas > 0 ? calcularTerminoPorDuracao(novo, horas) : '' };
+}
+
 export function criarFormulario(ctx) {
   const { $, on, estado, toast, dialogConfirmar, haptic, salvar, render, calcularEscala, clonarEscalas,
     aposProximoPaint, esperarProximoPaint, pedirArmazenamentoPersistente, mostrarInstalacaoAposConversao,
@@ -369,6 +389,13 @@ export function criarFormulario(ctx) {
     const valor = $('btnSubmitResult');
     if (!label || !valor) return;
     label.textContent = estado.editandoId === null ? 'Adicionar' : 'Salvar';
+    const conferencia = $('confirmacaoRapida');
+    if (conferencia) {
+      conferencia.hidden = !resultado;
+      conferencia.textContent = resultado
+        ? `${fmtDataHora($('escalaInicio').value)} → ${fmtDataHora($('escalaFim').value)} · ${rotuloQuantidadePm(qtd)}`
+        : '';
+    }
     if (!resultado) {
       valor.textContent = '';
       valor.setAttribute('aria-hidden', 'true');
@@ -420,6 +447,28 @@ export function criarFormulario(ctx) {
     const hora = $(`${id}Hora`);
     if (data) data.value = normalizado ? normalizado.slice(0, 10) : '';
     if (hora) hora.value = normalizado ? normalizado.slice(11, 16) : '';
+    if (id === 'escalaInicio') atualizarDiasRapidos();
+  }
+
+  function atualizarDiasRapidos() {
+    const data = $('escalaInicio')?.value.slice(0, 10);
+    $('diaRapidoHoje')?.setAttribute('aria-pressed', String(data === diaRapido(0)));
+    $('diaRapidoAmanha')?.setAttribute('aria-pressed', String(data === diaRapido(1)));
+  }
+
+  function aplicarDiaRapido(deslocamento) {
+    const inicio = $('escalaInicio');
+    const fim = $('escalaFim');
+    const intervalo = intervaloDiaRapido(inicio.value, fim.value, $('escalaDuracao')?.value,
+      diaRapido(deslocamento), horaUltimaEscala(estado.escalas));
+    if (!intervalo) { toast('Confira a data e a hora de início.', { erro: true }); return; }
+    inicio.value = intervalo.inicio;
+    fim.value = intervalo.fim;
+    sincronizarTodosControlesDataHora();
+    atualizarResumoFim();
+    atualizarChipsDuracao();
+    atualizarResumoLancamento();
+    haptic(10);
   }
 
   function sincronizarTodosControlesDataHora() {
@@ -564,6 +613,8 @@ export function criarFormulario(ctx) {
       if (isMobileViewport()) fecharPainelLancamentoMobile();
     });
     on('toggleAdvanced', 'click', () => setDetalhesAvancados($('toggleAdvanced')?.getAttribute('aria-expanded') !== 'true'));
+    on('diaRapidoHoje', 'click', () => aplicarDiaRapido(0));
+    on('diaRapidoAmanha', 'click', () => aplicarDiaRapido(1));
     on('mobileAdd', 'click', () => {
       if (isMobileViewport()) {
         if (estado.sheetAberto) return;
@@ -573,7 +624,9 @@ export function criarFormulario(ctx) {
            A operação cara de tornar o fundo inerte continua pós-paint. */
         if (estado.editandoId === null) {
           setTituloSheet('Nova escala AC4');
-          setDetalhesAvancados(false);
+          /* Se houver detalhes de um preenchimento anterior, não os esconde.
+             Recuperação integral de rascunhos fica no AC4-013. */
+          setDetalhesAvancados(!!$('escalaDescricao')?.value.trim() || $('escalaOrigem')?.value !== 'AC4');
           $('escalaInicio').value = inicioPadrao(estado.escalas);
           sincronizarControlesDataHora('escalaInicio');
           if (!aplicarDuracao()) {
@@ -614,8 +667,11 @@ export function criarFormulario(ctx) {
     };
     on('escalaDuracao', 'input', aplicarDuracao);
     on('escalaDuracao', 'change', aplicarDuracao);
-    on('escalaInicio',  'input', aplicarDuracao);
-    on('escalaInicio',  'change', aplicarDuracao);
+    const atualizarInicio = () => {
+      if (!aplicarDuracao()) atualizarResumoLancamento();
+    };
+    on('escalaInicio',  'input', atualizarInicio);
+    on('escalaInicio',  'change', atualizarInicio);
     on('escalaInicio',  'input', () => sincronizarControlesDataHora('escalaInicio'));
     on('escalaInicio',  'change', () => sincronizarControlesDataHora('escalaInicio'));
     const marcarDuracaoPersonalizada = () => {
@@ -650,10 +706,12 @@ export function criarFormulario(ctx) {
           return;
         }
         if ($('escalaDuracao')) $('escalaDuracao').value = chip.dataset.horas;
-        atualizarChipsDuracao();
-        aposProximoPaint(() => {
-          if ($('escalaDuracao')?.value === chip.dataset.horas) aplicarDuracao();
-        });
+        /* Término e valor coerentes antes de um toque imediatamente
+           seguinte em Adicionar, mesmo em aparelho lento. */
+        if (!aplicarDuracao()) {
+          atualizarChipsDuracao();
+          atualizarResumoLancamento();
+        }
       });
     });
 

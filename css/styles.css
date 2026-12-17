@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v116
+   Calculadora AC4 — v117
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -1929,9 +1929,9 @@ textarea.control { min-height: 74px; resize: vertical; }
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: 10px;
+    gap: 4px;
     position: relative;
-    padding: 0 0 10px;
+    padding: 0 0 4px;
     margin-top: -8px;
   }
   .mobile-launch-handle {
@@ -1968,7 +1968,7 @@ textarea.control { min-height: 74px; resize: vertical; }
     margin: 0;
   }
   .mobile-launch-title { font-size: 1.24rem; font-weight: 800; letter-spacing: -0.02em; color: var(--text); }
-  .quick-launch-tools { margin: 0 0 16px; display: grid; grid-template-columns: 1fr auto; }
+  .quick-launch-tools { margin: 0 0 10px; display: grid; grid-template-columns: 1fr auto; }
   .quick-launch-tools .quick-launch-btn:not(.quick-launch-delete) { min-height: 46px; }
   .quick-launch-tools #btnRepeatLast,
   .quick-launch-tools #btnSaveTemplate { grid-column: span 1; }
@@ -1976,7 +1976,7 @@ textarea.control { min-height: 74px; resize: vertical; }
   .quick-launch-delete { grid-column: 2; }
 
   /* Rótulo em cima (com ícone), controle 100% embaixo — nunca espreme o campo */
-  .launch-panel .launch-grid { grid-template-columns: 1fr; gap: 18px; }
+  .launch-panel .launch-grid { grid-template-columns: 1fr; gap: 12px; }
   /* v92: Início e Término um abaixo do outro; a duração vira atalho logo depois. */
   .launch-panel #fieldInicio { order: 1; }
   .launch-panel #fieldFim { order: 2; }
@@ -2423,7 +2423,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 
   /* Nova escala: a ajuda do "Escreva ou dite" sai da tela (continua para leitor
      de tela) para Início e Término aparecerem juntos sem rolar. */
-  .texto-escala { margin-bottom: 12px; }
+  .texto-escala { margin-bottom: 8px; }
   .texto-escala-dica {
     position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
     overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -2503,6 +2503,38 @@ textarea.control { min-height: 74px; resize: vertical; }
 @media (min-width: 360px) and (max-width: 374px) {
   /* 360 px: mais 8 px para "Planejada" caber com folga. */
   .ec-card-actions { grid-template-columns: minmax(0, 1fr) 80px 48px; gap: 6px; }
+}
+
+/* AC4-012: data de início por toque, sem nova linha de navegação.
+   Mantém os controles de data/hora e a conferência junto à ação final. */
+.quick-date-actions, .quick-confirmacao { display: none; }
+@media (max-width: 760px) {
+  .launch-panel #fieldInicio {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 6px;
+  }
+  .launch-panel #fieldInicio > label { margin-bottom: 0; }
+  .launch-panel #fieldInicio > .mobile-datetime,
+  .launch-panel #fieldInicio > .field-error { grid-column: 1 / -1; }
+  .quick-date-actions { display: flex; gap: 6px; margin-bottom: 4px; }
+  .quick-date-actions button {
+    min-height: 44px; min-width: 64px; padding: 0 10px;
+    border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    background: var(--surface-2); color: var(--text); font-weight: 750;
+    font-size: var(--fs-leitura); cursor: pointer; touch-action: manipulation;
+  }
+  .quick-date-actions button[aria-pressed="true"] {
+    background: var(--navy-900); border-color: var(--navy-900); color: #fff;
+  }
+  .quick-date-actions button:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+  .quick-confirmacao:not([hidden]) {
+    display: block; color: var(--text-muted); font-size: var(--fs-leitura);
+    font-weight: 700; line-height: 1.35; margin: 0 0 4px;
+    text-align: center; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+    background: var(--surface);
+  }
 }
 /* ===== SITE FOOTER ===== */
 .site-footer {

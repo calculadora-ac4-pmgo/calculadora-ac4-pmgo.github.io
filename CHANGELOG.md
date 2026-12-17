@@ -1,5 +1,12 @@
 # Changelog
 
+## v117 — Lançamento rápido em campo (AC4-012)
+
+- Atalhos Hoje/Amanhã no formulário mobile, alvos de 44px ou maiores, mantêm hora de início e duração válida. Se não houver término válido ou duração escolhida, não inventam horário final. Resumo de início/término/quantidade junto à ação Adicionar. Chips 12/14/24h atualizam o término antes de permitir o próximo toque, sem gravar automaticamente.
+- Texto local aceita início e duração explícita de 1 a 24 horas inteiras (ex.: amanhã às 7h por 12h); rejeita sinais negativos, ambiguidades e duração inválida. Sem rede/microfone próprio, mantém confirmação explícita.
+- Repetir última escala em O(n), sem ordenar/clonar lista, usa dia seguinte local; modelos preservam estado anterior se falhar gravação/exclusão. Detalhes não padrão não ficam ocultos ao abrir. Recuperação integral de rascunho é AC4-013.
+- Testes puros de datas e texto e dois cenários mobile com CPU 4×, hit testing dos controles, consistência imediata, nenhuma gravação antes da confirmação e uma escala gravada. Sem alteração de cálculo ou custo; ergonomia física e metas de tempo de uso ainda precisam ser medidas.
+
 ## v116 — Compatibilidade com APIs parciais (AC4-011)
 
 - Resumo com alternativa de cópia manual local quando clipboard/share ausente ou rejeitado; texto temporário eliminado ao fechar. Cancelamento de share não abre nada e falha não encaminha automaticamente dados para WhatsApp. A ação explícita WhatsApp permanece.

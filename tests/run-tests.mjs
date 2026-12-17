@@ -664,6 +664,22 @@ const validarHoraRapida = () => {
   return falhas.length ? falhas : 'HORA RÁPIDA OK';
 };
 rodar('Hora sugerida para escala nova', validarHoraRapida);
+rodar('AC4-012: dia rápido mantém duração e não inventa término', () => {
+  const { diaRapido, intervaloDiaRapido } = formularioMod;
+  const agora = new Date(2026, 11, 31, 16, 40);
+  const a = intervaloDiaRapido('2026-12-31T18:00', '2027-01-01T08:00', '14', diaRapido(1, agora));
+  const b = intervaloDiaRapido('2026-12-31T18:30', '2027-01-01T03:15', '', '2027-01-03');
+  const c = intervaloDiaRapido('2026-12-31T07:00', '', '', '2027-01-01');
+  const d = intervaloDiaRapido('2026-12-31T07:00', '2026-12-31T06:00', '', '2027-01-01');
+  const falhas = [
+    [diaRapido(0, agora) === '2026-12-31' && diaRapido(1, agora) === '2027-01-01', 'virada de ano'],
+    [a?.inicio === '2027-01-01T18:00' && a?.fim === '2027-01-02T08:00', '14h noturna'],
+    [b?.inicio === '2027-01-03T18:30' && b?.fim === '2027-01-04T03:15', 'duração personalizada'],
+    [c?.inicio === '2027-01-01T07:00' && c?.fim === '', 'sem término'],
+    [d?.fim === '', 'intervalo inválido não reaproveitado'],
+  ].filter(([ok]) => !ok).map(([, nome]) => nome);
+  return falhas.length ? falhas : 'DIA RÁPIDO OK';
+});
 
 const proximaMod = await import('../js/modules/ui/proxima-escala.mjs');
 const { fmtMoeda } = await import('../js/modules/formato.mjs');
@@ -825,11 +841,18 @@ const validarTextoEscala = () => {
     ['terça 18h01 - 08h', '2026-11-10T18:01', '2026-11-11T08:00'],
     ['quarta 18 horas e 30 minutos às 8 horas', '2026-11-11T18:30', '2026-11-12T08:00'],
     ['05/01 7 às 19', '2027-01-05T07:00', '2027-01-05T19:00'],
+    ['amanhã às 7h por 12h', '2026-11-10T07:00', '2026-11-10T19:00'],
+    ['sexta 18 por 14 horas', '2026-11-13T18:00', '2026-11-14T08:00'],
+    ['hoje 18:30 por 24h', '2026-11-09T18:30', '2026-11-10T18:30'],
   ];
   const errado = [
     ['', 'vazio'], ['oi tudo bem', 'dia'], ['18 às 8', 'dia'], ['sexta 18', 'horas'],
     ['sexta 18 às 8 às 10', 'horas'], ['31/02 8 às 18', 'data'], ['sexta 25 às 8', 'hora'],
     ['sexta 18:75 às 8', 'hora'],
+    ['amanhã 7h por 0h', 'duracao'], ['amanhã 7h por 25h', 'duracao'],
+    ['amanhã 7h por -12h', 'duracao'], ['amanhã 7h por 12,5h', 'duracao'],
+    ['amanhã 7h às 8h por 12h', 'horas'], ['amanhã 7h por 12h às 19h', 'duracao'],
+    ['amanhã 7h da noite por 12h', 'horas'], ['hoje amanhã 7h por 12h', 'horas'],
   ];
   const falhas = [];
   certo.forEach(([texto, inicio, fim]) => {

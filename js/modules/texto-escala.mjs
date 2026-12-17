@@ -14,6 +14,7 @@ export const MOTIVOS_TEXTO = Object.freeze({
   dia: 'Não entendi o dia. Diga hoje, amanhã, o dia da semana ou a data (13/11).',
   data: 'Essa data não existe. Confira o dia e o mês.',
   horas: 'Não entendi as horas. Diga o início e o término. Exemplo: sexta 18 às 8.',
+  duracao: 'Informe a duração em horas inteiras de 1 a 24. Exemplo: amanhã 7h por 12h.',
   hora: 'Hora fora do relógio. Use de 0 a 23 e minutos de 0 a 59.',
 });
 
@@ -111,12 +112,31 @@ function lerHoras(texto) {
  */
 export function interpretarTextoEscala(texto, agora = new Date()) {
   const falha = (motivo) => ({ ok: false, motivo, mensagem: MOTIVOS_TEXTO[motivo] });
+  if (/\bpor\s*[-−+]/i.test(String(texto ?? ''))) return falha('duracao');
   const t = normalizar(texto);
   if (!t) return falha('vazio');
 
   const dia = lerDia(t, agora);
   if (!dia) return falha('dia');
   if (dia.erro) return falha(dia.erro);
+
+  /* "por 12h" é duração, nunca horário de término. Gramática restrita:
+     um início inequívoco em formato 24h e duração inteira no final. */
+  if (/\bpor\b/.test(dia.resto)) {
+    const partes = dia.resto.match(/^(.*?)\bpor\s+(\d{1,2})\s*(?:h|hs|hrs|horas?)?\s*$/);
+    const duracao = partes ? Number(partes[2]) : 0;
+    if (!partes || duracao < 1 || duracao > 24) return falha('duracao');
+    const inicioTexto = partes[1].trim().replace(/^(?:as|das|a|de)\s+/, '');
+    if (!/^(?:\d{1,2}(?::\d{1,2}|\s*h\d{1,2}|\s*(?:h|hs|hrs|horas?))?|meio dia|meia noite)$/.test(inicioTexto)) return falha('horas');
+    const horasInicio = lerHoras(inicioTexto);
+    if (horasInicio.length !== 1) return falha('horas');
+    const [{ h, min }] = horasInicio;
+    if (h > 23 || min > 59) return falha('hora');
+    const { data } = dia;
+    const inicio = new Date(data.getFullYear(), data.getMonth(), data.getDate(), h, min);
+    const fim = new Date(inicio.getTime() + duracao * 3600000);
+    return { ok: true, inicio: toInputLocal(inicio), fim: toInputLocal(fim) };
+  }
 
   const horas = lerHoras(dia.resto);
   if (horas.length !== 2) return falha('horas');

@@ -475,6 +475,58 @@ const ROTEIRO_MOBILE = `(async () => {
   return JSON.stringify(passos);
 })()`;
 
+/* AC4-012: fluxo de campo em tela curta, CPU limitada. Sem dados reais.
+   Mede geometria, coerência imediata dos campos e confirmação explícita. */
+const ROTEIRO_CAMPO = `(async () => {
+  const passos = [];
+  const ok = (nome, cond, detalhe = '') => passos.push({ nome, ok: !!cond, detalhe: String(detalhe) });
+  const $ = id => document.getElementById(id);
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const pad = n => String(n).padStart(2,'0');
+  const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const agora = new Date();
+  const amanha = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()+1);
+  const depois = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()+2);
+  const antes = localStorage.getItem('pmgoEscalas');
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('mobileAdd').click();
+  await espera(350);
+  const alvos = [$('diaRapidoHoje'), $('diaRapidoAmanha')];
+  const tocavel = el => { const r=el.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&el.contains(hit); };
+  ok('Campo: Hoje/Amanhã acessíveis sem rolar', alvos.every(tocavel));
+  ok('Campo: hoje sugerido e anunciado', $('diaRapidoHoje').getAttribute('aria-pressed')==='true' && $('escalaInicioData').value===iso(agora));
+  $('diaRapidoAmanha').click();
+  const hora = $('escalaInicioHora');
+  hora.value='18:00'; hora.dispatchEvent(new Event('change',{bubbles:true}));
+  const chip=document.querySelector('#durChips [data-horas="14"]');
+  chip.scrollIntoView({block:'center'});
+  await espera(80);
+  ok('Campo: duração 14h tem área de toque segura', tocavel(chip));
+  chip.click();
+  const resumo=$('confirmacaoRapida');
+  ok('Campo: 14h noturnas coerentes imediatamente', $('escalaInicio').value===iso(amanha)+'T18:00'&&$('escalaFim').value===iso(depois)+'T08:00'&&chip.getAttribute('aria-pressed')==='true'&&!resumo.hidden&&resumo.textContent.includes('18:00')&&resumo.textContent.includes('08:00'));
+  $('diaRapidoHoje').click();
+  ok('Campo: mudar dia mantém duração e hora', $('escalaInicio').value===iso(agora)+'T18:00'&&$('escalaFim').value===iso(amanha)+'T08:00');
+  $('escalaTexto').value='amanhã 7h por 12h'; $('btnTextoEscala').click();
+  ok('Campo: texto por duração apenas preenche', $('escalaInicio').value===iso(amanha)+'T07:00'&&$('escalaFim').value===iso(amanha)+'T19:00'&&localStorage.getItem('pmgoEscalas')===antes);
+  const ini=$('escalaInicio').value, fim=$('escalaFim').value;
+  $('escalaTexto').value='amanhã 7h por 25h'; $('btnTextoEscala').click();
+  ok('Campo: texto inválido preserva os horários', $('escalaTextoMsg').classList.contains('is-erro')&&$('escalaInicio').value===ini&&$('escalaFim').value===fim);
+  $('escalaTexto').value='amanhã 7h por 12h'; $('btnTextoEscala').click();
+  $('launchPanel').scrollTop=$('launchPanel').scrollHeight;
+  await espera(100);
+  ok('Campo: conferência junto do botão Adicionar', !resumo.hidden&&resumo.getBoundingClientRect().bottom<=$('btnSubmit').getBoundingClientRect().top+1&&tocavel($('btnSubmit')));
+  ok('Campo: nenhuma gravação antes do toque final', localStorage.getItem('pmgoEscalas')===antes);
+  $('btnSubmit').click();
+  for(let i=0;i<60&&localStorage.getItem('pmgoEscalas')===antes;i++) await espera(50);
+  const lista=JSON.parse(localStorage.getItem('pmgoEscalas')||'[]');
+  ok('Campo: confirmação gera exatamente uma escala', lista.length===JSON.parse(antes||'[]').length+1&&lista.at(-1).inicio===ini&&lista.at(-1).fim===fim);
+  await espera(350); document.querySelectorAll('dialog[open]').forEach(d=>d.close());
+  ok('Campo: sem overflow horizontal', document.documentElement.scrollWidth<=innerWidth+1);
+  localStorage.removeItem('pmgoEscalas');
+  return JSON.stringify(passos);
+})()`;
+
 /* AC4-011: UA Samsung Internet em Chromium headless, APIs com falhas
    controladas. Não é teste em motor Samsung ou aparelho físico. */
 const ROTEIRO_SAMSUNG = `(async () => {
@@ -1087,6 +1139,8 @@ try {
   try {
     await rodarViewport(cdp, sessionId, porta, 360, 640, ROTEIRO_ANDROID_TECLADO, 'AC4-009 Android 360×640 — teclado simulado, CPU 4×');
     await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_ANDROID_TECLADO, 'AC4-009 Android 393×852 — teclado simulado, CPU 4×');
+    await rodarViewport(cdp, sessionId, porta, 360, 640, ROTEIRO_CAMPO, 'AC4-012 Campo 360×640 — CPU 4×');
+    await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_CAMPO, 'AC4-012 Campo 393×852 — CPU 4×');
   } finally {
     await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
   }
