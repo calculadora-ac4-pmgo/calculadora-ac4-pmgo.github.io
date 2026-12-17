@@ -80,3 +80,7 @@ Matriz: ID | PR | commit | cenário | baseline | resultado | CI | deploy | produ
 ## AC4-001 — intervenção v105
 
 Hipótese comprovada por leitura de código: o calendário e a validação do lote repetiam a conversão e validação de datas para cada candidato. O detector preparado reutiliza os intervalos somente durante uma operação síncrona. Mantém a ordem de conflitos e o classificador compartilhado. Testes de equivalência com histórico sintético e cenário de 305 escalas/CPU 4×. CI e ganho real ainda pendentes; não atribuir causalidade aos dados do Cloudflare. Baseline PR #121 homologada no CI e Pages (run 50072873322, commit 2d9ca18); publicação não mudou o app v104.
+
+## v106 — comunicação de atualização
+
+PR #122 (v105, merge 962a554) aprovado em CI e Pages, run 50077209834. No cenário 305 escalas/CPU 4×, lançamento em lote 146 ms; não equivale a INP real. Validação independente no cliente e RUM pendentes. A pedido do gestor, melhorias perceptíveis, incluindo desempenho e confiabilidade, devem atualizar a tela de Novidades com três itens e identificador de conteúdo da release. v106 corrige o aviso antigo (97) e comunica a otimização v105; sem mudança nas regras de cálculo.

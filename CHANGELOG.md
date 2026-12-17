@@ -1,5 +1,11 @@
 # Changelog
 
+## v106 — Aviso das melhorias no lançamento em lote
+
+- Atualiza a tela de Novidades para explicar a otimização entregue na v105, com três itens e `data-conteudo` igual à versão publicada. Exibe automaticamente uma vez ao atualizar a partir de uma versão anterior, sem interromper instalações novas.
+- Mantém a confirmação local e a reabertura pelo rodapé; não altera cálculos, escalas, modelos, metas ou configurações.
+- Smoke test cobre atualização a partir da versão imediatamente anterior com aviso já visto, versão sem novo conteúdo e reabertura pelo rodapé.
+
 ## v105 — Menos trabalho repetido no calendário e lançamento em lote (AC4-001)
 
 - Fotografia dos intervalos por operação síncrona: valida as datas do histórico uma vez e reutiliza na grade, na conferência dos dias ocupados e na validação final do lote. Preserva as regras de vigência, conflito, geração, aviso de limite, gravação e desfazer.
