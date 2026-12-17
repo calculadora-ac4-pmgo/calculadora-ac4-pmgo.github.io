@@ -475,7 +475,81 @@ const ROTEIRO_MOBILE = `(async () => {
   return JSON.stringify(passos);
 })()`;
 
-/* iPhone: após uma visita engajada, o banner inteligente deve aparecer e a
+/* AC4-011: UA Samsung Internet em Chromium headless, APIs com falhas
+   controladas. Não é teste em motor Samsung ou aparelho físico. */
+const ROTEIRO_SAMSUNG = `(async () => {
+  const passos = [];
+  const ok = (nome, cond, detalhe = '') => passos.push({ nome, ok: !!cond, detalhe: String(detalhe) });
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const $ = id => document.getElementById(id);
+  for (let i = 0; i < 50 && !window.__ac4Version; i++) await espera(100);
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  $('escalaInicio').value = '2027-07-08T07:00';
+  $('escalaInicio').dispatchEvent(new Event('change', { bubbles: true }));
+  $('escalaDuracao').value = '14';
+  $('escalaDuracao').dispatchEvent(new Event('change', { bubbles: true }));
+  const antes = JSON.parse(localStorage.getItem('pmgoEscalas') || '[]').length;
+  $('btnSubmit').click();
+  for (let i = 0; i < 60 && JSON.parse(localStorage.getItem('pmgoEscalas') || '[]').length <= antes; i++) await espera(50);
+  await espera(300);
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  const salvo = localStorage.getItem('pmgoEscalas');
+  ok('Samsung UA: lançamento persistido', /SamsungBrowser/.test(navigator.userAgent) && JSON.parse(salvo || '[]').length === antes + 1);
+  const clipboardOriginal = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  const shareOriginal = Object.getOwnPropertyDescriptor(navigator, 'share');
+  const abrirOriginal = window.open;
+  let externos = 0;
+  window.open = () => { externos++; return null; };
+  const definir = (nome, valor) => Object.defineProperty(navigator, nome, { configurable: true, value: valor });
+  const aguardar = async fn => { for(let i=0;i<50&&!fn();i++) await espera(50); return !!fn(); };
+  const abrir = () => { $('btnShare').click(); };
+  const fecharCopia = async () => { $('copiaResumoFechar').click(); await aguardar(() => $('copiaResumoTexto').value === ''); };
+  try {
+    definir('clipboard', undefined);
+    definir('share', undefined);
+    abrir();
+    ok('Samsung: opção nativa oculta sem API', $('shareNative').classList.contains('hidden'));
+    $('shareCopy').click();
+    ok('Samsung: clipboard ausente oferece cópia manual', await aguardar(() => $('dialogCopiaResumo').open) && $('copiaResumoTexto').value.length > 0);
+    const resumo = $('copiaResumoTexto').value;
+    await fecharCopia();
+    ok('Samsung: fechar elimina texto temporário', !$('dialogCopiaResumo').open && !$('copiaResumoTexto').value);
+    definir('clipboard', { writeText: async () => { throw new Error('bloqueado'); } });
+    abrir(); $('shareCopy').click();
+    ok('Samsung: clipboard rejeitado preserva resumo', await aguardar(() => $('dialogCopiaResumo').open) && $('copiaResumoTexto').value === resumo);
+    await fecharCopia();
+    definir('share', async () => { throw new Error('indisponível'); });
+    abrir(); $('shareNative').click();
+    ok('Samsung: falha de share recupera localmente', await aguardar(() => $('dialogCopiaResumo').open) && $('copiaResumoTexto').value === resumo && externos === 0);
+    await fecharCopia();
+    definir('share', async () => { throw new DOMException('cancelado', 'AbortError'); });
+    abrir(); $('shareNative').click(); await espera(100);
+    ok('Samsung: cancelar share não abre fallback ou site externo', !$('dialogCopiaResumo').open && externos === 0);
+    let copiado = '';
+    definir('clipboard', { writeText: async t => { copiado = t; } });
+    abrir(); $('shareCopy').click(); await aguardar(() => copiado.length > 0);
+    ok('Samsung: API disponível copia resumo idêntico', copiado === resumo && !$('dialogCopiaResumo').open);
+    let chamadas = 0;
+    const evento = new Event('beforeinstallprompt', { cancelable: true });
+    evento.prompt = () => { chamadas++; return Promise.reject(new Error('prompt indisponível')); };
+    window.dispatchEvent(evento);
+    $('shareInstallOpt').click(); $('shareInstallOpt').click();
+    ok('Samsung: prompt rejeitado oferece instrução manual e não duplica', await aguardar(() => $('dialogConfirm').open) && chamadas === 1 && $('dialogMsg').textContent.includes('menu do navegador'));
+    $('dialogOk').click(); await espera(150);
+    window.dispatchEvent(new Event('appinstalled'));
+    ok('Samsung: appinstalled oculta oferta de instalação', $('shareInstallOpt').classList.contains('hidden') && $('pwaBanner').classList.contains('hidden'));
+    ok('Samsung: dados intactos e sem overflow', localStorage.getItem('pmgoEscalas') === salvo && document.documentElement.scrollWidth <= innerWidth + 1 && externos === 0);
+  } finally {
+    window.open = abrirOriginal;
+    if (clipboardOriginal) Object.defineProperty(navigator, 'clipboard', clipboardOriginal); else delete navigator.clipboard;
+    if (shareOriginal) Object.defineProperty(navigator, 'share', shareOriginal); else delete navigator.share;
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    localStorage.removeItem('pmgoEscalas');
+  }
+  return JSON.stringify(passos);
+})()`;
+
+ /* iPhone: após uma visita engajada, o banner inteligente deve aparecer e a
    opção Instalar continua acessível a qualquer momento no compartilhamento. */
 const ROTEIRO_IOS = `(async () => {
   const passos = [];
@@ -1013,6 +1087,17 @@ try {
   try {
     await rodarViewport(cdp, sessionId, porta, 360, 640, ROTEIRO_ANDROID_TECLADO, 'AC4-009 Android 360×640 — teclado simulado, CPU 4×');
     await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_ANDROID_TECLADO, 'AC4-009 Android 393×852 — teclado simulado, CPU 4×');
+  } finally {
+    await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
+  }
+
+  /* Samsung: UA apenas para roteamento, motor Chromium e falhas simuladas. */
+  await cdp.enviar('Emulation.setUserAgentOverride', {
+    userAgent: 'Mozilla/5.0 (Linux; Android 13; SM-A135M) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/25.0 Chrome/121.0.0.0 Mobile Safari/537.36',
+  }, sessionId);
+  await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
+  try {
+    await rodarViewport(cdp, sessionId, porta, 360, 640, ROTEIRO_SAMSUNG, 'AC4-011 Samsung UA — APIs parciais, CPU 4×');
   } finally {
     await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
   }

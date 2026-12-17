@@ -842,6 +842,19 @@
     </form>
   </dialog>
 
+  <!-- Cópia manual: alternativa local quando o navegador bloqueia clipboard/share. -->
+  <dialog class="confirm-dialog copy-summary-dialog" id="dialogCopiaResumo" aria-labelledby="copiaResumoTitulo">
+    <div class="dialog-body">
+      <h3 class="agenda-title" id="copiaResumoTitulo">Copiar resumo</h3>
+      <p class="agenda-sub">A cópia automática não está disponível. Selecione e copie o texto abaixo.</p>
+      <label class="sr-only" for="copiaResumoTexto">Resumo das escalas</label>
+      <textarea class="control" id="copiaResumoTexto" rows="5" readonly></textarea>
+      <div class="dialog-actions template-dialog-actions">
+        <button class="btn btn-primary" id="copiaResumoFechar" type="button">Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Bottom sheet de compartilhamento -->
   <dialog class="share-dialog" id="dialogShare" aria-modal="true" aria-label="Opções de compartilhamento">
     <div class="share-sheet">

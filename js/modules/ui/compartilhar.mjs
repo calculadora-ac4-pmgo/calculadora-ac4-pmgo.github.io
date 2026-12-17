@@ -40,21 +40,35 @@ export function criarCompartilhar(ctx) {
     window.open(url, '_blank', 'noopener');
   }
 
+  /* Fallback local: não envia o resumo a serviços externos após uma falha.
+     O usuário pode selecionar o texto e copiá-lo manualmente. */
+  function oferecerCopiaManual(texto) {
+    const dlg = $('dialogCopiaResumo');
+    const campo = $('copiaResumoTexto');
+    if (!dlg || !campo) { toast('Não foi possível copiar automaticamente.', { erro: true }); return; }
+    campo.value = texto;
+    if (!dlg.open) dlg.showModal();
+    campo.focus({ preventScroll: true });
+    campo.select();
+  }
+
   async function compartilharNativo() {
     const lista = escalasOrdenadas();
     if (!lista.length) { toast('Adicione escalas antes de compartilhar.', { erro: true }); return; }
-    try { await navigator.share({ title: 'Relatório AC4', text: obterResumoCompartilhamento() }); }
-    catch (e) { if (e.name !== 'AbortError') compartilharWhatsApp(); }
+    const texto = obterResumoCompartilhamento();
+    try { await navigator.share({ title: 'Relatório AC4', text: texto }); }
+    catch (e) { if (e?.name !== 'AbortError') oferecerCopiaManual(texto); }
   }
 
   async function copiarResumo() {
     const lista = escalasOrdenadas();
     if (!lista.length) { toast('Adicione escalas antes de copiar.', { erro: true }); return; }
+    const texto = obterResumoCompartilhamento();
     try {
-      await navigator.clipboard.writeText(obterResumoCompartilhamento());
+      await navigator.clipboard.writeText(texto);
       haptic([10, 10]);
       toast('Resumo copiado para a área de transferência!');
-    } catch { toast('Não foi possível copiar automaticamente.', { erro: true }); }
+    } catch { oferecerCopiaManual(texto); }
   }
 
   function abrirShareSheet() {
@@ -65,7 +79,7 @@ export function criarCompartilhar(ctx) {
     resumoCompartilhamentoCache = '';
     urlWhatsAppCache = '';
     const nativeBtn = $('shareNative');
-    if (nativeBtn) nativeBtn.classList.toggle('hidden', !navigator.share);
+    if (nativeBtn) nativeBtn.classList.toggle('hidden', typeof navigator.share !== 'function');
     if ($('shareBackupStatus')) $('shareBackupStatus').textContent = textoStatusBackup();
     dlg.showModal();
     aposProximoPaint(prepararCompartilhamento);
@@ -116,6 +130,11 @@ export function criarCompartilhar(ctx) {
   }
 
   function initFeedback() {
+    on('copiaResumoFechar', 'click', () => $('dialogCopiaResumo')?.close());
+    $('dialogCopiaResumo')?.addEventListener('close', () => {
+      const campo = $('copiaResumoTexto');
+      if (campo) campo.value = '';
+    });
     on('footerFeedback', 'click', (ev) => { ev.preventDefault(); $('dialogFeedback')?.showModal(); });
     on('fbFechar', 'click', () => $('dialogFeedback')?.close());
     on('fbEnviar', 'click', enviarFeedback);

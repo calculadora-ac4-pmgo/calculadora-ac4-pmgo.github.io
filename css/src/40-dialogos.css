@@ -104,6 +104,11 @@
 .whats-new-actions { justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .whats-new-actions .btn { min-height: 44px; }
 
+/* Cópia manual sem depender de API de clipboard ou aplicativo externo. */
+.copy-summary-dialog { max-width: min(92vw, 460px); }
+.copy-summary-dialog textarea { font-size: 1rem; min-height: 120px; max-height: 40vh; max-height: 40dvh; resize: vertical; }
+.copy-summary-dialog .dialog-actions .btn { min-height: 44px; }
+
 /* ===== SHARE BOTTOM SHEET ===== */
 .share-dialog {
   position: fixed;
