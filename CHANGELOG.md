@@ -1,5 +1,11 @@
 # Changelog
 
+## v112 — Carregamento inicial mais eficiente (AC4-006)
+
+- Reduz alocações de Date na classificação minuto a minuto: reutiliza dois objetos locais e mantém a operação de calendário para a madrugada. Sem mudança de faixas, arredondamento, tarifas ou valores.
+- Na inicialização, evita regravar escalas e schema quando os dados normalizados são idênticos. Mantém migrações, recuperação de dados inválidos, gravação de alterações e avisos de recálculo.
+- Testes de equivalência contra referência v111 (3.840 casos em quatro fusos), benchmark pareado de 300 escalas, migrações e cenário de carga fria com 300 escalas, CPU 4× e rede 1,6 Mbps/150 ms. Métricas de laboratório não equivalem a RUM. Nenhuma alteração na estratégia offline.
+
 ## v111 — Renderização global mais eficiente (AC4-005)
 
 - Compartilha um índice mensal efêmero entre seletor, lista filtrada e planejamento; não mantém cache de objetos mutáveis entre renders.

@@ -808,6 +808,55 @@ try {
     { nome: 'Envio persiste exatamente uma escala', ok: i7.adicionou, detalhe: '' },
   ]);
 
+  /* AC4-006: primeira carga sem cache HTTP, rede lenta e CPU 4×. Dados já
+     normalizados; mede LCP e tempo app-ready separadamente, sem prometer RUM. */
+  await avaliar(SEMEAR_HISTORICO);
+  await navegar(); // normaliza antes da medição de abertura seguinte
+  const armazenamentoCarga = await avaliar(`localStorage.getItem('pmgoEscalas')`);
+  const { identifier: idCarga } = await cdp.enviar('Page.addScriptToEvaluateOnNewDocument', {
+    source: `(() => {
+      window.__cargaAC4 = { lcp: 0, pronto: 0, gravacoes: 0 };
+      new PerformanceObserver(l => { for (const e of l.getEntries()) window.__cargaAC4.lcp = e.startTime; }).observe({ type: 'largest-contentful-paint', buffered: true });
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(k, v) {
+        if (this === localStorage && ['pmgoEscalas', 'pmgoSchemaVersion'].includes(k)) window.__cargaAC4.gravacoes++;
+        return set.call(this, k, v);
+      };
+      const observar = () => {
+        const raiz = document.documentElement;
+        if (!raiz) return;
+        const marcar = () => { if (!window.__cargaAC4.pronto && raiz.classList.contains('app-ready')) window.__cargaAC4.pronto = performance.now(); };
+        new MutationObserver(marcar).observe(raiz, { attributes: true, attributeFilter: ['class'] });
+        marcar();
+      };
+      document.addEventListener('readystatechange', observar, { once: true });
+    })()`,
+  }, sessionId);
+  await cdp.enviar('Network.enable', {}, sessionId);
+  await cdp.enviar('Network.setCacheDisabled', { cacheDisabled: true }, sessionId);
+  // Beacon externo fora do caminho crítico: simulação determinística local.
+  await cdp.enviar('Network.setBlockedURLs', { urls: ['*static.cloudflareinsights.com*'] }, sessionId);
+  await cdp.enviar('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 200000, uploadThroughput: 90000 }, sessionId);
+  await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
+  try {
+    await navegar();
+    const carga = await avaliar(MEDICAO_CARGA);
+    const tempos = await avaliar(`JSON.stringify(window.__cargaAC4)`);
+    const intacto = await avaliar(`localStorage.getItem('pmgoEscalas') === ${JSON.stringify(armazenamentoCarga)}`);
+    reportar('Cenário 14 — AC4-006: abertura fria, 300 escalas, rede 1,6 Mbps / 150 ms, CPU 4×', checksCarga(carga, [
+      { nome: 'Histórico e total íntegros', ok: carga.cards === 30 && carga.totValor === TOTAL_HISTORICO && intacto === true, detalhe: carga.totValor },
+      { nome: 'Sem regravar histórico/schema já normalizados', ok: tempos.gravacoes === 0, detalhe: String(tempos.gravacoes) },
+      { nome: 'App-ready observado (diagnóstico)', ok: Number.isFinite(tempos.pronto) && tempos.pronto > 0, detalhe: fmtMs(tempos.pronto) },
+      { nome: 'LCP observado (diagnóstico)', ok: Number.isFinite(tempos.lcp) && tempos.lcp > 0, detalhe: fmtMs(tempos.lcp) },
+    ]));
+  } finally {
+    await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
+    await cdp.enviar('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 }, sessionId);
+    await cdp.enviar('Network.setBlockedURLs', { urls: [] }, sessionId);
+    await cdp.enviar('Network.setCacheDisabled', { cacheDisabled: false }, sessionId);
+    await cdp.enviar('Page.removeScriptToEvaluateOnNewDocument', { identifier: idCarga }, sessionId);
+  }
+
   /* Cenário 6 — resiliência: erro proposital no init() não pode deixar a tela
      presa em app-pending. A sabotagem remove #escalaInicio antes do init rodar
      (no readyState "interactive", antes de os módulos rodarem), forçando o

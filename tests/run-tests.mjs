@@ -3,6 +3,7 @@
    O app.js só toca o DOM dentro de funções; no carregamento bastam stubs. */
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { calcularEscala, regraNormativaParaData, TABELA_OFICIAL, tabelaParaData } from '../js/modules/calculo.mjs';
 import { NORMAS, normaParaData, normaAtual, citacaoNorma } from '../js/modules/portarias.mjs';
@@ -97,6 +98,123 @@ const validarHardeningV58 = () => {
   return falhas.length ? falhas : 'TODOS OS TESTES V58 OK';
 };
 rodar('Hardening v58 (schema, conflitos e vigência)', validarHardeningV58);
+
+/* AC4-006: oráculo independente da implementação v111. Compara todas as
+   categorias, horas pagas e centavos antes de aceitar a redução de alocações.
+   Inclui limites de faixas, viradas de dia e transições históricas de fuso. */
+const { parseDateTimeLocal: parseLocalCarga } = await import('../js/modules/formato.mjs');
+const referenciaMinutoV111 = (e, tabela = TABELA_OFICIAL) => {
+  const ini = parseLocalCarga(e.inicio) || new Date(e.inicio);
+  const fim = parseLocalCarga(e.fim) || new Date(e.fim);
+  const mins = Math.max(1, Math.round((fim - ini) / 60000));
+  const cont = { AD: 0, AN: 0, VD: 0, VN: 0 };
+  for (let i = 0; i < mins; i++) {
+    const atual = new Date(ini.getTime() + i * 60000);
+    const td = atual.getHours() * 60 + atual.getMinutes();
+    const noturno = td >= 22 * 60 || td < 5 * 60;
+    const ref = new Date(atual);
+    if (noturno && td < 5 * 60) ref.setDate(ref.getDate() - 1);
+    const vermelha = [5, 6, 0].includes(ref.getDay());
+    cont[vermelha ? (noturno ? 'VN' : 'VD') : (noturno ? 'AN' : 'AD')]++;
+  }
+  const horasPagas = { AD: 0, AN: 0, VD: 0, VN: 0 };
+  Object.keys(cont).forEach(k => { horasPagas[k] = Math.floor((cont[k] + 30) / 60); });
+  const valorCentavos = Object.keys(horasPagas).reduce((s, k) => s + horasPagas[k] * tabela.valores[k], 0);
+  return { mins, cont, horasPagas, minDiurno: cont.AD + cont.VD, minNoturno: cont.AN + cont.VN, minVermelha: cont.VD + cont.VN, valorCentavos, tabela };
+};
+const validarCalculoCarga = () => {
+  const tzOriginal = process.env.TZ;
+  const falhas = [];
+  let casos = 0;
+  const datas = ['2026-07-06', '2026-07-09', '2026-07-10', '2026-07-11', '2026-07-12', '2026-07-13',
+    '2026-07-14', '2018-11-03', '2019-02-16', '2026-03-07', '2026-10-31', '2011-12-29'];
+  const horas = ['00:00', '04:59', '05:00', '05:01', '21:59', '22:00', '22:01', '23:59'];
+  const duracoes = [1, 29, 30, 59, 60, 719, 840, 1440, 2881, 11520];
+  try {
+    for (const tz of ['America/Sao_Paulo', 'UTC', 'America/New_York', 'Pacific/Apia']) {
+      process.env.TZ = tz;
+      for (const data of datas) for (const hora of horas) for (const duracao of duracoes) {
+        const inicio = new Date(data + 'T' + hora + ':00');
+        const e = { inicio: inicio.toISOString(), fim: new Date(+inicio + duracao * 60000).toISOString() };
+        const esperado = referenciaMinutoV111(e), atual = calcularEscala(e, TABELA_OFICIAL);
+        casos++;
+        if (JSON.stringify(esperado) !== JSON.stringify(atual)) {
+          falhas.push(tz + ' ' + data + ' ' + hora + ' ' + duracao + 'min');
+          if (falhas.length >= 10) return falhas;
+        }
+      }
+    }
+  } finally {
+    if (tzOriginal === undefined) delete process.env.TZ; else process.env.TZ = tzOriginal;
+  }
+  return falhas.length ? falhas : 'EQUIVALÊNCIA EXATA V111 (' + casos + ' casos em 4 fusos)';
+};
+rodar('AC4-006 — classificação minuto a minuto sem regressão financeira', validarCalculoCarga);
+
+/* Diagnóstico pareado no mesmo processo: referência v111 e v112, 300
+   escalas distintas de 24h. Sem gate temporal sensível ao runner. */
+const benchmarkCarga = () => {
+  const lista = Array.from({ length: 300 }, (_, i) => {
+    const inicio = new Date(2026, 8, i + 1, 8);
+    return { inicio: inicio.toISOString(), fim: new Date(+inicio + 86400000).toISOString() };
+  });
+  const medir = fn => {
+    const t = performance.now();
+    let total = 0;
+    for (const e of lista) total += fn(e).valorCentavos;
+    return { ms: performance.now() - t, total };
+  };
+  medir(referenciaMinutoV111); medir(calcularEscala);
+  const a = [], b = [];
+  for (let i = 0; i < 5; i++) {
+    const r = i % 2 ? [medir(calcularEscala), medir(referenciaMinutoV111)].reverse() : [medir(referenciaMinutoV111), medir(calcularEscala)];
+    if (r[0].total !== r[1].total) return ['Totais do benchmark divergentes'];
+    a.push(r[0].ms); b.push(r[1].ms);
+  }
+  const mediana = x => x.sort((a, b) => a - b)[2].toFixed(1);
+  return '300 escalas, mediana 5 pares: referência v111 ' + mediana(a) + ' ms; v112 ' + mediana(b) + ' ms (diagnóstico Node, não LCP)';
+};
+rodar('AC4-006 — benchmark pareado do cálculo inicial', benchmarkCarga);
+
+const { criarDados: criarDadosCarga } = await import('../js/modules/ui/dados.mjs');
+const validarGravacaoCarga = () => {
+  const anteriorLocal = globalThis.localStorage, anteriorSession = globalThis.sessionStorage;
+  const STORAGE = { escalas: 'escalas', schema: 'schema', modelos: 'modelos', metas: 'metas' };
+  const bruto = JSON.stringify(desserializarEscalas(JSON.stringify([{ id: 'carga', inicio: '2026-07-10T08:00', fim: '2026-07-10T20:00', qtdPm: 1 }])).escalas);
+  const executar = (raw, schema, legado = null) => {
+    const base = storageStub();
+    if (raw !== null) base.setItem(STORAGE.escalas, raw);
+    if (schema !== null) base.setItem(STORAGE.schema, schema);
+    const session = storageStub();
+    if (legado !== null) session.setItem(STORAGE.escalas, legado);
+    const gravacoes = [];
+    globalThis.localStorage = { ...base, setItem: (k, v) => { gravacoes.push(k); base.setItem(k, v); } };
+    globalThis.sessionStorage = session;
+    const estado = {};
+    criarDadosCarga({ estado, STORAGE, APP_VERSION: '112', lerLocal: k => base.getItem(k),
+      toast: () => {}, registrarErro: () => {} }).carregar();
+    return { gravacoes, salvo: base.getItem(STORAGE.escalas), schema: base.getItem(STORAGE.schema),
+      legado: session.getItem(STORAGE.escalas), qtd: estado.escalas.length };
+  };
+  try {
+    const normal = executar(bruto, STORAGE_SCHEMA_VERSION);
+    const migrar = executar(bruto, '1');
+    const corrompido = executar('{invalido', STORAGE_SCHEMA_VERSION);
+    const legado = executar(null, null, bruto);
+    const checks = [
+      [normal.gravacoes.length === 0 && normal.salvo === bruto && normal.qtd === 1, 'histórico normalizado não regrava'],
+      [migrar.gravacoes.includes(STORAGE.schema) && migrar.schema === STORAGE_SCHEMA_VERSION && migrar.salvo === bruto, 'schema antigo migra'],
+      [corrompido.salvo === '[]' && corrompido.qtd === 0, 'recuperação de JSON inválido preservada'],
+      [legado.salvo === bruto && legado.legado === null && legado.qtd === 1 && legado.schema === STORAGE_SCHEMA_VERSION, 'migração de sessionStorage preservada'],
+    ];
+    const falhas = checks.filter(([ok]) => !ok).map(([, msg]) => msg);
+    return falhas.length ? falhas : 'NORMALIZAÇÃO E MIGRAÇÕES PRESERVADAS';
+  } finally {
+    globalThis.localStorage = anteriorLocal;
+    globalThis.sessionStorage = anteriorSession;
+  }
+};
+rodar('AC4-006 — gravação inicial somente quando necessária', validarGravacaoCarga);
 
 const validarAtualizacaoPWA = () => {
   const sw = readFileSync(join(raiz, 'sw.js'), 'utf8');
