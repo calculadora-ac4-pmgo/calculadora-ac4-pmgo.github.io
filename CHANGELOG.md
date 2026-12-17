@@ -1,5 +1,11 @@
 # Changelog
 
+## v120 — Acabamento do calendário de lote
+
+- Texto da base curto e inteiro em qualquer tela ("Base: Sex 08/01 · 18:00 → 08:00 · 14h"); a v119 cortava com reticências em telas baixas.
+- Rodapé orienta o primeiro passo ("Toque nos dias da escala") em vez de "0 dias marcados"; o dia da escala de origem mostra a hora e tem contorno dourado tracejado; "Desmarcar" virou botão evidente (estilo de remoção); barra de rolagem fina na área do calendário.
+- Sem mudança de regra, cálculo ou gravação. Ensaios de toque real nas 7 resoluções mantidos.
+
 ## v119 — Calendário: editor do dia fixo embaixo (causa raiz do relato 08–10/01/2027)
 
 - **Causa raiz (medida com toque real por coordenadas, CDP `Input.dispatchTouchEvent`, sem `element.click()`):** o editor do dia ficava *abaixo* do calendário, dentro da mesma área rolável, e o rodapé fixo ("Lançar"/"Editar dia", `position: sticky`) ficava *por cima* dele. Logo após tocar no sábado, sem rolar: em 320×568 e 375×667 nenhum atalho de início/duração estava na tela; em 360×640 e 375×667 o campo Início aparecia só como faixa coberta pelo rodapé (0% tocável — o toque ia para o rodapé); em 390×844 os atalhos de duração estavam 33% cobertos. Somado a isso, **tocar de novo no dia selecionado o desmarcava** (um toque duplo apagava o dia e escondia o editor) e o atalho "Editar dia" focava o seletor nativo de hora. Os testes da v118 usavam `click()` e `scrollIntoView`, por isso passavam.

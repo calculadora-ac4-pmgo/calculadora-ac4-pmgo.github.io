@@ -376,10 +376,11 @@
 .lote-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 14px 14px 0; }
 .lote-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; }
 .lote-fechar { width: 44px; height: 44px; flex: 0 0 44px; }
-.lote-base { flex: 0 0 auto; margin-bottom: 8px; }
+.lote-base { flex: 0 0 auto; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .lote-rolagem {
   flex: 1 1 auto; min-height: 0;
   overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
   /* folga lateral para o contorno do dia em edição não ser cortado */
   margin-inline: -6px; padding: 0 6px 8px;
 }
@@ -409,7 +410,7 @@
 .lote-dia.is-hoje { border-color: var(--gold-500); }
 .lote-dia[aria-pressed="true"] { background: var(--gold-500); border-color: color-mix(in srgb, var(--gold-500) 70%, #7a5a14); color: #0b1f3a; }
 .lote-dia[aria-disabled="true"] { background: transparent; color: var(--text-faint); text-decoration: line-through; cursor: not-allowed; }
-.lote-dia.is-base { text-decoration: none; border-style: dashed; color: var(--text-muted); }
+.lote-dia.is-base { text-decoration: none; border-style: dashed; border-color: var(--gold-500); color: var(--text-muted); }
 .lote-dia:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
 .lote-dia-num { line-height: 1.1; }
 .lote-dia-hora { font-size: var(--fs-rotulo); font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -433,7 +434,7 @@
 .lote-dia-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .lote-dia-titulo { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
 .lote-dia-titulo::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--gold-500); vertical-align: middle; }
-.lote-desmarcar { min-height: 44px; padding-inline: 12px; font-size: var(--fs-leitura); }
+.lote-desmarcar { min-height: 44px; padding-inline: 14px; font-size: var(--fs-leitura); flex: 0 0 auto; }
 .lote-problema:empty { display: none; }
 .lote-problema { display: block; color: var(--danger); font-size: var(--fs-leitura); font-weight: 650; }
 .lote-linha { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); align-items: center; gap: 6px; }
@@ -487,7 +488,7 @@
 }
 /* Telas baixas: o texto da base cabe numa linha, sobra altura para o calendário. */
 @media (max-height: 700px) {
-  .lote-base { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+  .lote-base { margin-bottom: 4px; }
   .lote-dia { min-height: 44px; }
   .lote-dia-cabecalho { min-height: 40px; }
 }
