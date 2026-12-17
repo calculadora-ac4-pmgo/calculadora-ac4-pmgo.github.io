@@ -548,6 +548,80 @@ try {
     await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
   }
 
+  /* AC4-003: mede o CTA real (span mobile-add-label), inclusive preparo dos
+     controles antes do primeiro frame. Regressão de foco e toque rápido. */
+  await avaliar(`localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(sementeLongaRUM))}); 'ok'`);
+  await navegar();
+  await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
+  try {
+    const nova = await avaliar(`(async () => {
+      const $ = id => document.getElementById(id);
+      const espera = ms => new Promise(r => setTimeout(r, ms));
+      const doisFrames = () => Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r('frames')))), espera(1500).then(() => 'timeout')]);
+      const salvas = () => localStorage.getItem('pmgoEscalas');
+      const antes = salvas();
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      await doisFrames();
+      const painel = $('launchPanel');
+      const abrir = $('mobileAdd').querySelector('.mobile-add-label');
+      const fechar = $('mobileLaunchClose');
+      const inicio = $('escalaInicio'), fim = $('escalaFim');
+      const data = $('escalaInicioData'), hora = $('escalaInicioHora');
+      const dur = $('escalaDuracao');
+      dur.value = '14';
+      const agora = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      const hoje = agora.getFullYear() + '-' + pad(agora.getMonth() + 1) + '-' + pad(agora.getDate());
+      const t0 = performance.now();
+      abrir.click();
+      const preparado = painel.classList.contains('is-open') &&
+        inicio.value === hoje + 'T08:00' && fim.value === hoje + 'T22:00' &&
+        data.value === hoje && hora.value === '08:00' &&
+        $('escalaFimData').value === hoje && $('escalaFimHora').value === '22:00' &&
+        !$('launchResumo').classList.contains('is-empty') && $('btnSubmitResult').textContent.trim().length > 0;
+      const frames = await doisFrames();
+      const abrirMs = performance.now() - t0;
+      // O horário alterado logo após abrir não pode ser reescrito depois.
+      hora.focus({ preventScroll: true });
+      hora.value = '09:15';
+      hora.dispatchEvent(new Event('input', { bubbles: true }));
+      await espera(350);
+      const preservou = inicio.value === hoje + 'T09:15' && fim.value === hoje + 'T23:15' &&
+        hora.value === '09:15' && document.activeElement === hora;
+      const inerte = document.querySelector('.metrics').inert === true;
+      fechar.click();
+      await doisFrames();
+      await espera(350);
+      const fechou = !painel.classList.contains('is-open') && !document.querySelector('.metrics').inert &&
+        $('mobileAdd').getAttribute('aria-expanded') === 'false' && document.activeElement === $('mobileAdd');
+      // Reabre, fecha e abre de novo sem esperar a animação anterior.
+      abrir.click(); fechar.click(); abrir.click(); abrir.click();
+      hora.focus({ preventScroll: true });
+      hora.value = '10:00';
+      hora.dispatchEvent(new Event('change', { bubbles: true }));
+      await espera(350);
+      const intervalo = new Date(fim.value) - new Date(inicio.value);
+      const reabriu = painel.classList.contains('is-open') && inicio.value === hoje + 'T10:00' &&
+        intervalo === 14 * 3600000 && document.activeElement === hora && document.querySelector('.metrics').inert;
+      fechar.click();
+      await doisFrames();
+      await espera(350);
+      const integridade = salvas() === antes && !painel.classList.contains('is-open') &&
+        !document.querySelector('.metrics').inert && document.activeElement === $('mobileAdd');
+      return JSON.stringify({ abrir: { ms: abrirMs, frames }, preparado, preservou, inerte, fechou, reabriu, integridade });
+    })()`);
+    reportar('Cenário 11 — AC4-003: Nova escala (305 escalas, CPU 4×)', [
+      diagnostico('Abrir Nova escala e preparar campos', nova.abrir),
+      { nome: 'Primeiro frame com início, término e resumo coerentes', ok: nova.preparado, detalhe: '' },
+      { nome: 'Horário e foco do usuário preservados', ok: nova.preservou, detalhe: '' },
+      { nome: 'Fundo inerte ao abrir e foco restaurado ao fechar', ok: nova.inerte && nova.fechou, detalhe: '' },
+      { nome: 'Abrir/fechar rápido sem sobrescrever horário', ok: nova.reabriu, detalhe: '' },
+      { nome: 'Nenhuma escala gravada ao abrir e fechar', ok: nova.integridade, detalhe: '' },
+    ]);
+  } finally {
+    await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
+  }
+
   /* Cenário 5 — desktop 1280×900 (armazenamento segue preenchido) */
   await viewportDesktop();
   await avaliar(SEMEAR_ESCALAS);

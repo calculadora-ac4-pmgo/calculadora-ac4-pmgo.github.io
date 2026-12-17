@@ -120,9 +120,15 @@ export function criarFormulario(ctx) {
     setMobileSheetOpen(true);
     /* O foco automático em mobile pode abrir teclado/picker e deslocar o sheet.
        Mantemos a opção para fluxos específicos, mas sem usar por padrão. */
+    const pedido = pedidoInerte;
     window.setTimeout(() => {
+      if (pedido !== pedidoInerte || !estado.sheetAberto || !isMobileViewport()) return;
+      const painel = $('launchPanel');
+      /* Não roubar foco de um campo que o usuário já está preenchendo,
+         de outro diálogo ou de uma abertura posterior. */
+      if (painel?.contains(document.activeElement) || document.querySelector('dialog[open]')) return;
       if (foco) $('escalaInicioData')?.focus({ preventScroll: true });
-      else $('launchPanel')?.focus({ preventScroll: true });
+      else painel?.focus({ preventScroll: true });
     }, 260);
   }
 
@@ -338,7 +344,8 @@ export function criarFormulario(ctx) {
 
   function sincronizarControlesDataHora(id) {
     const valor = $(id)?.value || '';
-    const normalizado = parseDateTimeLocal(valor) ? formatarDataHoraInput(parseDateTimeLocal(valor)) : '';
+    const dataHora = parseDateTimeLocal(valor);
+    const normalizado = dataHora ? formatarDataHoraInput(dataHora) : '';
     const data = $(`${id}Data`);
     const hora = $(`${id}Hora`);
     if (data) data.value = normalizado ? normalizado.slice(0, 10) : '';
@@ -488,20 +495,24 @@ export function criarFormulario(ctx) {
     on('toggleAdvanced', 'click', () => setDetalhesAvancados($('toggleAdvanced')?.getAttribute('aria-expanded') !== 'true'));
     on('mobileAdd', 'click', () => {
       if (isMobileViewport()) {
-        /* Abre primeiro para que o toque seja apresentado imediatamente; o
-           preenchimento e o cálculo seguem depois do primeiro paint. */
-        abrirPainelLancamentoMobile();
-        aposProximoPaint(() => {
-          if (!estado.sheetAberto) return;
-          if (estado.editandoId === null) {
-            setTituloSheet('Nova escala AC4');
-            setDetalhesAvancados(false);
-            $('escalaInicio').value = inicioPadrao(estado.escalas);
-            aplicarDuracao();
-            sincronizarTodosControlesDataHora();
+        if (estado.sheetAberto) return;
+        /* Preparar uma única vez enquanto o painel está oculto. Assim o
+           primeiro frame já contém os dados corretos e não existe callback
+           tardio que possa sobrescrever um horário informado pelo usuário.
+           A operação cara de tornar o fundo inerte continua pós-paint. */
+        if (estado.editandoId === null) {
+          setTituloSheet('Nova escala AC4');
+          setDetalhesAvancados(false);
+          $('escalaInicio').value = inicioPadrao(estado.escalas);
+          sincronizarControlesDataHora('escalaInicio');
+          if (!aplicarDuracao()) {
+            sincronizarControlesDataHora('escalaFim');
+            atualizarResumoLancamento();
           }
+        } else {
           atualizarResumoLancamento();
-        });
+        }
+        abrirPainelLancamentoMobile();
         return;
       }
       document.querySelector('.launch-panel')?.scrollIntoView({ behavior: 'smooth' });
