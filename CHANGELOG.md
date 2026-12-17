@@ -1,5 +1,14 @@
 # Changelog
 
+## v104 — Imposto de Renda sai da calculadora (volta ao escopo AC4)
+
+Correção de escopo (17/12/2026). O módulo de Imposto de Renda da v103 foi feito neste repositório, mas pertence ao Quantum Finance, que já tem o motor tributário, a leitura do contracheque e a aba Imposto de Renda dentro de Remuneração. Relatório completo: [docs/INCIDENTE-IR-V103.md](docs/INCIDENTE-IR-V103.md).
+- **Retirados:** botão "Imposto de Renda", a janela com as abas Contracheque e Declaração anual, os módulos `ir.mjs`, `ir-normas.mjs`, `contracheque.mjs` e `ui/imposto-renda.mjs`, os estilos, o teste unit e o PDF de exemplo. `sw.js` e o pré-carregamento voltam à lista da v102.
+- **Nada do policial é apagado:** a chave `pmgoIR` (números guardados com "Guardar este mês para a declaração") continua no aparelho e passa a sair no backup, no campo `impostoRendaV103`. Escalas, modelos e metas não mudam.
+- **Sem aviso de novidades:** `data-conteudo` continua "97".
+- **Guarda de escopo:** teste unit novo "Escopo do app (AC4)" falha se voltar a existir módulo ou botão de imposto de renda, contracheque ou finanças pessoais. A finalidade do app e os limites estão no início do `CLAUDE.md`.
+- O código da v103 continua recuperável no histórico (commit `a1a0c18`).
+
 ## v103 — Imposto de Renda: contracheque e declaração anual
 
 Pedido do gestor em 13/12/2026: o app passa a conferir e simular o Imposto de Renda. A Receita Federal não tem API pública de cálculo (as do Serpro são pagas, exigem contrato e servidor, e mandariam dados pessoais para fora do aparelho), então as regras foram transcritas da lei, no mesmo padrão da Portaria. Com aviso de novidades (`data-conteudo` "103").

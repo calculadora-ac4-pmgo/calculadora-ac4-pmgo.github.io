@@ -93,7 +93,6 @@ sequenceDiagram
 | Regra de horas | `js/modules/calculo.mjs` | Suíte "Conformidade com o Anexo I"; cada faixa arredondada para a hora mais próxima, como a planilha (decisão do gestor, v93) |
 | Lançar em outros dias | regra em `js/modules/lote.mjs`, tela em `js/modules/ui/agenda-dias.mjs` | Suíte "Lançamento em lote" e roteiro do lote em `tests/mobile-check.mjs` |
 | Relatório PDF | dados em `js/modules/relatorio.mjs` (`dadosRelatorio`, `COLUNAS_RELATORIO`); impressão no CSS `@media print` de `css/src/95-rodape-impressao.css`; arquivo do iPhone/iPad em `js/modules/pdf.mjs` | Coluna nova: mudar `COLUNAS_RELATORIO` e as larguras do CSS juntas (suíte "PDF do iPhone" e passos de PDF no smoke) |
-| Imposto de Renda | tabelas em `js/modules/ir-normas.mjs` (entrada nova no fim, nunca editar uma publicada); conta em `js/modules/ir.mjs`; leitura do PDF do RHNet em `js/modules/contracheque.mjs`; tela em `js/modules/ui/imposto-renda.mjs` | Suíte "Imposto de Renda (Lei nº 15.270/2025)", que confere com exemplos da Receita e com `tests/fixtures/contracheque-rhnet-exemplo.pdf` (anonimizado). Nunca ler nome, CPF ou documentos do PDF (LGPD) |
 | Visual | `css/src/NN-area.css` + `node tools/montar-css.mjs` | Nunca editar `css/styles.css`; letra ≥ 12/14 px ([DESIGN.md](DESIGN.md)) |
 | Texto da tela | `index.html` ou o módulo de interface | Teste "Textos preservados" e fotografia de equivalência |
 | Versão publicada | `node tools/bump-version.mjs <n>` | Entrada nova no [CHANGELOG](../CHANGELOG.md) |

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v103
+   Calculadora AC4 — v104
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -1732,49 +1732,6 @@ textarea.control { min-height: 74px; resize: vertical; }
 .lote-resultado-texto { margin: 0 0 6px; font-size: 1.05rem; font-weight: 800; }
 .lote-resultado-acoes { display: grid; gap: 8px; margin-top: 12px; }
 .lote-resultado-acoes .btn { min-height: 48px; width: 100%; }
-
-/* ===== IMPOSTO DE RENDA (v103) ===== */
-.ir-dialog { max-width: min(94vw, 560px); max-height: min(92dvh, 860px); overflow-y: auto; }
-.ir-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.ir-fechar { flex-shrink: 0; width: 44px; height: 44px; }
-.ir-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 16px 0; padding: 4px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
-.ir-aba { min-height: 44px; border: 0; border-radius: calc(var(--radius-sm) - 2px); background: transparent; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 800; cursor: pointer; }
-.ir-aba.is-active { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.08)); }
-.ir-aba:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
-.ir-arquivo { cursor: pointer; }
-.ir-arquivo:has(+ input:focus-visible) { outline: 2px solid var(--gold-500); outline-offset: 2px; }
-.ir-ajuda { margin: 10px 0; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 600; line-height: 1.4; }
-.ir-opcoes { display: grid; gap: 8px; margin: 12px 0 16px; }
-.ir-check { display: flex; align-items: flex-start; gap: 10px; color: var(--text); font-size: var(--fs-leitura); font-weight: 600; line-height: 1.35; cursor: pointer; }
-.ir-check input { flex-shrink: 0; width: 20px; height: 20px; margin-top: 1px; accent-color: var(--gold-500); }
-.ir-ref { margin: 4px 0 12px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 600; }
-.ir-ref strong { color: var(--text); }
-.ir-card { margin: 0 0 12px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); }
-.ir-card h4 { margin: 0; color: var(--text); font-size: 0.95rem; font-weight: 850; }
-.ir-card-topo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.ir-selo { display: inline-flex; align-items: center; min-height: 26px; padding: 3px 10px; border-radius: 999px; font-size: var(--fs-rotulo); font-weight: 800; }
-.ir-selo--ok { background: color-mix(in srgb, var(--green-600) 14%, transparent); color: var(--green-700); }
-.ir-selo--erro { background: var(--danger-soft); color: var(--danger); }
-[data-theme="dark"] .ir-selo--ok { color: #6ee7b7; }
-.ir-comparar { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 10px 0 4px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 600; }
-.ir-comparar strong { display: block; color: var(--text); font-size: 1.05rem; font-weight: 850; font-variant-numeric: tabular-nums; }
-.ir-detalhe { margin-top: 8px; }
-.ir-detalhe summary { min-height: 32px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 750; cursor: pointer; }
-.ir-linha-total .valor-faixa, .ir-linha-total .valor-subtotal { font-weight: 850; }
-.ir-resumo { margin: 4px 0 14px; }
-.ir-alerta { margin: 8px 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); font-size: var(--fs-leitura); font-weight: 650; line-height: 1.4; }
-.ir-form { display: grid; gap: 12px; margin-bottom: 16px; }
-.ir-campo span { display: block; margin-bottom: 6px; color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 700; }
-.ir-grande { margin: 6px 0 12px; color: var(--text); font-size: 1.6rem; font-weight: 900; font-variant-numeric: tabular-nums; }
-.ir-card--restituir .ir-grande { color: var(--green-600); }
-.ir-card--pagar .ir-grande { color: var(--danger); }
-.ir-modelos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ir-modelo { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
-.ir-modelo span { color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 750; }
-.ir-modelo strong { color: var(--text); font-size: var(--fs-leitura); font-weight: 850; font-variant-numeric: tabular-nums; }
-.ir-modelo small { color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 600; }
-.ir-modelo.is-melhor { border-color: var(--gold-500); box-shadow: 0 0 0 1px var(--gold-500) inset; }
-.ir-aviso { margin-bottom: 0; }
 /* ===== PRINT ===== */
 .print-only { display: none; }
 #printReport { display: none; }
@@ -1798,7 +1755,7 @@ textarea.control { min-height: 74px; resize: vertical; }
   .topbar-inner {
     padding: 12px 14px 14px;
     grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
-    grid-template-areas: "brand brand brand theme" "csv pdf share share" "ir ir ir ir";
+    grid-template-areas: "brand brand brand theme" "csv pdf share share";
     gap: 12px 8px;
   }
   .topbar-actions, .topbar-secondary { display: contents; }
@@ -1807,7 +1764,6 @@ textarea.control { min-height: 74px; resize: vertical; }
   #btnExportCsv { grid-area: csv; }
   #btnPrint { grid-area: pdf; }
   #btnShare { grid-area: share; }
-  #btnIR { grid-area: ir; }
   .topbar .btn-outline { width: 100%; min-height: 44px; padding-inline: 8px; }
   .layout { padding: 16px 14px 120px; }
   .planning-panel { margin-top: 12px; padding: 16px; }
@@ -1851,19 +1807,6 @@ textarea.control { min-height: 74px; resize: vertical; }
     border-radius: 22px 22px 0 0;
     overflow-y: auto;
   }
-  .ir-dialog {
-    position: fixed;
-    inset: auto 0 0;
-    width: 100%;
-    max-width: none;
-    max-height: 94dvh;
-    margin: 0;
-    border-width: 1px 0 0;
-    border-radius: 22px 22px 0 0;
-  }
-  .ir-dialog[open] { animation: slideUp 0.28s cubic-bezier(0.34, 1.2, 0.64, 1); }
-  .ir-body { padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
-  .ir-form .control { font-size: 1rem; }
   .whats-new-dialog[open] { animation: slideUp 0.28s cubic-bezier(0.34, 1.2, 0.64, 1); }
   .whats-new-body { padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
   .whats-new-heading { margin: 15px 0; }
