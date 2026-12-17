@@ -1,0 +1,78 @@
+# AC4 — Plano Master Mobile First / Field First
+
+Auditoria: 17/12/2026. Base v104: `afeeceb010415dedd6049ff7bb49798b4e61ad19`. Repositório exclusivo: calculadora-ac4-pmgo/calculadora-ac4-pmgo.github.io. Produção: https://calculadora-ac4-pmgo.github.io/.
+
+## Diretrizes
+- Público prioritário: policial no celular, uso com uma mão, contraste elevado, teclado e interrupções; somente em condições seguras.
+- Preservar PWA offline, arquitetura estática sem dependências de produção, custo zero, privacidade, design system e regras oficiais. IR e contracheque fora do escopo.
+- Seguir [CLAUDE.md](../CLAUDE.md), [DESIGN.md](DESIGN.md) e [ARQUITETURA.md](ARQUITETURA.md). Reconciliar com backlog existente antes de implementar.
+- Medir, reproduzir, corrigir. Não flexibilizar testes nem alterar regras financeiras sem validação.
+
+## Baseline Cloudflare Web Analytics
+
+Período exibido 17/11–17/12/2026, bots excluídos. Visitas estimadas: 1.500; 1.260 mobile (84%), 240 desktop (16%). Android 650, iOS 590. Painéis indicam amostragem de 10% em determinados relatórios e totais semelhantes em 24h/30d: validar intervalo antes de projeções. Não são usuários únicos.
+
+| Indicador | Baseline | Meta interna (não garantia) |
+|---|---:|---:|
+| LCP P75 | 1.236 ms | ≤ 1.200 ms |
+| LCP P99 | 15.238 ms | investigar cauda |
+| LCP bom | 93% (1.140/1.220) | ≥ 98% |
+| INP P75 | 136 ms | ≤ 100 ms |
+| INP bom | 89% (340/380) | ≥ 98% |
+| CLS bom | 100% (640/640) | preservar |
+| Lote | 320 ms | ≤ 200 ms |
+| Ação do menu | 304 ms | ≤ 200 ms |
+| Nova escala | 280 ms | ≤ 200 ms |
+| Planejamento | 224 ms | ≤ 200 ms |
+| Carregamento Android | 1.247 ms | ≤ 1.000 ms |
+
+Cada elemento lento teve contagem reportada de 10 ocorrências. LCP: render delay 858 ms (77% das subpartes P75); INP: presentation delay 107 ms (75%). Hipóteses, não causa comprovada. Dois frames em laboratório são proxy, não INP RUM.
+
+## Backlog consolidado
+
+| ID | Entrega | Aceitação / estado inicial |
+|---|---|---|
+| AC4-001 | Lote | Reproduzir e medir; preservar gravação única, conflitos e desfazer |
+| AC4-002 | Menu de ações | Identificar ação lenta, preservar foco |
+| AC4-003 | Nova escala | Preservar v102; CPU, teclado e seletor de hora |
+| AC4-004 | Planejamento | Medir expansão; preservar CLS |
+| AC4-005 | Render global | Profiling, cache e paginação já existentes; equivalência |
+| AC4-006 | LCP de cauda | Cold/warm cache, rede lenta e pouca memória |
+| AC4-007 | PWA | Upgrade interrompido, offline e versões consistentes |
+| AC4-008 | Retirada do IR | PR #120, CI e deploy 50067105871 confirmados; cliente pendente |
+| AC4-009 | Android | Chrome, aparelho modesto e teclado |
+| AC4-010 | iPhone | Safari/PWA real, exportações e safe areas |
+| AC4-011 | Samsung Internet | Compatibilidade e desempenho |
+| AC4-012 | Lançamento rápido | Modelos, repetição, duração e texto existentes |
+| AC4-013 | Rascunhos | Recuperar interrupção; não criar escala sem confirmação |
+| AC4-014 | Ergonomia | Uma mão, toque 44–48 px e navegação validada |
+| AC4-015 | Legibilidade | Contraste, WCAG AA, VoiceOver/TalkBack, sol e noite |
+| AC4-016 | Agenda | Calendário permanente, datas reais e fuso de Goiás |
+| AC4-017 | Motor de cálculo | Normas, vigência, arredondamento, limites e origens |
+| AC4-018 | Histórico | Não recalcular valores conferidos silenciosamente |
+| AC4-019 | Pagamentos | Valor recebido vs previsto, parcial e competência |
+| AC4-020 | Filtros | Texto, data, valor, horas, origem, situação e total |
+| AC4-021 | Backup | Integridade, migrações, recuperação e duplicidades |
+| AC4-022 | Modos | Policial prioritário; administrativo secundário |
+| AC4-023 | Relatórios | Aprimorar exportações sem caráter oficial indevido |
+| AC4-024 | Orçamento | Simulação pelo motor vigente após aprovação de arquitetura |
+| AC4-025 | Cloudflare API | Confirmar capacidade, leitura e limites gratuitos |
+| AC4-026 | Relatórios RUM | Amostra, filtros, intervalo e versão |
+| AC4-027 | Regressões | Testes de interação, integridade e gates existentes |
+| AC4-028 | Antes/depois | Mesmas condições, mediana e dispersão |
+| AC4-029 | Aparelhos reais | Android/iPhone físicos; emulação não substitui |
+| AC4-030 | Auditoria final | Segurança, cálculo, offline, acessibilidade, produção e custo |
+
+## Primeira entrega
+
+Cenário diagnóstico no teste Web Vitals existente: medir planejamento, menu, calendário e lote; verificar persistência sem duplicidade e desfazer. Gates anteriores intactos. Nenhuma alteração de produção ou bump de versão nessa entrega.
+
+## Protocolo
+
+1. Verificar repositório, HEAD, PRs e conflitos. Branch isolada.
+2. Executar npm ci e npm run verify; registrar CI e traces com históricos sintéticos (5/120/300/500/1000 escalas), CPU/rede limitadas e cold/warm cache conforme cenário.
+3. Corrigir causas comprovadas em PRs pequenos. Preservar equivalência. Bump de versão quando alterar app conforme CLAUDE.md.
+4. Merge conforme autorização e checks; confirmar SHA publicado; validar cliente atualizado, offline e RUM comparável. Não concluir apenas por merge.
+5. Não publicar dados individuais, horários operacionais ou tokens. Risco residual de fixture v103 no histórico Git: tratar com gestor e suporte, sem reescrever histórico unilateralmente.
+
+Matriz: ID | PR | commit | cenário | baseline | resultado | CI | deploy | produção | estado. Itens sem evidência permanecem pendentes. Meta 10/10 é avaliação de critérios, não promessa.
