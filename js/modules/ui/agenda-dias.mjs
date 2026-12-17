@@ -1,9 +1,12 @@
 /* ==========================================================================
    Calculadora AC4 — lançar em outros dias (v79; fluxo direto na v81)
    Janela com calendário: a partir de uma escala salva (a base), o usuário toca
-   nos dias. Cada dia marcado mostra a hora de início; o painel abaixo do
-   calendário mostra o dia tocado e permite trocar o horário ali mesmo. A regra
-   (conflito, vigência, geração) fica em ../lote.mjs; aqui só a interface.
+   nos dias. Cada dia marcado mostra a hora de início. v119: o editor do dia
+   tocado fica fixo na parte de baixo da janela, junto do "Lançar" (início,
+   duração e término calculado), sempre visível sem rolar; só o calendário rola
+   acima dele. Tocar de novo no dia selecionado não o desmarca mais (o toque
+   duplo apagava o dia): desmarcar é um botão explícito. A regra (conflito,
+   vigência, geração) fica em ../lote.mjs; aqui só a interface.
    Estado só via `estado`.
    ========================================================================== */
 import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, gerarEscalasLote, situacaoDoDia, validarLote } from '../lote.mjs';
@@ -16,12 +19,17 @@ const fmtMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric'
 const fmtDiaBase = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+/* Atalhos do editor do dia (v119). Não restringem: "Outro"/"Outra" aceitam qualquer valor. */
+const INICIOS_RAPIDOS = ['07:00', '08:00', '18:00', '19:00'];
+const DURACOES_RAPIDAS = [12, 14, 24];
 
 const doisDigitos = (n) => String(n).padStart(2, '0');
 const chaveData = (a, m, d) => `${a}-${doisDigitos(m + 1)}-${doisDigitos(d)}`;
 const indiceMes = (a, m) => a * 12 + m;
 /** "18:00" → "18h"; "06:30" → "06h30". */
 const horaCurta = (hhmm) => (hhmm.slice(3) === '00' ? `${hhmm.slice(0, 2)}h` : `${hhmm.slice(0, 2)}h${hhmm.slice(3)}`);
+/** 1440 → "24h"; 839 → "13h59". */
+const duracaoTexto = (min) => `${Math.floor(min / 60)}h${min % 60 ? doisDigitos(min % 60) : ''}`;
 
 /**
  * Cria a janela "Lançar em outros dias".
@@ -36,8 +44,10 @@ export function criarAgendaDias(ctx) {
   let mesBase = 0;            // índice ano*12+mês do mês da base
   let mesAtual = 0;           // índice do mês exibido
   const marcados = new Map(); // data → horário trocado (ou null = horário da base)
-  let selecionado = null;     // dia mostrado no painel
+  let selecionado = null;     // dia mostrado no editor
   let resultado = null;       // v82: { escalas, desfazer } depois de lançar
+  let campoHoraAberto = false; // v119: "Outro" início aberto no dia selecionado
+  let campoFimAberto = false;  // v119: "Outra" duração (término) aberta
 
   const textoEscalas = (n) => `${n} ${n === 1 ? 'escala' : 'escalas'}`;
   const textoContador = (n) => `${n} ${n === 1 ? 'dia marcado' : 'dias marcados'}`;
@@ -49,19 +59,12 @@ export function criarAgendaDias(ctx) {
   };
   const horarioDe = (data) => marcados.get(data) || undefined;
   const horarioAtual = (data) => marcados.get(data) || { hora: base.inicio.slice(11, 16), duracaoMin: duracaoMinutos(base) };
+  const botaoDia = (data) => $('loteGrade')?.querySelector(`.lote-dia[data-data="${data}"]`);
 
   /** Problemas do lote por data (validarLote) — recalculado a cada mudança. */
   function problemasPorData(detectar) {
     const { ok, problemas } = validarLote(estado.escalas, base, diasDoLote(), detectar);
     return { ok, mapa: new Map(problemas.filter((p) => p.data).map((p) => [p.data, p.motivo])) };
-  }
-
-  function textoIntervalo(data) {
-    const { inicio, fim } = escalaDoDia(base, data, horarioDe(data));
-    /* Término a partir de 2 dias depois ganha a data, para não parecer no mesmo dia. */
-    const dias = Math.round((parseDateTimeLocal(fim.slice(0, 10) + 'T00:00') - parseDateTimeLocal(data + 'T00:00')) / 86400000);
-    const fimTexto = dias >= 2 ? `${fim.slice(8, 10)}/${fim.slice(5, 7)} ${fim.slice(11, 16)}` : fim.slice(11, 16);
-    return `${rotuloDia(data)} · ${inicio.slice(11, 16)} → ${fimTexto}`;
   }
 
   function renderGrade(mapa, detectar) {
@@ -110,56 +113,70 @@ export function criarAgendaDias(ctx) {
         btn.title = s.motivo;
         btn.classList.add('is-ocupado');
       }
-      if (data === selecionado) btn.classList.add('is-selecionado');
+      if (data === selecionado) {
+        btn.classList.add('is-selecionado');
+        btn.setAttribute('aria-current', 'date');
+      }
       if (data === chaveHoje) btn.classList.add('is-hoje');
       fragmento.appendChild(btn);
     }
     grade.replaceChildren(fragmento);
   }
 
-  function renderPainel(mapa) {
+  function renderEditor(mapa) {
     const painel = $('loteDiaPainel');
     if (!painel) return;
     painel.classList.toggle('hidden', !selecionado);
-    /* v92: os campos de horário abrem junto com o dia (sem o passo "Alterar"). */
-    $('loteEditar')?.classList.toggle('hidden', !selecionado);
-    const atalho = $('loteAtalhoEditar');
-    if (atalho) {
-      atalho.classList.toggle('hidden', !selecionado);
-      if (selecionado) atalho.textContent = `Editar ${rotuloDia(selecionado)}`;
-    }
     if (!selecionado) return;
     const marcado = marcados.has(selecionado);
-    $('loteDiaTexto').textContent = textoIntervalo(selecionado);
-    let problema = marcado ? (mapa.get(selecionado) || '') : '';
-    if (!marcado) problema = `Já existe escala às ${base.inicio.slice(11, 16)} neste dia. Escolha outro horário abaixo.`;
+    $('loteDiaTitulo').textContent = `Editando ${rotuloDia(selecionado)}`;
+    const desmarcar = $('loteDesmarcar');
+    if (desmarcar) {
+      desmarcar.textContent = marcado ? 'Desmarcar' : 'Cancelar';
+      desmarcar.setAttribute('aria-label', `${marcado ? 'Desmarcar' : 'Cancelar'} ${rotuloDia(selecionado)}`);
+    }
+    const problema = marcado
+      ? (mapa.get(selecionado) || '')
+      : `Já existe escala às ${base.inicio.slice(11, 16)} neste dia. Escolha outro horário abaixo.`;
     $('loteDiaProblema').textContent = problema;
     const { inicio, fim } = escalaDoDia(base, selecionado, horarioDe(selecionado));
-    $('loteHora').value = inicio.slice(11, 16);
+    const hora = inicio.slice(11, 16);
+    const duracao = horarioAtual(selecionado).duracaoMin;
+    const horaRapida = INICIOS_RAPIDOS.includes(hora);
+    const duracaoRapida = DURACOES_RAPIDAS.some((h) => h * 60 === duracao);
+    /* Os campos sempre refletem o estado do dia: nenhuma renderização apaga a escolha. */
+    $('loteHora').value = hora;
     $('loteFimData').value = fim.slice(0, 10);
     $('loteFimHora').value = fim.slice(11, 16);
-    const duracao = horarioAtual(selecionado).duracaoMin;
-    const resumo = $('loteDiaConferencia');
-    if (resumo) resumo.textContent = `${rotuloDia(inicio.slice(0, 10))} ${inicio.slice(11, 16)} → ${rotuloDia(fim.slice(0, 10))} ${fim.slice(11, 16)} · ${Math.floor(duracao / 60)}h${duracao % 60 ? String(duracao % 60).padStart(2, '0') : ''}`;
-    document.querySelectorAll('#loteEditar [data-inicio]').forEach((chip) =>
-      chip.setAttribute('aria-pressed', String(chip.dataset.inicio === inicio.slice(11, 16))));
-    document.querySelectorAll('#loteEditar .lote-dur').forEach((chip) =>
+    $('loteDiaConferencia').textContent =
+      `${rotuloDia(inicio.slice(0, 10))} ${hora} → ${rotuloDia(fim.slice(0, 10))} ${fim.slice(11, 16)} · ${duracaoTexto(duracao)}`;
+    painel.querySelectorAll('[data-inicio]').forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.inicio === hora)));
+    painel.querySelectorAll('.lote-dur[data-horas]').forEach((chip) =>
       chip.setAttribute('aria-pressed', String(Number(chip.dataset.horas) * 60 === duracao)));
+    const outro = $('loteOutroInicio');
+    const mostrarHora = campoHoraAberto || !horaRapida;
+    outro.setAttribute('aria-pressed', String(!horaRapida));
+    outro.setAttribute('aria-expanded', String(mostrarHora));
+    outro.textContent = horaRapida ? 'Outro' : horaCurta(hora);
+    $('loteCampoHora').classList.toggle('hidden', !mostrarHora);
+    const outra = $('loteOutraDuracao');
+    const mostrarFim = campoFimAberto || !duracaoRapida;
+    outra.setAttribute('aria-pressed', String(!duracaoRapida));
+    outra.setAttribute('aria-expanded', String(mostrarFim));
+    outra.textContent = duracaoRapida ? 'Outra' : duracaoTexto(duracao);
+    $('loteCampoFim').classList.toggle('hidden', !mostrarFim);
   }
 
-  /* A grade continua no lugar para marcar vários dias rapidamente.
-     O atalho leva aos controles sem procurar abaixo da dobra. */
-  function mostrarEditorDia() {
-    if (!selecionado) return;
-    const painel = $('loteDiaPainel');
-    if (!painel) return;
-    painel.scrollIntoView({ block: 'start', behavior: 'instant' });
-    $('loteHora')?.focus({ preventScroll: true });
+  /* Abre o seletor nativo ainda dentro do toque (Android/iPhone); sem suporte, só foca. */
+  function abrirSeletor(input) {
+    if (!input) return;
+    input.focus({ preventScroll: true });
+    try { input.showPicker?.(); } catch { /* sem showPicker: o foco basta */ }
   }
 
   /* v82: depois de lançar, a janela mostra o resultado (agenda / desfazer / concluir). */
   function mostrarEtapaResultado(ativo) {
-    ['loteBase', 'loteCalendario', 'loteDiaPainel', 'loteRodape', 'loteAviso'].forEach((id) => $(id)?.classList.toggle('hidden', ativo));
+    ['loteBase', 'loteCalendario', 'loteDock', 'loteAviso'].forEach((id) => $(id)?.classList.toggle('hidden', ativo));
     $('loteResultado')?.classList.toggle('hidden', !ativo);
   }
 
@@ -167,8 +184,14 @@ export function criarAgendaDias(ctx) {
     if (!base) return;
     const detectar = prepararDetectorConflitos(estado.escalas);
     const { ok, mapa } = problemasPorData(detectar);
+    /* A grade é recriada: o foco de teclado volta ao mesmo dia. */
+    const ativo = document.activeElement;
+    const focoNaGrade = ativo?.classList?.contains('lote-dia') ? ativo.dataset.data : null;
     renderGrade(mapa, detectar);
-    renderPainel(mapa);
+    if (focoNaGrade) botaoDia(focoNaGrade)?.focus({ preventScroll: true });
+    renderEditor(mapa);
+    /* O editor pode crescer ("Outro"/"Outra"): o dia em edição continua à vista. */
+    if (selecionado) botaoDia(selecionado)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     if ($('loteContador')) $('loteContador').textContent = textoContador(marcados.size);
     const lancar = $('loteLancar');
     if (lancar) {
@@ -181,10 +204,12 @@ export function criarAgendaDias(ctx) {
     const data = btn.dataset.data;
     if (btn.getAttribute('aria-disabled') === 'true') { setAviso(btn.title); return; }
     setAviso();
+    if (selecionado !== data) { campoHoraAberto = false; campoFimAberto = false; }
     if (marcados.has(data)) {
-      if (selecionado === data) { marcados.delete(data); selecionado = null; } else { selecionado = data; }
+      /* v119: tocar de novo no dia selecionado não desmarca (o toque duplo apagava o dia). */
+      selecionado = data;
     } else if (situacaoDoDia(estado.escalas, base, data).estado === 'ocupado') {
-      selecionado = data; // não marca: o painel oferece outro horário
+      selecionado = data; // não marca: o editor oferece outro horário
     } else {
       if (marcados.size >= LIMITE_LOTE) { setAviso(`Limite de ${LIMITE_LOTE} dias por lote.`); return; }
       marcados.set(data, null);
@@ -192,6 +217,20 @@ export function criarAgendaDias(ctx) {
     }
     haptic(8);
     renderTudo();
+  }
+
+  /* v119: desmarcar é explícito, no editor do dia. */
+  function desmarcarSelecionado() {
+    if (!selecionado) return;
+    const dia = selecionado;
+    marcados.delete(dia);
+    selecionado = null;
+    campoHoraAberto = false;
+    campoFimAberto = false;
+    setAviso();
+    haptic(8);
+    renderTudo();
+    botaoDia(dia)?.focus({ preventScroll: true });
   }
 
   function mudarMes(delta) {
@@ -206,19 +245,20 @@ export function criarAgendaDias(ctx) {
     if (!selecionado) return;
     if (!marcados.has(selecionado) && marcados.size >= LIMITE_LOTE) { setAviso(`Limite de ${LIMITE_LOTE} dias por lote.`); return; }
     const atual = horarioAtual(selecionado);
-    /* Campo Início apagado = sem mudança (v80, M2). */
+    /* Campo Início apagado = sem mudança (v80, M2). Só o dia selecionado muda. */
     marcados.set(selecionado, { hora: hora || atual.hora, duracaoMin: duracaoMin ?? atual.duracaoMin });
     setAviso();
+    haptic(8);
     renderTudo();
   }
 
   function trocarTermino(valor) {
     if (!selecionado) return;
-    const hora = $('loteHora').value || horarioAtual(selecionado).hora;
+    const hora = horarioAtual(selecionado).hora;
     const inicio = parseDateTimeLocal(`${selecionado}T${hora}`);
     const fim = parseDateTimeLocal(valor);
     const duracaoMin = inicio && fim ? Math.round((fim - inicio) / 60000) : 0;
-    if (duracaoMin <= 0) { setAviso('O término precisa ser depois do início.'); return; }
+    if (duracaoMin <= 0) { setAviso('O término precisa ser depois do início.'); renderTudo(); return; }
     trocarHorario({ hora, duracaoMin });
   }
 
@@ -253,6 +293,8 @@ export function criarAgendaDias(ctx) {
     base = null;
     marcados.clear();
     selecionado = null;
+    campoHoraAberto = false;
+    campoFimAberto = false;
     haptic([10, 30, 10]);
     render();
     const desfazer = () => {
@@ -280,15 +322,18 @@ export function criarAgendaDias(ctx) {
     marcados.clear();
     selecionado = null;
     resultado = null;
+    campoHoraAberto = false;
+    campoFimAberto = false;
     mostrarEtapaResultado(false);
     setAviso();
     const ini = parseDateTimeLocal(base.inicio);
     mesBase = indiceMes(ini.getFullYear(), ini.getMonth());
     mesAtual = mesBase;
     if ($('loteBase')) {
-      $('loteBase').textContent = `Base: ${fmtDiaBase.format(ini).replace('.', '')} · ${base.inicio.slice(11, 16)} → ${base.fim.slice(11, 16)}. Toque nos dias; o horário de cada dia pode ser trocado logo abaixo.`;
+      $('loteBase').textContent = `Base: ${fmtDiaBase.format(ini).replace('.', '')} · ${base.inicio.slice(11, 16)} → ${base.fim.slice(11, 16)}. Toque nos dias; ajuste cada um embaixo.`;
     }
     renderTudo();
+    if ($('loteRolagem')) $('loteRolagem').scrollTop = 0;
     if (!dlg.open) dlg.showModal();
   }
 
@@ -304,27 +349,32 @@ export function criarAgendaDias(ctx) {
       const btn = ev.target.closest('.lote-dia');
       if (btn) tocarDia(btn);
     });
-    on('loteAtalhoEditar', 'click', mostrarEditorDia);
-    on('loteEditarOk', 'click', () => {
-      const dia = selecionado;
-      selecionado = null;
+    on('loteDesmarcar', 'click', desmarcarSelecionado);
+    document.querySelectorAll('#loteDiaPainel [data-inicio]').forEach((chip) => {
+      chip.addEventListener('click', () => { campoHoraAberto = false; trocarHorario({ hora: chip.dataset.inicio }); });
+    });
+    document.querySelectorAll('#loteDiaPainel .lote-dur[data-horas]').forEach((chip) => {
+      chip.addEventListener('click', () => { campoFimAberto = false; trocarHorario({ duracaoMin: Number(chip.dataset.horas) * 60 }); });
+    });
+    on('loteOutroInicio', 'click', () => {
+      if (!selecionado) return;
+      campoHoraAberto = true;
       renderTudo();
-      const botao = [...$('loteGrade').querySelectorAll('.lote-dia')].find((el) => el.dataset.data === dia);
-      botao?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-      botao?.focus({ preventScroll: true });
+      abrirSeletor($('loteHora'));
     });
-    document.querySelectorAll('#loteEditar [data-inicio]').forEach((chip) => {
-      chip.addEventListener('click', () => trocarHorario({ hora: chip.dataset.inicio }));
+    on('loteOutraDuracao', 'click', () => {
+      if (!selecionado) return;
+      campoFimAberto = true;
+      renderTudo();
+      abrirSeletor($('loteFimHora'));
     });
+    /* `change`, não `input`: no iPhone a roda do seletor dispara `input` a cada giro. */
     on('loteHora', 'change', () => trocarHorario({ hora: $('loteHora').value }));
     const mudouTermino = () => {
       if ($('loteFimData').value && $('loteFimHora').value) trocarTermino(`${$('loteFimData').value}T${$('loteFimHora').value}`);
     };
     on('loteFimData', 'change', mudouTermino);
     on('loteFimHora', 'change', mudouTermino);
-    document.querySelectorAll('#loteEditar .lote-dur').forEach((chip) => {
-      chip.addEventListener('click', () => trocarHorario({ hora: $('loteHora').value, duracaoMin: Number(chip.dataset.horas) * 60 }));
-    });
     on('loteLancar', 'click', lancar);
     on('loteAddAgenda', 'click', () => {
       const escalas = resultado?.escalas.filter((n) => estado.escalas.some((e) => e.id === n.id)) || [];

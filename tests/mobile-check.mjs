@@ -499,24 +499,27 @@ const ROTEIRO_LOTE_CONSECUTIVO = `(async () => {
   const gravado=localStorage.getItem('pmgoEscalas');
   dia('2027-01-09')?.click();
   await espera(100);
-  const editar=$('loteAtalhoEditar');
-  ok('Caso 09/01: editar horário é visível e tocável',tocar(editar)&&editar.textContent.includes('09/01'),editar.getBoundingClientRect().top);
-  editar.click();await espera(100);
-  const inicio=document.querySelector('#loteEditar [data-inicio="08:00"]');
-  const dur=document.querySelector('#loteEditar [data-horas="24"]');
-  ok('Caso 09/01: atalho 08h acessível sem teclado',tocar(inicio),inicio.getBoundingClientRect().top);
+  const inicio=document.querySelector('#loteDiaPainel [data-inicio="08:00"]');
+  const dur=document.querySelector('#loteDiaPainel .lote-dur[data-horas="24"]');
+  ok('Caso 09/01: editor do dia visível sem rolar, com o dia indicado',$('loteDiaTitulo').textContent==='Editando Sáb 09/01'&&dia('2027-01-09')?.classList.contains('is-selecionado')&&tocar(inicio)&&tocar(dur),inicio.getBoundingClientRect().top+'/'+dur.getBoundingClientRect().bottom+'/'+innerHeight);
   inicio.click();
   ok('Caso 09/01: início alterado para 08h',$('loteHora').value==='08:00'&&inicio.getAttribute('aria-pressed')==='true');
-  dur.scrollIntoView({block:'center',behavior:'instant'});await espera(50);
-  ok('Caso 09/01: 24h tocável',tocar(dur));
+  ok('Caso 09/01: 24h continua tocável depois da renderização',tocar(dur));
   dur.click();
-  ok('Caso 09/01: término 10/01 às 08h, 24 horas, sem conflito',$('loteFimData').value==='2027-01-10'&&$('loteFimHora').value==='08:00'&&dur.getAttribute('aria-pressed')==='true'&&!$('loteLancar').disabled&&$('loteDiaConferencia').textContent.includes('Dom 10/01 08:00 · 24h'),$('loteDiaConferencia').textContent);
+  ok('Caso 09/01: término 10/01 às 08h, 24 horas, sem conflito',$('loteFimData').value==='2027-01-10'&&$('loteFimHora').value==='08:00'&&dur.getAttribute('aria-pressed')==='true'&&inicio.getAttribute('aria-pressed')==='true'&&!$('loteLancar').disabled&&$('loteDiaConferencia').textContent==='Sáb 09/01 08:00 → Dom 10/01 08:00 · 24h',$('loteDiaConferencia').textContent);
   $('loteHora').value='07:59';$('loteHora').dispatchEvent(new Event('change',{bubbles:true}));
-  ok('Caso 09/01: sobreposição de 1 minuto continua bloqueada',$('loteLancar').disabled&&dia('2027-01-09')?.classList.contains('is-problema'));
+  ok('Caso 09/01: sobreposição de 1 minuto continua bloqueada',$('loteLancar').disabled&&dia('2027-01-09')?.classList.contains('is-problema')&&$('loteDiaProblema').textContent!=='');
+  ok('Caso 09/01: horário fora dos atalhos aparece em "Outro"',$('loteOutroInicio').textContent==='07h59'&&$('loteOutroInicio').getAttribute('aria-pressed')==='true'&&!$('loteCampoHora').classList.contains('hidden'));
   inicio.click();
-  ok('Caso 09/01: início 08h libera e conserva 24h',!$('loteLancar').disabled&&$('loteFimData').value==='2027-01-10'&&$('loteFimHora').value==='08:00');
-  $('loteEditarOk').click();await espera(100);
-  ok('Caso 09/01: voltar mantém dia marcado e foco na grade',dia('2027-01-09')?.getAttribute('aria-pressed')==='true'&&document.activeElement===dia('2027-01-09'));
+  ok('Caso 09/01: início 08h libera e conserva 24h',!$('loteLancar').disabled&&$('loteFimData').value==='2027-01-10'&&$('loteFimHora').value==='08:00'&&dur.getAttribute('aria-pressed')==='true');
+  dia('2027-01-10')?.click();await espera(50);
+  inicio.click();document.querySelector('#loteDiaPainel .lote-dur[data-horas="12"]').click();
+  ok('Caso 10/01: 08h–20h, consecutiva ao sábado, sem conflito',!$('loteLancar').disabled&&$('loteDiaConferencia').textContent==='Dom 10/01 08:00 → Dom 10/01 20:00 · 12h'&&!dia('2027-01-10')?.classList.contains('is-problema'));
+  dia('2027-01-09')?.click();await espera(50);
+  ok('Caso 09/01: configuração própria preservada ao voltar',$('loteDiaConferencia').textContent==='Sáb 09/01 08:00 → Dom 10/01 08:00 · 24h'&&dur.getAttribute('aria-pressed')==='true');
+  dia('2027-01-10')?.click();await espera(50);
+  $('loteDesmarcar').click();await espera(50);
+  ok('Caso 10/01: desmarcar antes de confirmar',dia('2027-01-10')?.getAttribute('aria-pressed')==='false'&&$('loteContador').textContent==='1 dia marcado');
   ok('Caso 09/01: nenhum registro adicional sem confirmação',localStorage.getItem('pmgoEscalas')===gravado);
   $('loteLancar').click();await aguardar(()=>$('loteResultadoTexto').textContent.includes('1 escala lançada'));
   const lista=JSON.parse(localStorage.getItem('pmgoEscalas')||'[]');
@@ -847,7 +850,8 @@ const ROTEIRO_LOTE = `(async () => {
   const diaEm = (data) => $('loteGrade')?.querySelector('.lote-dia[data-data="' + data + '"]');
   const dia = (n) => diaEm('2026-11-' + String(n).padStart(2, '0'));
   const horaDia = (n) => dia(n)?.querySelector('.lote-dia-hora')?.textContent.trim() || '';
-  const painel = () => $('loteDiaTexto')?.textContent.trim() || '';
+  const painel = () => $('loteDiaConferencia')?.textContent.trim() || '';
+  const titulo = () => $('loteDiaTitulo')?.textContent.trim() || '';
   const problema = () => $('loteDiaProblema')?.textContent.trim() || '';
 
   // v81: a 1ª escala do mês abre a agenda sozinha; a 2ª não
@@ -885,23 +889,29 @@ const ROTEIRO_LOTE = `(async () => {
   ok('marcar 3 dias', [15, 17, 19].every((n) => dia(n)?.getAttribute('aria-pressed') === 'true') &&
      $('loteContador')?.textContent.trim() === '3 dias marcados', $('loteContador')?.textContent);
   ok('dia marcado mostra a hora de início', horaDia(15) === '18h', horaDia(15));
-  ok('painel mostra o último dia tocado', painel() === 'Qui 19/11 · 18:00 → 08:00' && problema() === '', painel());
-  ok('ao tocar no dia, os campos de horário já abrem (v92)', !!$('loteEditar') && !$('loteEditar').classList.contains('hidden') &&
-     $('loteHora')?.value === '18:00' && $('loteFimData')?.value === '2026-11-20' && $('loteFimHora')?.value === '08:00' && !$('loteAlterar'),
-     [$('loteHora')?.value, $('loteFimData')?.value, $('loteFimHora')?.value].join(' '));
+  ok('editor mostra o último dia tocado', titulo() === 'Editando Qui 19/11' && painel() === 'Qui 19/11 18:00 → Sex 20/11 08:00 · 14h' &&
+     problema() === '' && dia(19)?.classList.contains('is-selecionado'), titulo() + ' / ' + painel());
+  const pressionado = (sel) => [...document.querySelectorAll('#loteDiaPainel ' + sel)].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim()).join(',');
+  ok('editor do dia abre com os atalhos do dia destacados (v119)', !$('loteDiaPainel').classList.contains('hidden') &&
+     pressionado('[data-inicio]') === '18h' && pressionado('.lote-dur') === '14h' && $('loteCampoHora').classList.contains('hidden') &&
+     $('loteHora')?.value === '18:00' && $('loteFimData')?.value === '2026-11-20' && $('loteFimHora')?.value === '08:00',
+     pressionado('[data-inicio]') + ' ' + pressionado('.lote-dur') + ' ' + [$('loteHora')?.value, $('loteFimData')?.value, $('loteFimHora')?.value].join(' '));
   dia(19)?.click(); await espera(30);
-  ok('tocar de novo no dia selecionado desmarca', dia(19)?.getAttribute('aria-pressed') === 'false' &&
-     $('loteContador')?.textContent.trim() === '2 dias marcados', $('loteContador')?.textContent);
+  ok('tocar de novo no dia selecionado não desmarca (v119)', dia(19)?.getAttribute('aria-pressed') === 'true' &&
+     $('loteContador')?.textContent.trim() === '3 dias marcados', $('loteContador')?.textContent);
+  $('loteDesmarcar')?.click(); await espera(30);
+  ok('"Desmarcar" tira o dia do lote e fecha o editor', dia(19)?.getAttribute('aria-pressed') === 'false' &&
+     $('loteContador')?.textContent.trim() === '2 dias marcados' && $('loteDiaPainel').classList.contains('hidden'), $('loteContador')?.textContent);
   dia(17)?.click(); await espera(30);
   ok('tocar num dia marcado não selecionado só seleciona', dia(17)?.getAttribute('aria-pressed') === 'true' &&
-     painel() === 'Ter 17/11 · 18:00 → 08:00', painel());
+     titulo() === 'Editando Ter 17/11' && painel() === 'Ter 17/11 18:00 → Qua 18/11 08:00 · 14h', painel());
 
   // dia ocupado no horário da base: escolher outro horário
   dia(14)?.click(); await espera(30);
   ok('dia ocupado não marca e explica', dia(14)?.getAttribute('aria-pressed') !== 'true' &&
      problema() === 'Já existe escala às 18:00 neste dia. Escolha outro horário abaixo.', problema());
-  ok('abre a troca de horário ali mesmo', !!$('loteEditar') && !$('loteEditar').classList.contains('hidden') &&
-     $('loteHora')?.value === '18:00' && !$('loteCalendario')?.classList.contains('hidden'), $('loteHora')?.value);
+  ok('abre a troca de horário ali mesmo', !$('loteDiaPainel').classList.contains('hidden') && titulo() === 'Editando Sáb 14/11' &&
+     $('loteDesmarcar')?.textContent.trim() === 'Cancelar' && $('loteHora')?.value === '18:00' && !$('loteCalendario')?.classList.contains('hidden'), $('loteHora')?.value);
   if ($('loteHora')) { $('loteHora').value = '13:00'; $('loteHora').dispatchEvent(new Event('change', { bubbles: true })); }
   await espera(50);
   ok('horário livre marca o dia ocupado', dia(14)?.getAttribute('aria-pressed') === 'true' && horaDia(14) === '13h' &&
@@ -910,18 +920,21 @@ const ROTEIRO_LOTE = `(async () => {
   // troca de horário de um dia marcado
   dia(19)?.click(); await espera(30);
   dia(17)?.click(); await espera(30);
-  document.querySelector('#loteEditar .lote-dur[data-horas="24"]')?.click(); await espera(50);
-  ok('24 h no dia 17', painel() === 'Ter 17/11 · 18:00 → 18:00' && problema() === '', painel() + ' / ' + problema());
+  document.querySelector('#loteDiaPainel .lote-dur[data-horas="24"]')?.click(); await espera(50);
+  ok('24 h no dia 17', painel() === 'Ter 17/11 18:00 → Qua 18/11 18:00 · 24h' && problema() === '' && pressionado('.lote-dur') === '24h', painel() + ' / ' + problema());
+  ok('trocar o dia 17 não muda o dia 15', horaDia(15) === '18h' && horaDia(17) === '18h');
   if ($('loteHora') && $('loteFimData') && $('loteFimHora')) {
     $('loteHora').value = '06:00'; $('loteHora').dispatchEvent(new Event('change', { bubbles: true }));
     $('loteFimData').value = '2026-11-19'; $('loteFimHora').value = '20:00';
     $('loteFimHora').dispatchEvent(new Event('change', { bubbles: true }));
   }
   await espera(50);
-  ok('término 2 dias depois mostra a data', painel() === 'Ter 17/11 · 06:00 → 19/11 20:00', painel());
+  ok('término personalizado: "Outra" mostra a duração e abre o término', painel() === 'Ter 17/11 06:00 → Qui 19/11 20:00 · 62h' &&
+     $('loteOutraDuracao')?.textContent.trim() === '62h' && $('loteOutraDuracao')?.getAttribute('aria-pressed') === 'true' &&
+     !$('loteCampoFim').classList.contains('hidden') && $('loteOutroInicio')?.textContent.trim() === '06h' && !$('loteCampoHora').classList.contains('hidden'), painel());
   ok('dia 17 sobrepondo o 19 bloqueia o lançamento', problema() === 'Sobrepõe outro dia deste lote.' &&
      dia(17)?.classList.contains('is-problema') && !!$('loteLancar')?.disabled, problema());
-  document.querySelector('#loteEditar .lote-dur[data-horas="14"]')?.click(); await espera(50);
+  document.querySelector('#loteDiaPainel .lote-dur[data-horas="14"]')?.click(); await espera(50);
   ok('voltar a 14 h libera', problema() === '' && !dia(17)?.classList.contains('is-problema') && !$('loteLancar')?.disabled, painel());
   const painelAntes = painel();
   if ($('loteHora')) { $('loteHora').value = ''; $('loteHora').dispatchEvent(new Event('change', { bubbles: true })); }
@@ -1166,6 +1179,116 @@ async function rodarViewport(cdp, sessionId, porta, largura, altura, roteiro, ti
   if (passos.some((p) => !p.ok)) falhou = true;
 }
 
+/* v119: regressão 08–10/01/2027 com TOQUE REAL por coordenadas (CDP Input.dispatchTouchEvent),
+   sem element.click() nem scrollIntoView: antes de cada toque confere que o alvo está na tela,
+   tem ≥ 44 px e é o elemento que recebe o toque naquele ponto (nada por cima). */
+async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro = false } = {}) {
+  const env = (m, p = {}) => cdp.enviar(m, p, sessionId);
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const avaliar = async (expr) => {
+    const r = await env('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  };
+  const passos = [];
+  const ok = (nome, cond, detalhe = '') => passos.push({ nome, ok: !!cond, detalhe: String(detalhe) });
+  await env('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 2, mobile: true });
+  await env('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  await env('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: escuro ? 'dark' : 'light' }] });
+  const carregou = cdp.aguardarEvento('Page.loadEventFired');
+  await env('Page.navigate', { url: `http://127.0.0.1:${porta}/` });
+  await carregou;
+  await avaliar(`(async () => { for (let i = 0; i < 100 && !document.documentElement.classList.contains('app-ready'); i++) await new Promise((r) => setTimeout(r, 50));
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close()); localStorage.removeItem('pmgoEscalas'); return 1; })()`);
+  const medir = (sel) => avaliar(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return null;
+    const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    const dentro = r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth;
+    const topo = dentro ? document.elementFromPoint(x, y) : null;
+    return { x, y, w: r.width, h: r.height, dentro, livre: !!topo && (topo === el || el.contains(topo)), topo: topo ? (topo.id || topo.className || topo.tagName) : '' }; })()`);
+  const toque = async (x, y) => {
+    await env('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    await espera(50);
+    await env('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+  /* Rolagem com o dedo dentro da janela, se o alvo (um dia) estiver fora da área visível. */
+  const arrastar = async (x, y0, y1) => {
+    await env('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y: y0 }] });
+    for (let k = 1; k <= 12; k++) { await env('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y0 + (y1 - y0) * k / 12 }] }); await espera(16); }
+    await env('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await espera(250);
+  };
+  const tocar = async (sel, nome, { rolarDedo = false } = {}) => {
+    let m = await medir(sel);
+    for (let i = 0; rolarDedo && m && !m.dentro && i < 4; i++) {
+      const area = await medir('#loteRolagem');
+      await arrastar(area.x, area.y + (m.y > area.y ? 60 : -60), area.y + (m.y > area.y ? -60 : 60));
+      m = await medir(sel);
+    }
+    const tocavel = !!m && m.dentro && m.livre && m.w >= 44 && m.h >= 44;
+    ok(`${nome}: alvo visível, livre e ≥ 44 px`, tocavel, m ? `${Math.round(m.w)}×${Math.round(m.h)} y=${Math.round(m.y)} ${m.livre ? '' : 'coberto por ' + m.topo}` : 'não existe');
+    if (m?.dentro) await toque(m.x, m.y);
+    await espera(180);
+  };
+  const ler = () => avaliar(`(() => { const $ = (i) => document.getElementById(i);
+    const press = (sel) => [...document.querySelectorAll('#loteDiaPainel ' + sel)].filter((b) => b.getAttribute('aria-pressed') === 'true').map((b) => b.textContent.trim()).join(',');
+    return { titulo: $('loteDiaTitulo')?.textContent, conf: $('loteDiaConferencia')?.textContent, inicio: press('[data-inicio]'), dur: press('.lote-dur'),
+      marcados: [...document.querySelectorAll('#loteGrade .lote-dia[aria-pressed="true"]')].map((b) => b.dataset.data.slice(8) + '=' + (b.querySelector('.lote-dia-hora')?.textContent || '')).join(' '),
+      selecionado: document.querySelector('#loteGrade .is-selecionado')?.dataset.data || '', lancar: $('loteLancar')?.disabled ? 'off' : $('loteLancar')?.textContent,
+      chipFundo: getComputedStyle(document.querySelector('#loteDiaPainel .lote-dur[aria-pressed="true"]') || document.body).backgroundColor,
+      chipFundoLivre: getComputedStyle(document.querySelector('#loteDiaPainel .lote-dur[aria-pressed="false"]') || document.body).backgroundColor,
+      larguraOk: document.getElementById('dialogLote').scrollWidth <= document.getElementById('dialogLote').clientWidth + 1 }; })()`);
+
+  await tocar('#mobileAdd', 'Nova escala');
+  await espera(350);
+  await avaliar(`(() => { const i = document.getElementById('escalaInicio'); i.value = '2027-01-08T18:00'; i.dispatchEvent(new Event('change', { bubbles: true }));
+    const d = document.getElementById('escalaDuracao'); d.value = '14'; d.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('btnSubmit').scrollIntoView({ block: 'center', behavior: 'instant' }); return 1; })()`);
+  await espera(100);
+  await tocar('#btnSubmit', 'Salvar 1ª escala (sex 08/01 18h, 14h)');
+  for (let i = 0; i < 60 && !(await avaliar(`!!document.getElementById('dialogLote')?.open`)); i++) await espera(50);
+  ok('calendário abre sozinho após a 1ª escala do mês', await avaliar(`document.getElementById('dialogLote').open`));
+  await espera(300);
+  const gravado = await avaliar(`localStorage.getItem('pmgoEscalas')`);
+
+  await tocar('#loteGrade [data-data="2027-01-09"]', 'Sáb 09/01', { rolarDedo: true });
+  let e = await ler();
+  ok('Sáb 09/01 marcado e em edição', e.titulo === 'Editando Sáb 09/01' && e.selecionado === '2027-01-09' && e.marcados === '09=18h', JSON.stringify(e));
+  await tocar('#loteDiaPainel [data-inicio="08:00"]', 'Início 08h');
+  e = await ler();
+  ok('08h selecionado e destacado', e.inicio === '08h' && e.conf === 'Sáb 09/01 08:00 → Sáb 09/01 22:00 · 14h' && e.marcados === '09=08h', JSON.stringify(e));
+  await tocar('#loteDiaPainel .lote-dur[data-horas="24"]', 'Duração 24h');
+  e = await ler();
+  ok('24h selecionado; término calculado Dom 10/01 08:00', e.dur === '24h' && e.inicio === '08h' && e.conf === 'Sáb 09/01 08:00 → Dom 10/01 08:00 · 24h', JSON.stringify(e));
+  ok('estado escolhido com destaque visual (cor diferente)', e.chipFundo !== e.chipFundoLivre, e.chipFundo + ' vs ' + e.chipFundoLivre);
+  /* Toque duplo no dia: não pode apagar a configuração. */
+  const sab = await medir('#loteGrade [data-data="2027-01-09"]');
+  await toque(sab.x, sab.y); await espera(80); await toque(sab.x, sab.y); await espera(250);
+  e = await ler();
+  ok('toque duplo no dia mantém o dia e a configuração', e.marcados === '09=08h' && e.dur === '24h' && e.inicio === '08h', JSON.stringify(e));
+  await tocar('#loteGrade [data-data="2027-01-10"]', 'Dom 10/01', { rolarDedo: true });
+  await tocar('#loteDiaPainel [data-inicio="08:00"]', 'Dom: início 08h');
+  await tocar('#loteDiaPainel .lote-dur[data-horas="12"]', 'Dom: duração 12h');
+  e = await ler();
+  ok('Dom 10/01 08h–20h consecutiva, sem conflito, Sáb intacto', e.conf === 'Dom 10/01 08:00 → Dom 10/01 20:00 · 12h' && e.marcados === '09=08h 10=08h' && e.lancar === 'Lançar 2 escalas', JSON.stringify(e));
+  await tocar('#loteGrade [data-data="2027-01-09"]', 'Voltar ao Sáb 09/01', { rolarDedo: true });
+  e = await ler();
+  ok('Sáb 09/01 conserva 08h e 24h após outras renderizações', e.inicio === '08h' && e.dur === '24h' && e.conf === 'Sáb 09/01 08:00 → Dom 10/01 08:00 · 24h', JSON.stringify(e));
+  await tocar('#loteOutroInicio', '"Outro" início');
+  ok('"Outro" abre o campo de hora com foco', await avaliar(`!document.getElementById('loteCampoHora').classList.contains('hidden') && document.activeElement === document.getElementById('loteHora')`));
+  await avaliar(`(() => { const h = document.getElementById('loteHora'); h.value = '08:00'; h.dispatchEvent(new Event('change', { bubbles: true })); h.blur(); return 1; })()`);
+  ok('nada gravado antes de confirmar', (await avaliar(`localStorage.getItem('pmgoEscalas')`)) === gravado);
+  ok('janela sem rolagem horizontal', e.larguraOk);
+  await tocar('#loteLancar', 'Lançar 2 escalas');
+  await espera(400);
+  const lista = JSON.parse((await avaliar(`localStorage.getItem('pmgoEscalas')`)) || '[]').map((x) => x.inicio + '→' + x.fim).sort().join(' ');
+  ok('3 escalas consecutivas gravadas com os intervalos corretos', lista === '2027-01-08T18:00→2027-01-09T08:00 2027-01-09T08:00→2027-01-10T08:00 2027-01-10T08:00→2027-01-10T20:00', lista);
+  await avaliar(`(() => { document.getElementById('loteConcluir')?.click(); localStorage.removeItem('pmgoEscalas'); return 1; })()`);
+  await env('Emulation.setEmulatedMedia', { features: [] });
+  console.log(`\n=== Toque real 08–10/01/2027 — ${largura}×${altura}${escuro ? ' escuro' : ''} ===`);
+  console.table(passos.map(({ nome, ok: certo, detalhe }) => ({ verificação: nome, ok: certo, medida: detalhe })));
+  if (passos.some((p) => !p.ok)) falhou = true;
+}
+
 try {
   chrome = await lancarChrome(acharChrome(), perfil);
   const cdp = await conectarCDP(chrome.wsUrl);
@@ -1194,6 +1317,10 @@ try {
     await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_CAMPO, 'AC4-012 Campo 393×852 — CPU 4×');
     await rodarViewport(cdp, sessionId, porta, 360, 640, ROTEIRO_LOTE_CONSECUTIVO, 'Regressão 08–10/01/2027 — 360×640 CPU 4×');
     await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_LOTE_CONSECUTIVO, 'Regressão 08–10/01/2027 — 393×852 CPU 4×');
+    for (const [l, a] of [[320, 568], [360, 640], [375, 667], [390, 844], [393, 852], [412, 915], [430, 932]]) {
+      await rodarToqueReal(cdp, sessionId, porta, l, a);
+    }
+    await rodarToqueReal(cdp, sessionId, porta, 390, 844, { escuro: true });
   } finally {
     await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
   }

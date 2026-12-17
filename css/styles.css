@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v118
+   Calculadora AC4 — v119
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -1674,12 +1674,28 @@ textarea.control { min-height: 74px; resize: vertical; }
 .fb-copy:hover { color: var(--text); }
 
 
-/* ===== LANÇAR EM OUTROS DIAS (v79) ===== */
-.lote-dialog { max-width: min(96vw, 440px); }
-.lote-body { padding: 18px 16px; }
-.lote-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+/* ===== LANÇAR EM OUTROS DIAS (v79; editor fixo embaixo na v119) =====
+   A janela é uma coluna: topo, área que rola (calendário) e o "dock" fixo
+   (editor do dia + Lançar). O dock é irmão da área que rola, nunca fica por
+   cima dela: nenhum controle do editor pode ser coberto (causa da v119). */
+.lote-dialog {
+  max-width: min(96vw, 440px);
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+}
+.lote-dialog[open] { display: flex; flex-direction: column; }
+.lote-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 14px 14px 0; }
+.lote-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; }
 .lote-fechar { width: 44px; height: 44px; flex: 0 0 44px; }
-.lote-mes-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.lote-base { flex: 0 0 auto; margin-bottom: 8px; }
+.lote-rolagem {
+  flex: 1 1 auto; min-height: 0;
+  overflow-y: auto; overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch;
+  /* folga lateral para o contorno do dia em edição não ser cortado */
+  margin-inline: -6px; padding: 0 6px 8px;
+}
+.lote-mes-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .lote-mes-nav .btn-icon { width: 44px; height: 44px; }
 .lote-mes-nav .btn-icon:disabled { opacity: 0.35; cursor: default; }
 .lote-mes { display: inline-block; font-size: var(--fs-leitura); font-weight: 750; }
@@ -1690,7 +1706,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 .lote-semana span { text-align: center; color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 700; }
 .lote-dia {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
-  min-height: 48px; padding: 2px 0;
+  min-height: 46px; padding: 2px 0;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   background: var(--surface-2);
@@ -1699,66 +1715,94 @@ textarea.control { min-height: 74px; resize: vertical; }
   font-size: var(--fs-leitura);
   font-weight: 700;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 .lote-dia.is-hoje { border-color: var(--gold-500); }
 .lote-dia[aria-pressed="true"] { background: var(--gold-500); border-color: color-mix(in srgb, var(--gold-500) 70%, #7a5a14); color: #0b1f3a; }
 .lote-dia[aria-disabled="true"] { background: transparent; color: var(--text-faint); text-decoration: line-through; cursor: not-allowed; }
 .lote-dia.is-base { text-decoration: none; border-style: dashed; color: var(--text-muted); }
 .lote-dia:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
-.lote-rodape {
-  display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px;
-  /* v81: fica visível quando o painel do dia cresce (a janela rola por baixo) */
-  position: sticky; bottom: -18px; padding: 10px 0 18px; margin-bottom: -18px; background: var(--surface);
-}
-.lote-contador { color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 650; }
-.lote-rodape-info { display: grid; gap: 4px; min-width: 0; }
-.lote-atalho-editar { min-height: 44px; font-size: var(--fs-leitura); padding-inline: 8px; }
-.lote-dia-painel { scroll-margin-top: 8px; }
-.lote-editar #loteHora { width: 100%; min-height: 48px; font-size: 1rem; }
-.lote-inicios { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
-.lote-inicio { min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-leitura); font-weight: 750; cursor: pointer; touch-action: manipulation; }
-.lote-inicio[aria-pressed="true"], .lote-dur[aria-pressed="true"] { background: var(--navy-900); border-color: var(--navy-900); color: #fff; }
-.lote-inicio:focus-visible, .lote-dur:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
-.lote-dia-conferencia { flex-basis: 100%; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 700; line-height: 1.4; }
-.lote-editar #loteEditarOk { width: 100%; min-height: 44px; }
-@media (max-width: 760px) {
-  .lote-dialog { max-height: calc(100vh - 16px); max-height: calc(100dvh - 16px); overflow-y: auto; scroll-padding-bottom: 112px; overscroll-behavior-y: contain; }
-  .lote-fim-parte .control { font-size: 1rem; }
-}
-@media (min-width: 360px) and (max-width: 374px) {
-  .lote-body { padding-inline: 8px; }
-  .lote-grade, .lote-semana { gap: 3px; }
-}
-.lote-aviso:empty { display: none; }
-.lote-aviso { margin: 0 0 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); font-size: var(--fs-leitura); font-weight: 650; }
-.lote-editar { margin-top: 12px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
-.lote-editar-campos { display: grid; gap: 6px; margin-bottom: 10px; }
-/* v92: término do dia em Data e Hora, como no formulário */
-.lote-fim { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 8px; }
-.lote-fim-parte { display: block; min-width: 0; }
-.lote-fim-parte span { display: block; margin-bottom: 4px; color: var(--text-faint); font-size: var(--fs-rotulo); font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; }
-.lote-fim-parte .control { width: 100%; min-height: 44px; font-variant-numeric: tabular-nums; }
-.lote-durs { display: flex; gap: 6px; }
-.lote-dur {
-  flex: 1; min-height: 44px; border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-leitura); font-weight: 700; cursor: pointer;
-}
 .lote-dia-num { line-height: 1.1; }
 .lote-dia-hora { font-size: var(--fs-rotulo); font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .lote-dia.is-ocupado { border-style: dashed; color: var(--text-muted); }
-.lote-dia.is-selecionado { outline: 2px solid var(--text); outline-offset: 1px; }
+/* Dia em edição: contorno grosso + sombra, visível nos dois temas e sem depender só da cor. */
+.lote-dia.is-selecionado { outline: 3px solid var(--text); outline-offset: 1px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold-500) 45%, transparent); position: relative; z-index: 1; }
 .lote-dia.is-problema { border: 2px solid var(--danger); }
-.lote-dia-painel { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
-.lote-dia-resumo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.lote-dia-resumo .btn { min-height: 44px; flex: 0 0 auto; }
-.lote-dia-texto { font-size: var(--fs-leitura); font-weight: 700; font-variant-numeric: tabular-nums; }
+.lote-aviso:empty { display: none; }
+.lote-aviso { margin: 0 0 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); font-size: var(--fs-leitura); font-weight: 650; }
+
+/* Dock: editor do dia + contador + Lançar. */
+.lote-dock {
+  flex: 0 0 auto;
+  margin-inline: -14px;
+  padding: 8px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  box-shadow: 0 -6px 16px -12px rgba(0, 0, 0, 0.35);
+}
+.lote-dia-painel { display: grid; gap: 6px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
+.lote-dia-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+.lote-dia-titulo { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.lote-dia-titulo::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--gold-500); vertical-align: middle; }
+.lote-desmarcar { min-height: 44px; padding-inline: 12px; font-size: var(--fs-leitura); }
 .lote-problema:empty { display: none; }
-.lote-problema { display: block; margin-top: 4px; color: var(--danger); font-size: var(--fs-leitura); font-weight: 650; }
-.lote-dia-painel .lote-editar { margin-top: 10px; padding: 0; border: 0; background: transparent; }
+.lote-problema { display: block; color: var(--danger); font-size: var(--fs-leitura); font-weight: 650; }
+.lote-linha { display: grid; grid-template-columns: 4.25rem minmax(0, 1fr); align-items: center; gap: 6px; }
+.lote-rotulo { color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; }
+.lote-chips { display: flex; gap: 6px; }
+.lote-chip {
+  flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 2px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--surface-2); color: var(--text);
+  font: inherit; font-size: var(--fs-leitura); font-weight: 750; font-variant-numeric: tabular-nums;
+  cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  transition: background-color 0.08s ease, color 0.08s ease;
+}
+.lote-chip:active { transform: scale(0.97); }
+.lote-chip[aria-pressed="true"] { background: var(--navy-900); border-color: var(--navy-900); color: #fff; box-shadow: inset 0 0 0 2px var(--gold-500); }
+/* Tema escuro: o azul-marinho some no fundo escuro; o escolhido vira dourado, como o dia marcado. */
+[data-theme="dark"] .lote-chip[aria-pressed="true"] { background: var(--gold-500); border-color: var(--gold-500); color: #0b1f3a; box-shadow: none; }
+.lote-chip:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.lote-campo { display: grid; gap: 4px; }
+.lote-campo-rotulo { color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 800; }
+.lote-campo #loteHora { width: 100%; min-height: 44px; font-size: 1rem; }
+.lote-fim { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); gap: 8px; }
+.lote-fim-parte { display: block; min-width: 0; }
+.lote-fim-parte span { display: block; margin-bottom: 4px; color: var(--text-faint); font-size: var(--fs-rotulo); font-weight: 800; letter-spacing: 0.03em; text-transform: uppercase; }
+.lote-fim-parte .control { width: 100%; min-height: 44px; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.lote-dia-conferencia { margin: 0; color: var(--text); font-size: var(--fs-leitura); font-weight: 700; line-height: 1.35; font-variant-numeric: tabular-nums; }
+.lote-rodape { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.lote-contador { color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 650; }
+.lote-rodape .btn { min-height: 48px; }
 .lote-resultado { padding: 8px 0 4px; }
 .lote-resultado-texto { margin: 0 0 6px; font-size: 1.05rem; font-weight: 800; }
 .lote-resultado-acoes { display: grid; gap: 8px; margin-top: 12px; }
 .lote-resultado-acoes .btn { min-height: 48px; width: 100%; }
+/* Telas estreitas (320 px): janela de borda a borda e colunas sem espaço entre si,
+   para cada dia manter ≥ 44 px de largura; rótulo acima dos atalhos. */
+@media (max-width: 359px) {
+  .lote-dialog { max-width: 100vw; border-inline: 0; }
+  .lote-body { padding-inline: 4px; }
+  .lote-dock { margin-inline: -4px; padding-inline: 6px; }
+  .lote-rolagem { margin-inline: -2px; padding-inline: 2px; }
+  .lote-linha { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .lote-chips { gap: 4px; }
+  .lote-grade, .lote-semana { column-gap: 0; row-gap: 3px; }
+  .lote-topo, .lote-base { padding-inline: 4px; }
+}
+@media (min-width: 360px) and (max-width: 389px) {
+  .lote-body { padding-inline: 8px; }
+  .lote-dock { margin-inline: -8px; padding-inline: 8px; }
+  .lote-grade, .lote-semana { gap: 3px; }
+}
+/* Telas baixas: o texto da base cabe numa linha, sobra altura para o calendário. */
+@media (max-height: 700px) {
+  .lote-base { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+  .lote-dia { min-height: 44px; }
+  .lote-dia-cabecalho { min-height: 40px; }
+}
 /* ===== PRINT ===== */
 .print-only { display: none; }
 #printReport { display: none; }

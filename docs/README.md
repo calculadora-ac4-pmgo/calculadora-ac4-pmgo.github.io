@@ -9,6 +9,7 @@
 | [AC4_MASTER_ENGINEERING_PLAN.md](AC4_MASTER_ENGINEERING_PLAN.md) | Plano Mobile First, baseline Cloudflare e backlog de 30 melhorias |
 | [DESIGN.md](DESIGN.md) | Design system: cores, tipografia, componentes |
 | [inventario-fontes-v77.md](inventario-fontes-v77.md) | Inventário do piso de fonte (12/14 px) |
+| [CALENDARIO-CAUSA-RAIZ-V119.md](CALENDARIO-CAUSA-RAIZ-V119.md) | Causa raiz do calendário de lote (horários não selecionáveis no celular) e a refatoração da v119 |
 | [INCIDENTE-IR-V103.md](INCIDENTE-IR-V103.md) | Incidente de escopo: módulo de Imposto de Renda feito aqui por engano (v103) e retirado na v104 |
 | [superpowers/](superpowers/) | Especificações e planos de implementação de cada entrega |
 | [historico/](historico/README.md) | Documentos e auditorias antigos, guardados como registro |

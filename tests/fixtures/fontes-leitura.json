@@ -58,8 +58,9 @@
     ".lote-contador",
     ".lote-aviso",
     ".lote-problema",
-    ".lote-dur",
-    ".lote-dia-texto"
+    ".lote-chip",
+    ".lote-dia-conferencia",
+    ".lote-desmarcar"
   ],
   "naoAvaliaveisAceitos": []
 }
