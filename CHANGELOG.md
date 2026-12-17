@@ -1,5 +1,11 @@
 # Changelog
 
+## v107 — Ações das escalas mais eficientes (AC4-002)
+
+- Duplicar, excluir e desfazer exclusão usam substituição imutável do array e mantêm a referência anterior para rollback síncrono, sem serialização profunda redundante. Gravação e renderização permanecem síncronas; avisos de sucesso só depois de salvar.
+- O menu fecha antes de executar a ação; quando o foco estava no menu, retorna ao summary antes de abrir o diálogo. Mantém os quatro comandos existentes e os alvos de toque.
+- Diagnóstico individual das quatro ações em 305 escalas, CPU 4×, verificando integridade, foco, recuperação e falha de gravação. Aviso de novidades atualizado (`data-conteudo=107`). INP real e ganho comparável ainda pendentes.
+
 ## v106 — Aviso das melhorias no lançamento em lote
 
 - Atualiza a tela de Novidades para explicar a otimização entregue na v105, com três itens e `data-conteudo` igual à versão publicada. Exibe automaticamente uma vez ao atualizar a partir de uma versão anterior, sem interromper instalações novas.
