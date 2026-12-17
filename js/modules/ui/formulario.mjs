@@ -114,6 +114,67 @@ export function criarFormulario(ctx) {
     }
   }
 
+  /* Android (AC4-009): o teclado pode encolher apenas o viewport visual,
+     deixando 100dvh e o rodapé fixo atrás dele. Observa somente o sheet aberto.
+     Não reposiciona durante pinch-zoom, nem rola o documento de fundo. */
+  let viewportSheet = null;
+  let frameViewport = null;
+  function ajustarViewportSheet() {
+    frameViewport = null;
+    const painel = $('launchPanel');
+    if (!painel || !estado.sheetAberto || !isMobileViewport()) return;
+    const vv = viewportSheet;
+    const escala = vv?.scale ?? 1;
+    const altura = vv?.height ?? window.innerHeight;
+    const topo = Math.max(0, vv?.offsetTop ?? 0);
+    const recuo = Math.max(0, window.innerHeight - altura - topo);
+    const reduzido = Math.abs(escala - 1) < 0.02 && altura > 0 &&
+      window.innerHeight - altura > 100;
+    if (!reduzido) {
+      painel.classList.remove('viewport-reduzido');
+      painel.style.removeProperty('--sheet-viewport-height');
+      painel.style.removeProperty('--sheet-viewport-bottom');
+      return;
+    }
+    painel.style.setProperty('--sheet-viewport-height', `${Math.floor(altura)}px`);
+    painel.style.setProperty('--sheet-viewport-bottom', `${Math.ceil(recuo)}px`);
+    painel.classList.add('viewport-reduzido');
+    const foco = document.activeElement;
+    if (!foco || !painel.contains(foco) || !foco.matches('input, textarea, select')) return;
+    const area = painel.getBoundingClientRect();
+    const campo = foco.getBoundingClientRect();
+    const rodape = $('btnSubmit')?.parentElement?.getBoundingClientRect();
+    const superior = Math.max(topo, area.top) + 8;
+    const inferior = Math.min(topo + altura, area.bottom, rodape?.top ?? area.bottom) - 8;
+    if (inferior - superior < campo.height) return;
+    if (campo.bottom > inferior) painel.scrollTop += campo.bottom - inferior;
+    else if (campo.top < superior) painel.scrollTop -= superior - campo.top;
+  }
+  function agendarViewportSheet() {
+    if (frameViewport === null) frameViewport = requestAnimationFrame(ajustarViewportSheet);
+  }
+  function acompanharViewportSheet(aberto) {
+    const painel = $('launchPanel');
+    if (aberto) {
+      if (viewportSheet) return;
+      viewportSheet = window.visualViewport || window;
+      viewportSheet.addEventListener('resize', agendarViewportSheet);
+      viewportSheet.addEventListener('scroll', agendarViewportSheet);
+      painel?.addEventListener('focusin', agendarViewportSheet);
+      agendarViewportSheet();
+    } else {
+      viewportSheet?.removeEventListener('resize', agendarViewportSheet);
+      viewportSheet?.removeEventListener('scroll', agendarViewportSheet);
+      painel?.removeEventListener('focusin', agendarViewportSheet);
+      viewportSheet = null;
+      if (frameViewport !== null) cancelAnimationFrame(frameViewport);
+      frameViewport = null;
+      painel?.classList.remove('viewport-reduzido');
+      painel?.style.removeProperty('--sheet-viewport-height');
+      painel?.style.removeProperty('--sheet-viewport-bottom');
+    }
+  }
+
   function setMobileSheetOpen(aberto) {
     estado.sheetAberto = aberto;
     document.querySelector('.launch-panel')?.classList.toggle('is-open', aberto);
@@ -121,6 +182,7 @@ export function criarFormulario(ctx) {
     document.body.classList.toggle('mobile-sheet-open', aberto);
     $('mobileAdd')?.setAttribute('aria-expanded', aberto ? 'true' : 'false');
     configurarSemanticaSheet(aberto && isMobileViewport());
+    acompanharViewportSheet(aberto && isMobileViewport());
   }
 
   function abrirPainelLancamentoMobile({ foco = false } = {}) {
