@@ -88,3 +88,7 @@ PR #122 (v105, merge 962a554) aprovado em CI e Pages, run 50077209834. No cenár
 ## AC4-002 — v107
 
 O seletor RUM genérico inclui agenda, duplicação, lote e exclusão: não é possível atribuir os 304 ms a um comando específico. Intervenção mínima: evitar clone profundo nas operações que substituem o array sem mutar registros e fechar menu antes de abrir diálogos/renderizar. Cenário 10 discrimina as quatro ações com histórico longo e CPU 4×, incluindo rollback e foco. Sem alteração das regras de negócio; CI e comparação em campo pendentes. v106 publicada no run 50081770200, merge 3b13a46; aviso validado no CI, verificação física pendente.
+
+## AC4-003 — v108
+
+AC4-002: v107 publicada no run 50098401472, merge 4e7e5a6. Cenário 10 do PR125: agenda 86,5 ms, lote 97,6 ms, duplicar 127 ms, excluir 124,7 ms; foco, integridade e rollback aprovados. RUM ainda pendente. AC4-003: baseline Cloudflare 280 ms no span mobile-add-label. CI da v107 mostrou 27,2 ms (5 escalas) e 18,6 ms (300), sem CPU 4× para esse CTA. Detectado preparo adiado que pode reescrever campos e recálculos redundantes; v108 prepara antes do primeiro frame e protege foco tardio, mantendo inert pós-paint. Cenário 11 mede CTA com 305 escalas/CPU 4× e verifica comportamento. Não atribuir ganho de INP nem afirmar melhoria pareada sem evidência. CI e produção pendentes.

@@ -1,5 +1,11 @@
 # Changelog
 
+## v108 — Nova escala: preparo único e foco estável (AC4-003)
+
+- Prepara campos e resumo uma vez antes de mostrar o formulário mobile, sem callback tardio de preenchimento. Mantém o fundo inerte pós-paint (v102), evita abertura repetida e parse duplicado de data/hora.
+- Protege o foco de callbacks de aberturas anteriores e não desloca o foco de campo já selecionado ou de outro diálogo.
+- Cenário 11 com 305 escalas/CPU 4× verifica campos no primeiro frame, foco, abrir/fechar rápido e ausência de gravação. Aviso atualizado (`data-conteudo=108`); métricas de campo e comparação pareada pendentes.
+
 ## v107 — Ações das escalas mais eficientes (AC4-002)
 
 - Duplicar, excluir e desfazer exclusão usam substituição imutável do array e mantêm a referência anterior para rollback síncrono, sem serialização profunda redundante. Gravação e renderização permanecem síncronas; avisos de sucesso só depois de salvar.
