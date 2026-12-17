@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v121
+   Calculadora AC4 — v122
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -2048,7 +2048,8 @@ textarea.control { min-height: 74px; resize: vertical; }
   .launch-panel .launch-result { order: 5; }
   .launch-panel .launch-advanced-toggle-wrap { order: 6; }
   .launch-panel #fieldDescricao,
-  .launch-panel #fieldOrigem { order: 7; }
+  .launch-panel #fieldOrigem,
+  .launch-panel #btnDescartarRascunho { order: 7; }
   .launch-panel .launch-grid > .launch-full:last-child { order: 8; }
   .launch-panel .field { display: block; margin: 0; }
   .launch-panel .field > label {

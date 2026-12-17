@@ -17,7 +17,7 @@
 export function criarPWA(ctx) {
   const { $, on, toast, dialogConfirmar, haptic, APP_VERSION, STORAGE, lerLocal,
     ambienteDeTeste, ehIOS, rodandoInstalado, totalEscalas,
-    operacaoEmAndamento = () => false, rascunhoAtual = () => null, rascunhoAlterado = () => false } = ctx;
+    operacaoEmAndamento = () => false, rascunhoAtual = () => null, rascunhoAlterado = () => false, persistirRascunho = () => false } = ctx;
   let deferredInstallPrompt = null;
   let workerAtualizacao = null;
   let atualizacaoPendente = false;
@@ -68,7 +68,11 @@ export function criarPWA(ctx) {
     if (rascunhoAlterado()) {
       confirmandoAtualizacao = true;
       try {
-        const ok = await dialogConfirmar('Há campos de lançamento não salvos. Atualizar agora descarta esse rascunho. Deseja continuar?', { textoOk: 'Descartar e atualizar', perigoso: false });
+        const recuperavel = persistirRascunho();
+        const ok = await dialogConfirmar(recuperavel
+          ? 'O rascunho da nova escala está guardado neste aparelho. Você poderá retomá-lo após atualizar.'
+          : 'Há campos de lançamento não salvos. Atualizar agora pode descartar esses campos. Deseja continuar?',
+          { textoOk: recuperavel ? 'Atualizar' : 'Descartar e atualizar', perigoso: false });
         if (!ok) return;
       } finally { confirmandoAtualizacao = false; }
       if (operacaoEmAndamento()) return;

@@ -242,7 +242,8 @@
   .launch-panel .launch-result { order: 5; }
   .launch-panel .launch-advanced-toggle-wrap { order: 6; }
   .launch-panel #fieldDescricao,
-  .launch-panel #fieldOrigem { order: 7; }
+  .launch-panel #fieldOrigem,
+  .launch-panel #btnDescartarRascunho { order: 7; }
   .launch-panel .launch-grid > .launch-full:last-child { order: 8; }
   .launch-panel .field { display: block; margin: 0; }
   .launch-panel .field > label {
