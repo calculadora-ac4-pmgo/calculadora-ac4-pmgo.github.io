@@ -84,3 +84,7 @@ Hipótese comprovada por leitura de código: o calendário e a validação do lo
 ## v106 — comunicação de atualização
 
 PR #122 (v105, merge 962a554) aprovado em CI e Pages, run 50077209834. No cenário 305 escalas/CPU 4×, lançamento em lote 146 ms; não equivale a INP real. Validação independente no cliente e RUM pendentes. A pedido do gestor, melhorias perceptíveis, incluindo desempenho e confiabilidade, devem atualizar a tela de Novidades com três itens e identificador de conteúdo da release. v106 corrige o aviso antigo (97) e comunica a otimização v105; sem mudança nas regras de cálculo.
+
+## AC4-002 — v107
+
+O seletor RUM genérico inclui agenda, duplicação, lote e exclusão: não é possível atribuir os 304 ms a um comando específico. Intervenção mínima: evitar clone profundo nas operações que substituem o array sem mutar registros e fechar menu antes de abrir diálogos/renderizar. Cenário 10 discrimina as quatro ações com histórico longo e CPU 4×, incluindo rollback e foco. Sem alteração das regras de negócio; CI e comparação em campo pendentes. v106 publicada no run 50081770200, merge 3b13a46; aviso validado no CI, verificação física pendente.

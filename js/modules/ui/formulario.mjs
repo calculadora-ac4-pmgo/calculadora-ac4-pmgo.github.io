@@ -420,13 +420,15 @@ export function criarFormulario(ctx) {
     const e = estado.escalas.find((x) => x.id === id);
     if (!e) return;
     const umDia = 24 * 3600000;
-    const escalasAntes = clonarEscalas();
-    estado.escalas.push({
+    /* Operação síncrona e imutável: a lista anterior já é o rollback.
+       Nenhum registro existente muda; evita serializar todo o histórico. */
+    const escalasAntes = estado.escalas;
+    estado.escalas = [...escalasAntes, {
       ...e,
       id: gerarIdEscala(),
       inicio: toInputLocal(new Date((parseDateTimeLocal(e.inicio) || new Date(e.inicio)).getTime() + umDia)),
       fim:    toInputLocal(new Date((parseDateTimeLocal(e.fim) || new Date(e.fim)).getTime() + umDia)),
-    });
+    }];
     if (!salvar()) { estado.escalas = escalasAntes; render(); return; }
     haptic([10, 30, 10]);
     render();
@@ -436,9 +438,9 @@ export function criarFormulario(ctx) {
   function removerEscala(id) {
     const e = estado.escalas.find((x) => x.id === id);
     if (!e) return;
-    const escalasAntes = clonarEscalas();
+    const escalasAntes = estado.escalas;
     estado.ultimaExcluida = e;
-    estado.escalas = estado.escalas.filter((x) => x.id !== id);
+    estado.escalas = escalasAntes.filter((x) => x.id !== id);
     if (estado.editandoId === id) cancelarEdicao();
     if (!salvar()) { estado.escalas = escalasAntes; estado.ultimaExcluida = null; render(); return; }
     haptic([10, 20]);
@@ -446,8 +448,8 @@ export function criarFormulario(ctx) {
     toast('Escala removida.', {
       acao: { rotulo: 'Desfazer', fn: () => {
         if (!estado.ultimaExcluida) return;
-        const antes = clonarEscalas(), restaurada = estado.ultimaExcluida;
-        estado.escalas.push(restaurada);
+        const antes = estado.escalas, restaurada = estado.ultimaExcluida;
+        estado.escalas = [...antes, restaurada];
         if (!salvar()) { estado.escalas = antes; render(); return; }
         estado.ultimaExcluida = null;
         render();
@@ -603,13 +605,19 @@ export function criarFormulario(ctx) {
       if (!btn) return;
       if (btn.dataset.acao === 'anteriores') { estado.limiteLista += PASSO_LISTA; render(); return; }
       const id = btn.dataset.id;
+      /* Fechar o menu antes do render/modal. Se acionado por teclado, o
+         summary é o ponto de retorno válido do diálogo, não o botão oculto. */
+      const menu = btn.closest('details');
+      if (menu?.open) {
+        if (menu.contains(document.activeElement)) menu.querySelector('summary')?.focus({ preventScroll: true });
+        menu.open = false;
+      }
       if (btn.dataset.acao === 'remover')        removerEscala(id);
       else if (btn.dataset.acao === 'editar')    editarEscala(id);
       else if (btn.dataset.acao === 'duplicar')  duplicarEscala(id);
       else if (btn.dataset.acao === 'agenda')    agendarEscalaItem(id);
       else if (btn.dataset.acao === 'lote')      abrirLote(id);
       else if (btn.dataset.acao === 'explicar')  explicarValor(id);
-      btn.closest('details')?.removeAttribute('open');
     });
     on('listaEscalas', 'change', (ev) => {
       const select = ev.target.closest('[data-status-id]');

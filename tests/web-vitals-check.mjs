@@ -461,6 +461,93 @@ try {
     await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
   }
 
+  /* AC4-002: distinguir as quatro ações do seletor RUM genérico. Usa o mesmo
+     histórico sintético de 305 escalas e CPU 4×. Nenhuma navegação externa. */
+  await avaliar(`localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(sementeLongaRUM))}); 'ok'`);
+  await navegar();
+  await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
+  try {
+    const acoes = await avaliar(`(async () => {
+      const $ = id => document.getElementById(id);
+      const espera = ms => new Promise(r => setTimeout(r, ms));
+      const salvas = () => JSON.parse(localStorage.getItem('pmgoEscalas') || '[]');
+      const exigir = (ok, msg) => { if (!ok) throw new Error(msg); };
+      const antes = salvas();
+      const acao = (tipo, id) => {
+        const btn = [...document.querySelectorAll('.ec-more-menu button')].find(b => b.dataset.acao === tipo && b.dataset.id === String(id));
+        exigir(btn, 'Ação não encontrada: ' + tipo);
+        const menu = btn.closest('details');
+        menu.open = true;
+        btn.focus({ preventScroll: true });
+        return { btn, menu, resumo: menu.querySelector('summary') };
+      };
+      const medir = async fn => {
+        const inicio = performance.now();
+        fn();
+        const frames = await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r('frames')))), espera(1500).then(() => 'timeout')]);
+        return { ms: performance.now() - inicio, frames };
+      };
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      const ag = acao('agenda', 1);
+      const agenda = await medir(() => ag.btn.click());
+      const agendaOk = $('dialogAgenda').open && !ag.menu.open && $('agendaBody').querySelectorAll('.agenda-prov').length === 4;
+      $('dialogAgenda').close();
+      await espera(50);
+      const focoAgenda = document.activeElement === ag.resumo;
+      const lt = acao('lote', 1);
+      const lote = await medir(() => lt.btn.click());
+      const loteOk = $('dialogLote').open && !lt.menu.open && $('loteGrade').querySelectorAll('.lote-dia').length === 31;
+      $('dialogLote').close();
+      await espera(50);
+      const focoLote = document.activeElement === lt.resumo;
+      const dp = acao('duplicar', 1);
+      const duplicar = await medir(() => dp.btn.click());
+      const depois = salvas();
+      const nova = depois.find(e => !antes.some(a => String(a.id) === String(e.id)));
+      const duplicarOk = depois.length === antes.length + 1 && nova?.inicio === '2027-07-07T07:00' && nova?.fim === '2027-07-07T19:00';
+      exigir(duplicarOk, 'Duplicação não preservou o intervalo');
+      // A fila de avisos não pode fazer o teste clicar no Desfazer errado.
+      for (let i = 0; i < 60 && $('toastRegion').querySelector('.toast'); i++) await espera(100);
+      const rm = acao('remover', nova.id);
+      const remover = await medir(() => rm.btn.click());
+      const removerOk = JSON.stringify(salvas()) === JSON.stringify(antes);
+      let undo;
+      for (let i = 0; i < 100 && !undo; i++) {
+        undo = [...$('toastRegion').querySelectorAll('.toast-action')].find(b => b.textContent === 'Desfazer' && b.closest('.toast').textContent.includes('Escala removida.'));
+        if (!undo) await espera(100);
+      }
+      exigir(undo, 'Desfazer da exclusão indisponível');
+      undo.click();
+      const desfazerOk = JSON.stringify(salvas()) === JSON.stringify(depois);
+      // Falha de gravação: a mutação deve voltar ao estado anterior.
+      const armazenar = Storage.prototype.setItem;
+      let falhaSimulada = 0;
+      try {
+        Storage.prototype.setItem = function(k, valor) {
+          if (k === 'pmgoEscalas') { falhaSimulada++; throw new Error('storage sintético indisponível'); }
+          return armazenar.call(this, k, valor);
+        };
+        acao('remover', nova.id).btn.click();
+        acao('duplicar', 1).btn.click();
+      } finally { Storage.prototype.setItem = armazenar; }
+      const rollback = falhaSimulada === 2 && JSON.stringify(salvas()) === JSON.stringify(depois) &&
+        !![...document.querySelectorAll('.ec-more-menu button')].find(b => b.dataset.id === String(nova.id));
+      return JSON.stringify({ agenda, lote, duplicar, remover, agendaOk, loteOk, focoAgenda, focoLote, duplicarOk, removerOk, desfazerOk, rollback });
+    })()`);
+    reportar('Cenário 10 — AC4-002: quatro ações do menu (305 escalas, CPU 4×)', [
+      diagnostico('Adicionar à agenda', acoes.agenda),
+      diagnostico('Lançar em outros dias', acoes.lote),
+      diagnostico('Duplicar para amanhã', acoes.duplicar),
+      diagnostico('Excluir escala', acoes.remover),
+      { nome: 'Agenda e calendário corretos, menu fechado', ok: acoes.agendaOk && acoes.loteOk, detalhe: '' },
+      { nome: 'Foco retorna ao menu após fechar os diálogos', ok: acoes.focoAgenda && acoes.focoLote, detalhe: '' },
+      { nome: 'Duplicação, exclusão e desfazer íntegros', ok: acoes.duplicarOk && acoes.removerOk && acoes.desfazerOk, detalhe: '' },
+      { nome: 'Falha de gravação preserva lista e storage', ok: acoes.rollback, detalhe: '' },
+    ]);
+  } finally {
+    await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
+  }
+
   /* Cenário 5 — desktop 1280×900 (armazenamento segue preenchido) */
   await viewportDesktop();
   await avaliar(SEMEAR_ESCALAS);
