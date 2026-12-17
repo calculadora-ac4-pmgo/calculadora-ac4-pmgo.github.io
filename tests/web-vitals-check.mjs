@@ -366,6 +366,77 @@ try {
     { nome: 'Fila mantém no máximo um toast visível', ok: i4.toastUnico, detalhe: '' },
   ]);
 
+  /* Cenário 8 — baseline RUM de 17/12/2026. Dois frames são proxy de
+     laboratório, não INP de campo. Gates anteriores permanecem intactos. */
+  await avaliar(SEMEAR_ESCALAS);
+  await navegar();
+  const i8 = await avaliar(`(async () => {
+    const $ = (id) => document.getElementById(id);
+    const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    const medir = async (acao) => {
+      const t0 = performance.now();
+      acao();
+      const frames = await Promise.race([
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve('frames')))),
+        espera(1500).then(() => 'timeout'),
+      ]);
+      return { ms: performance.now() - t0, frames };
+    };
+    const salvas = () => JSON.parse(localStorage.getItem('pmgoEscalas') || '[]');
+    const exigir = (condicao, mensagem) => { if (!condicao) throw new Error(mensagem); };
+    document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+    const antes = salvas();
+    exigir(antes.length === 5, 'Baseline: esperava cinco escalas sintéticas');
+    const painel = document.querySelector('.planning-panel');
+    const toggle = $('planningToggle');
+    exigir(painel && toggle, 'Controle do planejamento ausente');
+    if (painel.classList.contains('is-expanded')) { toggle.click(); await espera(100); }
+    const planejamento = await medir(() => toggle.click());
+    const expandiu = painel.classList.contains('is-expanded') && toggle.getAttribute('aria-expanded') === 'true';
+    toggle.click();
+    await espera(100);
+    const acao = document.querySelector('.ec-more-menu [data-acao="lote"][data-id="1"]');
+    const menu = acao?.closest('details');
+    const resumo = menu?.querySelector('summary');
+    exigir(acao && menu && resumo, 'Menu da escala sintética ausente');
+    if (menu.open) menu.open = false;
+    const abrirMenu = await medir(() => resumo.click());
+    const abriuMenu = menu.open;
+    const abrirLote = await medir(() => acao.click());
+    exigir($('dialogLote')?.open, 'Calendário de lote não abriu');
+    for (const data of ['2026-07-20', '2026-07-21']) {
+      const dia = [...document.querySelectorAll('#loteGrade .lote-dia')].find((el) => el.dataset.data === data);
+      exigir(dia && dia.getAttribute('aria-disabled') !== 'true', 'Dia livre do lote ausente: ' + data);
+      dia.click();
+      exigir([...document.querySelectorAll('#loteGrade .lote-dia')].some((el) => el.dataset.data === data && el.getAttribute('aria-pressed') === 'true'), 'Dia não selecionado: ' + data);
+    }
+    exigir($('loteLancar') && !$('loteLancar').disabled, 'Botão de lançamento indisponível');
+    const lancarLote = await medir(() => { $('loteLancar').click(); $('loteLancar').click(); });
+    for (let i = 0; i < 40 && salvas().length !== 7; i++) await espera(50);
+    const depois = salvas();
+    const novas = depois.filter((e) => !antes.some((a) => String(a.id) === String(e.id)));
+    const resultado = !!$('loteResultado') && !$('loteResultado').classList.contains('hidden');
+    const loteOk = depois.length === 7 && novas.length === 2 &&
+      ['2026-07-20', '2026-07-21'].every((data) => novas.some((e) => e.inicio === data + 'T07:00' && e.fim === data + 'T19:00')) &&
+      new Set(depois.map((e) => String(e.id))).size === depois.length;
+    $('loteDesfazer')?.click();
+    for (let i = 0; i < 40 && salvas().length !== 5; i++) await espera(50);
+    const desfez = JSON.stringify(salvas()) === JSON.stringify(antes);
+    return JSON.stringify({ planejamento, abrirMenu, abrirLote, lancarLote, expandiu, abriuMenu, loteOk, resultado, desfez });
+  })()`);
+  const diagnostico = (nome, medida) => ({ nome, ok: medida.frames === 'frames' && Number.isFinite(medida.ms), detalhe: fmtMs(medida.ms) + ' (baseline, meta futura ≤ 200 ms)' });
+  reportar('Cenário 8 — baseline RUM: menu, lote e planejamento (390×844)', [
+    diagnostico('Expandir planejamento', i8.planejamento),
+    diagnostico('Abrir menu de ações', i8.abrirMenu),
+    diagnostico('Abrir calendário do lote', i8.abrirLote),
+    diagnostico('Lançar duas escalas', i8.lancarLote),
+    { nome: 'Planejamento expandiu', ok: i8.expandiu, detalhe: '' },
+    { nome: 'Menu abriu', ok: i8.abriuMenu, detalhe: '' },
+    { nome: 'Lote persistiu duas escalas sem duplicidade', ok: i8.loteOk, detalhe: '' },
+    { nome: 'Resultado do lote apresentado', ok: i8.resultado, detalhe: '' },
+    { nome: 'Desfazer restaurou o estado anterior', ok: i8.desfez, detalhe: '' },
+  ]);
+
   /* Cenário 5 — desktop 1280×900 (armazenamento segue preenchido) */
   await viewportDesktop();
   await avaliar(SEMEAR_ESCALAS);
