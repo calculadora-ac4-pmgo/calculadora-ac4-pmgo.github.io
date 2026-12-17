@@ -110,6 +110,13 @@ export function criarDados(ctx) {
       modelos: estado.modelos,
       metasMensais: estado.metasMensais,
     };
+    /* v104: o módulo de IR da v103 saiu do app (ele pertence ao Quantum Finance).
+       Os números que alguém tenha guardado nele (chave pmgoIR) não são apagados
+       e seguem no backup, para poderem ser levados ao Quantum. */
+    try {
+      const legadoIR = JSON.parse(localStorage.getItem('pmgoIR') || 'null');
+      if (legadoIR && typeof legadoIR === 'object' && Object.keys(legadoIR.meses || {}).length) backup.impostoRendaV103 = legadoIR;
+    } catch { /* chave ausente ou ilegível: nada a levar */ }
     baixarArquivo(`${JSON.stringify(backup, null, 2)}\n`, `backup-calculadora-ac4-v${APP_VERSION}.json`, 'application/json;charset=utf-8');
     try { localStorage.setItem(STORAGE.ultimoBackup, String(Date.now())); } catch { /* lembrete pode reaparecer */ }
     toast(`Backup gerado com ${estado.escalas.length} escala${estado.escalas.length === 1 ? '' : 's'}.`);

@@ -8,6 +8,7 @@
 | [DIARIO_DE_BORDO.md](DIARIO_DE_BORDO.md) | Diário das decisões e regras invioláveis de manutenção |
 | [DESIGN.md](DESIGN.md) | Design system: cores, tipografia, componentes |
 | [inventario-fontes-v77.md](inventario-fontes-v77.md) | Inventário do piso de fonte (12/14 px) |
+| [INCIDENTE-IR-V103.md](INCIDENTE-IR-V103.md) | Incidente de escopo: módulo de Imposto de Renda feito aqui por engano (v103) e retirado na v104 |
 | [superpowers/](superpowers/) | Especificações e planos de implementação de cada entrega |
 | [historico/](historico/README.md) | Documentos e auditorias antigos, guardados como registro |
 

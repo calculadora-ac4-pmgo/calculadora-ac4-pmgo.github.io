@@ -21,7 +21,7 @@
   .topbar-inner {
     padding: 12px 14px 14px;
     grid-template-columns: repeat(3, minmax(0, 1fr)) 44px;
-    grid-template-areas: "brand brand brand theme" "csv pdf share share" "ir ir ir ir";
+    grid-template-areas: "brand brand brand theme" "csv pdf share share";
     gap: 12px 8px;
   }
   .topbar-actions, .topbar-secondary { display: contents; }
@@ -30,7 +30,6 @@
   #btnExportCsv { grid-area: csv; }
   #btnPrint { grid-area: pdf; }
   #btnShare { grid-area: share; }
-  #btnIR { grid-area: ir; }
   .topbar .btn-outline { width: 100%; min-height: 44px; padding-inline: 8px; }
   .layout { padding: 16px 14px 120px; }
   .planning-panel { margin-top: 12px; padding: 16px; }
@@ -74,19 +73,6 @@
     border-radius: 22px 22px 0 0;
     overflow-y: auto;
   }
-  .ir-dialog {
-    position: fixed;
-    inset: auto 0 0;
-    width: 100%;
-    max-width: none;
-    max-height: 94dvh;
-    margin: 0;
-    border-width: 1px 0 0;
-    border-radius: 22px 22px 0 0;
-  }
-  .ir-dialog[open] { animation: slideUp 0.28s cubic-bezier(0.34, 1.2, 0.64, 1); }
-  .ir-body { padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
-  .ir-form .control { font-size: 1rem; }
   .whats-new-dialog[open] { animation: slideUp 0.28s cubic-bezier(0.34, 1.2, 0.64, 1); }
   .whats-new-body { padding: 18px 18px calc(18px + env(safe-area-inset-bottom)); }
   .whats-new-heading { margin: 15px 0; }

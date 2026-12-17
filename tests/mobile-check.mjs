@@ -889,7 +889,7 @@ const roteiroJanelas = (mobile) => `(async () => {
     d.showModal();
     await espera(320);
     const r = d.getBoundingClientRect();
-    const folha = ${mobile} && ['dialogNovidades', 'dialogIR'].includes(d.id);
+    const folha = ${mobile} && d.id === 'dialogNovidades';
     if (folha) {
       ok(d.id + ': folha ancorada no rodapé', Math.abs(r.bottom - innerHeight) <= 2 && r.left <= 1, Math.round(r.left) + ',' + Math.round(r.bottom) + '/' + innerHeight);
     } else {

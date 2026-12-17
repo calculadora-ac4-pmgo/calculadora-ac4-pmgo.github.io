@@ -4,6 +4,23 @@ Aplicação web estática/PWA que estima horas diurnas/noturnas e o valor do Ser
 Extraordinário AC4 (Portaria SSP nº 621/2026, Goiás). Público: policiais militares, uso
 majoritário em **celular**. Produção: <https://calculadora-ac4-pmgo.github.io/> (GitHub Pages).
 
+## Escopo do produto (leia antes de qualquer tarefa)
+
+**Finalidade:** planejamento, cálculo, acompanhamento e conferência do Serviço Extraordinário AC4 da PMGO — escalas, horas diurnas e noturnas, valores pela Portaria, limite mensal, planejamento e exportações.
+
+**Fora do escopo:** imposto de renda, leitura de contracheque, folha de pagamento e qualquer módulo de finanças pessoais. Isso pertence ao **Quantum Finance** (`welitonsp/quantum-finance`). Em 12/2026 um módulo de IR entrou aqui por engano (v103) e saiu na v104: [relatório](docs/INCIDENTE-IR-V103.md). O teste "Escopo do app (AC4)" bloqueia a volta.
+
+**Antes de qualquer alteração**, confirme que está no repositório certo:
+
+```bash
+git rev-parse --show-toplevel
+git remote -v          # deve ser calculadora-ac4-pmgo/calculadora-ac4-pmgo.github.io
+git branch --show-current
+git status
+```
+
+Se o pedido tratar de IR, contracheque, renda, patrimônio ou planejamento financeiro pessoal, **pare e confirme com o dono** se o destino não é o Quantum Finance.
+
 ## Comece por aqui
 
 1. **Backlog e estratégia:** [`docs/ESTUDO_ESTRATEGICO_v67.md`](docs/ESTUDO_ESTRATEGICO_v67.md). A seção
@@ -32,7 +49,7 @@ majoritário em **celular**. Produção: <https://calculadora-ac4-pmgo.github.io
 ## Fluxo de trabalho obrigatório
 
 1. Branch → commits → `npm run verify` (lint + unit + smoke + equivalência + mobile + mobile-v55 + vitals) → PR → CI verde → `gh pr merge --merge --delete-branch` → acompanhar o deploy da `main` → **conferir o site publicado** (ex.: `curl -s https://calculadora-ac4-pmgo.github.io/sw.js | sed -n 4,5p`). Não declarar concluído só com o workflow verde.
-2. Mudou `index.html`, `css/` ou `js/`? **Bump de versão:** `node tools/bump-version.mjs <n>` (atualiza index, sw, app.js, `css/src/00-base.css` e package.json, e monta o `styles.css`). Versão atual: **v102** → próxima **v103**.
+2. Mudou `index.html`, `css/` ou `js/`? **Bump de versão:** `node tools/bump-version.mjs <n>` (atualiza index, sw, app.js, `css/src/00-base.css` e package.json, e monta o `styles.css`). Versão atual: **v104** → próxima **v105**.
 3. Todo bump exige **entrada nova no topo do `CHANGELOG.md`** com a mesma versão (o teste "Release" falha se não houver) e, se houver novidade para o usuário, o conteúdo do `#dialogNovidades` em `index.html` (**exatamente 3 itens** na lista; o smoke confere) **e o atributo `data-conteudo` com a versão atual** — é ele que decide se o aviso reabre sozinho (sem novidade, mantenha o valor antigo para não repetir o aviso).
 4. **Equivalência da interface** (`tests/equivalencia.mjs`): compara lista, totais, planejamento, CSV, PDF, texto compartilhado e agenda com `tests/fixtures/equivalencia.json`. Mudança visual ou de texto **intencional**: `node tests/equivalencia.mjs --atualizar` e explicar a diferença no PR. Refatoração: a fotografia **não** pode mudar. Ela não cobre os textos de toast; para isso existe o teste **"Textos preservados em refatoração"** (unit), que compara todos os literais de `js/app.js` + `js/modules/ui/*.mjs` com `tests/fixtures/literais.json`. Texto alterado de propósito: `LITERAIS_ATUALIZAR=1 node tests/run-tests.mjs` e explicar no PR.
 5. Os testes regeneram PNGs em `artifacts/v55/`. Não commitar isso por acidente: `git checkout -- artifacts/` antes do `git add`.

@@ -849,7 +849,6 @@ const MODULOS_UI = {
     'removerEscala', 'limparTudo', 'atualizarStatusEscala', 'ligarEventos'],
   modelos: ['renderModelos', 'preencherConfiguracaoRapida', 'repetirUltimaEscala', 'abrirSalvarModelo', 'salvarModeloAtual', 'excluirModeloSelecionado', 'ligarEventos'],
   'agenda-dias': ['abrir', 'fechar', 'ligarEventos'],
-  'imposto-renda': ['abrir', 'ligarEventos'],
   planejamento: ['atualizarSelectMes', 'renderPlanejamento', 'renderHistorico', 'mesPainelAtual', 'abrirMetaMensal', 'salvarMetaMensal', 'removerMetaMensal', 'ligarEventos'],
 };
 const resultadoModulosUI = await (async () => {
@@ -1170,59 +1169,20 @@ const resultadoLembreteICS = await (async () => {
 })();
 rodar('Lembrete na agenda (.ics)', () => resultadoLembreteICS);
 
-/* v103: motor do Imposto de Renda (Lei nº 9.250/1995 com a Lei nº 15.270/2025).
-   Casos conferidos com exemplos publicados pela Receita Federal e com um
-   contracheque real do RHNet (anonimizado em tests/fixtures). */
-const resultadoIR = await (async () => {
-  const ir = await import(pathToFileURL(join(raiz, 'js', 'modules', 'ir.mjs')).href);
-  const normas = await import(pathToFileURL(join(raiz, 'js', 'modules', 'ir-normas.mjs')).href);
+/* v104: guarda de escopo. A Calculadora AC4 trata só do Serviço Extraordinário AC4
+   (escalas, horas, valores, planejamento e conferência). Imposto de renda,
+   contracheque e finanças pessoais pertencem ao Quantum Finance; a v103 trouxe
+   esse módulo para cá por engano (docs/INCIDENTE-IR-V103.md). */
+rodar('Escopo do app (AC4)', () => {
   const erros = [];
-  const igual = (nome, obtido, esperado) => { if (obtido !== esperado) erros.push(`${nome}: esperado ${esperado}, veio ${obtido}`); };
-  const mensal = (p) => ir.calcularIRFonte({ mes: '2026-06', ...p });
-
-  /* Exemplos oficiais (RFB, orientação de 12/2025). */
-  igual('R$ 6.000 com desconto simplificado', mensal({ rendimentosTributaveis: 600000 }).imposto, 39454);
-  igual('R$ 5.900 com previdência de R$ 635,60', mensal({ rendimentosTributaveis: 590000, previdenciaOficial: 63560 }).imposto, 34592);
-  igual('R$ 5.000 fica isento', mensal({ rendimentosTributaveis: 500000 }).imposto, 0);
-  igual('R$ 4.000 fica isento', mensal({ rendimentosTributaveis: 400000 }).imposto, 0);
-  igual('acima de R$ 7.350 sem redução', mensal({ rendimentosTributaveis: 800000 }).reducao, 0);
-  igual('dez/2025 ainda sem redução', ir.calcularIRFonte({ mes: '2025-12', rendimentosTributaveis: 500000 }).imposto, 31289);
-  igual('sem tabela antes de 05/2025', ir.calcularIRFonte({ mes: '2024-01', rendimentosTributaveis: 500000 }), null);
-  igual('moléstia grave isenta', mensal({ rendimentosTributaveis: 2000000, isento: true }).imposto, 0);
-  const r65 = mensal({ rendimentosTributaveis: 1000000, previdenciaOficial: 0, maior65: true });
-  igual('65 anos: parcela isenta', r65.parcela65, 190398);
-  igual('13º usa a mesma redução', ir.calcularIR13({ mes: '2026-12', valor13: 500000 }).imposto, 0);
-
-  /* Ajuste anual 2026 (declaração 2027). */
-  const a60 = ir.calcularAjusteAnual({ ano: 2026, rendimentosTributaveis: 6000000, impostoRetido: 120000 });
-  igual('anual R$ 60 mil isento', a60.devido, 0);
-  igual('anual R$ 60 mil restitui o retido', a60.saldo, -120000);
-  const a70 = ir.calcularAjusteAnual({ ano: 2026, rendimentosTributaveis: 7000000 });
-  igual('anual R$ 70 mil (simplificada)', a70.simplificada.devido, 275576);
-  igual('anual R$ 70 mil: modelo', a70.melhor, 'simplificada');
-  const aComp = ir.calcularAjusteAnual({ ano: 2026, rendimentosTributaveis: 12975612, previdenciaOficial: 1362444, dependentes: 3, despesasMedicas: 1105668, instrucao: [500000, 200000] });
-  igual('anual completa vence com deduções altas', aComp.melhor, 'completa');
-  igual('instrução limitada por pessoa', aComp.completa.memoria.find((l) => l.rotulo.startsWith('Instrução')).valor, 356150 + 200000);
-  igual('tabela anual = mensal × 12', normas.tabelaAnualParaAno(2026).faixas[4].deducao, normas.tabelaMensalParaData('2026-01').faixas[4].deducao * 12);
-
-  /* Contracheque real do RHNet (12/2026), anonimizado. */
-  const cc = await import(pathToFileURL(join(raiz, 'js', 'modules', 'contracheque.mjs')).href);
-  const r = await cc.lerContrachequePdf(readFileSync(join(raiz, 'tests', 'fixtures', 'contracheque-rhnet-exemplo.pdf')));
-  igual('PDF: referência', r.contracheque.mes, '2026-12');
-  igual('PDF: 8 proventos', r.contracheque.proventos.length, 8);
-  igual('PDF: 13 descontos', r.contracheque.descontos.length, 13);
-  igual('PDF: rubrica em duas linhas', r.contracheque.descontos.find((d) => d.codigo === '900632').descricao, 'CAIXA ECONOMICA FEDERAL - EMPRESTIMO 01 - LEI 22.449');
-  igual('PDF: tributável = subsídio', r.resumo.tributavel, 1081301);
-  igual('PDF: AC4 fora da base', r.resumo.indenizatorias, 880899);
-  igual('PDF: IRRF mensal confere', r.conferencia.mensal.confere, true);
-  igual('PDF: IRRF mensal R$ 1.596,21', r.conferencia.mensal.calculado, 159621);
-  igual('PDF: IR do 13º confere', r.conferencia.decimo.confere, true);
-  igual('PDF: plano de saúde (IPASGO)', r.resumo.saude, 92139);
-  const texto = JSON.stringify(r);
-  ['SERVIDOR DE EXEMPLO', '000.000.000-00', '000.00000.00-0'].forEach((p) => { if (texto.includes(p)) erros.push(`dado pessoal no resultado: ${p}`); });
-  try { await cc.lerContrachequePdf(new TextEncoder().encode('não é pdf')); erros.push('aceitou arquivo que não é PDF'); } catch { /* esperado */ }
-  return erros.length ? erros : 'IMPOSTO DE RENDA OK (mensal, 13º, anual e leitura do contracheque)';
-})();
-rodar('Imposto de Renda (Lei nº 15.270/2025)', () => resultadoIR);
+  const proibidos = /(^|[-_/])(ir|irpf|irrf|imposto|contracheque|holerite|folha|remuneracao|tributo)[-_.]/i;
+  const arquivos = [...readdirSync(join(raiz, 'js', 'modules')), ...readdirSync(join(raiz, 'js', 'modules', 'ui')).map((f) => `ui/${f}`)];
+  arquivos.filter((f) => proibidos.test(`/${f}`)).forEach((f) => erros.push(`módulo fora do escopo: js/modules/${f}`));
+  const html = readFileSync(join(raiz, 'index.html'), 'utf8');
+  [/id="btnIR"/, /id="dialogIR"/, />\s*Imposto de Renda\s*</i, /contracheque/i].forEach((re) => { if (re.test(html)) erros.push(`index.html fora do escopo: ${re}`); });
+  const claude = readFileSync(join(raiz, 'CLAUDE.md'), 'utf8');
+  if (!/Escopo do produto/.test(claude)) erros.push('CLAUDE.md sem a seção "Escopo do produto"');
+  return erros.length ? erros : 'ESCOPO AC4 OK';
+});
 
 process.exit(falhou ? 1 : 0);
