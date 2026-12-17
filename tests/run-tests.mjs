@@ -1215,6 +1215,14 @@ const resultadoLote = await (async () => {
   ok('escalaDoDia usa hora e duração da base', d15.inicio === '2026-07-15T18:00' && d15.fim === '2026-07-16T08:00', JSON.stringify(d15));
   const d15b = escalaDoDia(base, '2026-07-15', { hora: '07:00', duracaoMin: 720 });
   ok('escalaDoDia com horário trocado', d15b.inicio === '2026-07-15T07:00' && d15b.fim === '2026-07-15T19:00', JSON.stringify(d15b));
+  /* Incidente relatado em 17/12/2026: sexta 18h–sábado 08h, sábado 08h–domingo 08h. */
+  const sexta = { ...base, id: 'sexta-08jan', inicio: '2027-01-08T18:00', fim: '2027-01-09T08:00' };
+  const sabado = { data: '2027-01-09', horario: { hora: '08:00', duracaoMin: 1440 } };
+  const intervaloSab = escalaDoDia(sexta, sabado.data, sabado.horario);
+  ok('08/01/2027 14h e 09/01/2027 24h consecutivas sem sobreposição', validarLote([sexta], sexta, [sabado]).ok &&
+     intervaloSab.inicio === '2027-01-09T08:00' && intervaloSab.fim === '2027-01-10T08:00');
+  ok('07h59 no sábado ainda bloqueia sobreposição real', !validarLote([sexta], sexta, [
+    { ...sabado, horario: { hora: '07:59', duracaoMin: 1440 } }]).ok);
   const baseMeia = { ...base, inicio: '2026-07-10T18:30' };
   ok('duração não inteira preservada (810 min)', duracaoMinutos(baseMeia) === 810 &&
      escalaDoDia(baseMeia, '2026-07-20').fim === '2026-07-21T08:00', String(duracaoMinutos(baseMeia)));

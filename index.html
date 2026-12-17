@@ -15,11 +15,11 @@
   <!-- Preload da fonte principal — reduz reflow/CLS do font-swap da Inter -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <link rel="stylesheet" href="css/styles.css?v=117">
+  <link rel="stylesheet" href="css/styles.css?v=118">
   <!-- v102: baixa todos os módulos de uma vez, em vez de descobrir um nível de
        import por vez (cada nível custava uma ida e volta na rede do celular).
        Lista igual aos módulos do SHELL do sw.js (teste "Módulos pré-carregados"). -->
-  <link rel="modulepreload" href="js/app.js?v=117">
+  <link rel="modulepreload" href="js/app.js?v=118">
   <link rel="modulepreload" href="js/modules/formato.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/calculo.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/portarias.mjs" fetchpriority="low">
@@ -48,8 +48,8 @@
   <link rel="modulepreload" href="js/modules/ui/formulario.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/modelos.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/agenda-dias.mjs" fetchpriority="low">
-  <script src="js/theme.js?v=117"></script>
-  <script src="js/inicio-seguro.js?v=117" defer></script>
+  <script src="js/theme.js?v=118"></script>
+  <script src="js/inicio-seguro.js?v=118" defer></script>
 </head>
 <body>
 
@@ -611,7 +611,7 @@
         &copy; <span class="footer-year"></span> Weliton Pinheiro &mdash; Todos os direitos reservados.
       </p>
       <p class="site-footer-meta">
-        Calculadora AC4 &middot; PMGO &middot; v117 &middot;
+        Calculadora AC4 &middot; PMGO &middot; v118 &middot;
         <a href="#" id="footerNovidades" class="footer-link">Novidades</a> &middot;
         <a href="#" id="footerPrivacidade" class="footer-link">Privacidade</a> &middot;
         <a href="#" id="footerFeedback" class="footer-link">Feedback</a> &middot;
@@ -647,10 +647,10 @@
 
   <!-- Novidades: exibido uma única vez após cada atualização e sempre
        disponível pelo rodapé. A confirmação fica somente neste aparelho. -->
-  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="117" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
+  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="118" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
     <div class="whats-new-body">
       <div class="whats-new-topbar">
-        <span class="whats-new-badge">Nova versão <strong>v117</strong></span>
+        <span class="whats-new-badge">Nova versão <strong>v118</strong></span>
         <button class="btn-icon whats-new-close" id="novidadesFechar" type="button" aria-label="Fechar novidades">
           <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -660,8 +660,8 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.7 4.3L6 9l4.3 1.7L12 15l1.7-4.3L18 9l-4.3-1.7L12 3Z"/><path d="m19 15-.8 2.2L16 18l2.2.8L19 21l.8-2.2L22 18l-2.2-.8L19 15Z"/></svg>
         </span>
         <div>
-          <h2 id="novidadesTitle">Lançamento mais rápido em campo</h2>
-          <p id="novidadesIntro">Menos digitação, atalhos de data e conferência da escala antes de adicionar.</p>
+          <h2 id="novidadesTitle">Horários diferentes no calendário</h2>
+          <p id="novidadesIntro">Facilitamos a edição de cada dia para lançar escalas com horários e durações diferentes.</p>
         </div>
       </div>
       <ul class="whats-new-list">
@@ -669,19 +669,19 @@
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
           </span>
-          <div><strong>Hoje ou amanhã em um toque</strong><span>Escolha o dia mantendo a hora e a duração válida, inclusive escalas que terminam no dia seguinte.</span></div>
+          <div><strong>Editar o dia escolhido</strong><span>Um atalho visível no calendário leva ao horário de cada dia marcado.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           </span>
-          <div><strong>Horários e valor para conferir</strong><span>Confira início, término e quantidade de PMs junto ao botão Adicionar.</span></div>
+          <div><strong>Horário inicial em um toque</strong><span>Use 07h, 08h, 18h ou 19h e escolha a duração, ou ajuste o horário manualmente.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </span>
-          <div><strong>Preencha por texto e duração</strong><span>Exemplo: amanhã às 7h por 12h. O aplicativo preenche; você confere e adiciona.</span></div>
+          <div><strong>Conferência antes de lançar</strong><span>Veja as datas e horários completos, inclusive quando a próxima escala começa no término da anterior.</span></div>
         </li>
       </ul>
       <p class="whats-new-privacy">
@@ -793,12 +793,20 @@
       <div class="lote-dia-painel hidden" id="loteDiaPainel" aria-live="polite">
         <div class="lote-dia-resumo">
           <span class="lote-dia-texto" id="loteDiaTexto"></span>
+          <span class="lote-dia-conferencia" id="loteDiaConferencia"></span>
         </div>
         <span class="lote-problema" id="loteDiaProblema"></span>
         <div class="lote-editar hidden" id="loteEditar">
           <div class="lote-editar-campos">
             <label class="fb-label" for="loteHora">Início</label>
-            <input class="control" id="loteHora" type="time">
+            <input class="control" id="loteHora" type="time" step="60">
+            <div class="lote-inicios" role="group" aria-label="Horários rápidos de início">
+              <button class="lote-inicio" type="button" data-inicio="07:00" aria-pressed="false">07h</button>
+              <button class="lote-inicio" type="button" data-inicio="08:00" aria-pressed="false">08h</button>
+              <button class="lote-inicio" type="button" data-inicio="18:00" aria-pressed="false">18h</button>
+              <button class="lote-inicio" type="button" data-inicio="19:00" aria-pressed="false">19h</button>
+            </div>
+            <span class="fb-label">Duração</span>
             <div class="lote-durs" role="group" aria-label="Duração">
               <button class="lote-dur" type="button" data-horas="12">12h</button>
               <button class="lote-dur" type="button" data-horas="14">14h</button>
@@ -810,7 +818,7 @@
               <label class="lote-fim-parte" for="loteFimHora"><span>Hora</span><input class="control" id="loteFimHora" type="time" step="60"></label>
             </div>
           </div>
-          <button class="btn btn-ghost" id="loteEditarOk" type="button">Pronto</button>
+          <button class="btn btn-ghost" id="loteEditarOk" type="button">Pronto, voltar ao calendário</button>
         </div>
       </div>
       <div class="lote-resultado hidden" id="loteResultado" role="status">
@@ -823,7 +831,10 @@
         </div>
       </div>
       <div class="lote-rodape" id="loteRodape">
-        <span class="lote-contador" id="loteContador" aria-live="polite">0 dias marcados</span>
+        <div class="lote-rodape-info">
+          <span class="lote-contador" id="loteContador" aria-live="polite">0 dias marcados</span>
+          <button class="btn btn-outline lote-atalho-editar hidden" id="loteAtalhoEditar" type="button">Editar dia</button>
+        </div>
         <button class="btn btn-primary" id="loteLancar" type="button" disabled>Lançar</button>
       </div>
     </div>
@@ -994,7 +1005,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=117"></script>
+  <script type="module" src="js/app.js?v=118"></script>
 
   <!-- Relatório profissional de impressão — populado pelo JS antes de window.print() -->
   <section id="printReport">

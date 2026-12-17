@@ -1,5 +1,11 @@
 # Changelog
 
+## v118 — Correção prioritária: horários diferentes no calendário
+
+- Relato de campo: escala de 08/01/2027 18h até 09/01 08h (14h), seguida de 09/01 08h até 10/01 08h (24h); dificuldade de alterar início no calendário. Regra existente aceita intervalos adjacentes (fim igual ao início); causa física/nativa não reproduzida. Editor abaixo da grade era pouco descobrível em tela curta.
+- Atalho persistente Editar dia, início rápido 07h/08h/18h/19h sem depender do seletor nativo, entrada manual mantida, duração selecionada anunciada, resumo com datas completas e retorno com foco ao dia marcado. Grade segue permitindo seleção múltipla. Sem alteração financeira ou de conflito.
+- Testes de regressão com datas exatas, CPU 4× em 360×640 e 393×852, hit-test dos controles, sobreposição de um minuto bloqueada, nenhuma gravação antes de confirmar e duas escalas persistidas corretamente. CI/deploy pendentes; confirmar em aparelho do usuário.
+
 ## v117 — Lançamento rápido em campo (AC4-012)
 
 - Atalhos Hoje/Amanhã no formulário mobile, alvos de 44px ou maiores, mantêm hora de início e duração válida. Se não houver término válido ou duração escolhida, não inventam horário final. Resumo de início/término/quantidade junto à ação Adicionar. Chips 12/14/24h atualizam o término antes de permitir o próximo toque, sem gravar automaticamente.
