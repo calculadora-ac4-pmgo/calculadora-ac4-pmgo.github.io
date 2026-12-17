@@ -15,11 +15,11 @@
   <!-- Preload da fonte principal — reduz reflow/CLS do font-swap da Inter -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <link rel="stylesheet" href="css/styles.css?v=102">
+  <link rel="stylesheet" href="css/styles.css?v=103">
   <!-- v102: baixa todos os módulos de uma vez, em vez de descobrir um nível de
        import por vez (cada nível custava uma ida e volta na rede do celular).
        Lista igual aos módulos do SHELL do sw.js (teste "Módulos pré-carregados"). -->
-  <link rel="modulepreload" href="js/app.js?v=102">
+  <link rel="modulepreload" href="js/app.js?v=103">
   <link rel="modulepreload" href="js/modules/formato.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/calculo.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/portarias.mjs" fetchpriority="low">
@@ -48,8 +48,12 @@
   <link rel="modulepreload" href="js/modules/ui/formulario.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/modelos.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/agenda-dias.mjs" fetchpriority="low">
-  <script src="js/theme.js?v=102"></script>
-  <script src="js/inicio-seguro.js?v=102" defer></script>
+  <link rel="modulepreload" href="js/modules/ir-normas.mjs" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ir.mjs" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/contracheque.mjs" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/imposto-renda.mjs" fetchpriority="low">
+  <script src="js/theme.js?v=103"></script>
+  <script src="js/inicio-seguro.js?v=103" defer></script>
 </head>
 <body>
 
@@ -151,6 +155,12 @@
               <path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/>
             </svg>
             <span>Compartilhar</span>
+          </button>
+          <button class="btn btn-outline btn-sm" id="btnIR" aria-label="Imposto de Renda: conferir contracheque e simular a declaração" aria-haspopup="dialog">
+            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M4 2h16v20l-3-2-3 2-2-2-2 2-3-2-3 2z"/><path d="M8 7h8M8 11h8M8 15h5"/>
+            </svg>
+            <span>Imposto de Renda</span>
           </button>
           <button class="btn-icon" id="btnTheme" title="Alternar tema" aria-label="Alternar tema claro/escuro">
             <svg id="icon-moon" class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -598,7 +608,7 @@
         &copy; <span class="footer-year"></span> Weliton Pinheiro &mdash; Todos os direitos reservados.
       </p>
       <p class="site-footer-meta">
-        Calculadora AC4 &middot; PMGO &middot; v102 &middot;
+        Calculadora AC4 &middot; PMGO &middot; v103 &middot;
         <a href="#" id="footerNovidades" class="footer-link">Novidades</a> &middot;
         <a href="#" id="footerPrivacidade" class="footer-link">Privacidade</a> &middot;
         <a href="#" id="footerFeedback" class="footer-link">Feedback</a> &middot;
@@ -634,10 +644,10 @@
 
   <!-- Novidades: exibido uma única vez após cada atualização e sempre
        disponível pelo rodapé. A confirmação fica somente neste aparelho. -->
-  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="97" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
+  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="103" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
     <div class="whats-new-body">
       <div class="whats-new-topbar">
-        <span class="whats-new-badge">Nova versão <strong>v102</strong></span>
+        <span class="whats-new-badge">Nova versão <strong>v103</strong></span>
         <button class="btn-icon whats-new-close" id="novidadesFechar" type="button" aria-label="Fechar novidades">
           <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -647,8 +657,8 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.7 4.3L6 9l4.3 1.7L12 15l1.7-4.3L18 9l-4.3-1.7L12 3Z"/><path d="m19 15-.8 2.2L16 18l2.2.8L19 21l.8-2.2L22 18l-2.2-.8L19 15Z"/></svg>
         </span>
         <div>
-          <h2 id="novidadesTitle">Mais rápido de lançar e conferir</h2>
-          <p id="novidadesIntro">O app também oferece repetir a semana passada com um toque.</p>
+          <h2 id="novidadesTitle">Imposto de Renda na calculadora</h2>
+          <p id="novidadesIntro">Toque em "Imposto de Renda" no topo da tela.</p>
         </div>
       </div>
       <ul class="whats-new-list">
@@ -656,19 +666,19 @@
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
           </span>
-          <div><strong>Ver a conta do valor</strong><span>Toque no valor de uma escala para ver horas, tarifa e subtotal de cada faixa.</span></div>
+          <div><strong>Confira o IR do contracheque</strong><span>Escolha o PDF do RHNet e veja se o IR do mês e do 13º bate com a conta da lei.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           </span>
-          <div><strong>Escreva ou dite a escala</strong><span>Na Nova escala, "sexta 18 às 8" preenche Início e Término para você conferir.</span></div>
+          <div><strong>Simule a declaração anual</strong><span>Guarde os meses e compare a declaração completa com a simplificada, com restituição ou imposto a pagar.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </span>
-          <div><strong>Aviso do limite de 192 horas</strong><span>O Planejamento mostra as horas do mês e o app avisa antes de passar do limite.</span></div>
+          <div><strong>Seus dados ficam no aparelho</strong><span>O PDF é lido só no celular. Nome e CPF não são lidos nem guardados.</span></div>
         </li>
       </ul>
       <p class="whats-new-privacy">
@@ -968,7 +978,72 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=102"></script>
+  <!-- Imposto de Renda (v103): confere o IR do contracheque e simula a declaração.
+       O PDF é lido no próprio aparelho; nome e CPF não são lidos nem guardados. -->
+  <dialog class="confirm-dialog ir-dialog" id="dialogIR" aria-modal="true" aria-labelledby="irTitulo">
+    <div class="dialog-body ir-body">
+      <div class="ir-topo">
+        <div>
+          <h3 class="agenda-title" id="irTitulo">Imposto de Renda</h3>
+          <p class="agenda-sub">Pela Lei nº 9.250/1995, com a redução da Lei nº 15.270/2025.</p>
+        </div>
+        <button class="btn-icon ir-fechar" id="irFechar" type="button" aria-label="Fechar">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="ir-abas" role="tablist" aria-label="Partes do Imposto de Renda">
+        <button class="ir-aba is-active" id="irAbaMes" type="button" role="tab" aria-selected="true" aria-controls="irPainelMes">Contracheque</button>
+        <button class="ir-aba" id="irAbaAno" type="button" role="tab" aria-selected="false" aria-controls="irPainelAno" tabindex="-1">Declaração anual</button>
+      </div>
+
+      <section class="ir-painel" id="irPainelMes" role="tabpanel" aria-labelledby="irAbaMes">
+        <label class="btn btn-primary btn-block ir-arquivo" for="irArquivo">
+          <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg>
+          <span>Escolher o PDF do contracheque</span>
+        </label>
+        <input class="sr-only" type="file" id="irArquivo" accept="application/pdf,.pdf">
+        <p class="ir-ajuda">O PDF do RHNet é lido só neste aparelho. Nome, CPF e documentos não são lidos nem guardados.</p>
+        <div class="ir-opcoes">
+          <label class="ir-check"><input type="checkbox" id="irMaior65"> <span>Tenho 65 anos ou mais e recebo proventos de reserva ou reforma</span></label>
+          <label class="ir-check"><input type="checkbox" id="irMolestia"> <span>Tenho isenção por moléstia grave (reserva ou reforma)</span></label>
+        </div>
+        <div id="irResultadoMes" aria-live="polite"></div>
+      </section>
+
+      <section class="ir-painel hidden" id="irPainelAno" role="tabpanel" aria-labelledby="irAbaAno">
+        <p class="ir-ajuda" id="irMesesLidos"></p>
+        <form class="ir-form" id="irFormAno" novalidate>
+          <label class="ir-campo"><span>Ano-calendário</span>
+            <select class="control" id="irAno"><option value="2026">2026 (declaração de 2027)</option></select>
+          </label>
+          <label class="ir-campo"><span>Rendimentos tributáveis no ano, sem o 13º (R$)</span>
+            <input class="control" id="irRend" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+          <label class="ir-campo"><span>Previdência oficial (pensão e inatividade) (R$)</span>
+            <input class="control" id="irPrev" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+          <label class="ir-campo"><span>Imposto retido na fonte, sem o do 13º (R$)</span>
+            <input class="control" id="irRetido" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+          <label class="ir-campo"><span>Dependentes</span>
+            <input class="control" id="irDep" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+          <label class="ir-campo"><span>Despesas médicas e plano de saúde, como o IPASGO (R$)</span>
+            <input class="control" id="irMedicas" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+          <label class="ir-campo"><span>Despesas com instrução (soma) (R$)</span>
+            <input class="control" id="irInstrucao" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+          <label class="ir-campo"><span>Pessoas com instrução (limite de R$ 3.561,50 cada)</span>
+            <input class="control" id="irInstrucaoPessoas" inputmode="numeric" autocomplete="off" placeholder="0"></label>
+          <label class="ir-campo"><span>Pensão alimentícia judicial paga (R$)</span>
+            <input class="control" id="irPensao" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+          <label class="ir-campo"><span>Previdência complementar, PGBL (R$)</span>
+            <input class="control" id="irPrevCompl" inputmode="decimal" autocomplete="off" placeholder="0,00"></label>
+          <button class="btn btn-primary btn-block" id="irCalcularAno" type="submit">Simular a declaração</button>
+        </form>
+        <div id="irResultadoAno" aria-live="polite"></div>
+      </section>
+
+      <p class="valor-nota ir-aviso">Simulação para conferência, sem efeito oficial. A declaração é feita no programa da Receita Federal; em caso de dúvida, procure um contador.</p>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/app.js?v=103"></script>
 
   <!-- Relatório profissional de impressão — populado pelo JS antes de window.print() -->
   <section id="printReport">

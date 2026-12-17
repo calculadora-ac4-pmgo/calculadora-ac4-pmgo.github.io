@@ -1,5 +1,16 @@
 # Changelog
 
+## v103 — Imposto de Renda: contracheque e declaração anual
+
+Pedido do gestor em 13/12/2026: o app passa a conferir e simular o Imposto de Renda. A Receita Federal não tem API pública de cálculo (as do Serpro são pagas, exigem contrato e servidor, e mandariam dados pessoais para fora do aparelho), então as regras foram transcritas da lei, no mesmo padrão da Portaria. Com aviso de novidades (`data-conteudo` "103").
+- **Botão "Imposto de Renda"** no topo, que abre uma janela com duas abas.
+- **Contracheque:** o policial escolhe o PDF do RHNet. O app lê o arquivo no próprio aparelho, sem biblioteca e sem rede (`DecompressionStream` nativo), monta as rubricas e recalcula o IRRF do mês e o IR do 13º pela lei. Mostra "Confere" ou a diferença, com a conta linha a linha. O rendimento tributável sai da própria "Base IRRF" do contracheque (base + previdência + dependentes), e as verbas fora do IR (AC4, auxílios, indenizações) aparecem à parte.
+- **Declaração anual (ano-calendário 2026, declaração de 2027):** soma os meses guardados, estima os que faltam pelo último contracheque, e compara a declaração completa com a simplificada (20%, limite de R$ 17.640,00). Mostra restituição ou imposto a pagar. Despesas médicas já vêm com o plano de saúde (IPASGO) do contracheque.
+- **Reserva remunerada:** opções de parcela isenta aos 65 anos (R$ 1.903,98 por mês; R$ 24.751,74 no ano) e de isenção por moléstia grave.
+- **Normas versionadas** em `js/modules/ir-normas.mjs` (tabela mensal desde 05/2025, redução da Lei nº 15.270/2025 desde 01/2026 inclusive no 13º, tabela anual 2026 com a redução anual). Motor puro em `js/modules/ir.mjs`, leitura do PDF em `js/modules/contracheque.mjs`, interface em `js/modules/ui/imposto-renda.mjs`.
+- **LGPD:** nome, CPF, PIS/PASEP, identidade e vínculo não são lidos para o resultado. Só números ficam guardados (chave `pmgoIR`), e só quando o policial toca em "Guardar este mês".
+- Teste unit novo "Imposto de Renda (Lei nº 15.270/2025)": exemplos oficiais da Receita Federal (R$ 5.900, R$ 6.000, isenção até R$ 5.000), 13º, 65 anos, moléstia grave, ajuste anual e um contracheque real de 12/2026 anonimizado (`tests/fixtures/contracheque-rhnet-exemplo.pdf`), cujo IRRF de R$ 1.596,21 e o do 13º batem ao centavo.
+
 ## v102 — App abre mais rápido e o "Nova escala" responde na hora
 
 Correções a partir do relatório do Cloudflare Web Analytics (16/10 a 15/11/2026). Sem aviso de novidades (`data-conteudo` continua "97").
