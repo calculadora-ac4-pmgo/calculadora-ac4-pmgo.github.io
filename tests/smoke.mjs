@@ -88,7 +88,7 @@ function conectarCDP(wsUrl) {
       enviar(method, params = {}, sessionId) {
         const id = proximoId++;
         return new Promise((res, rej) => {
-          pendentes.set(id, { res, rej });
+          pendentes.set(id, { res, rej, method });
           ws.send(JSON.stringify(sessionId ? { id, method, params, sessionId } : { id, method, params }));
         });
       },
@@ -103,9 +103,9 @@ function conectarCDP(wsUrl) {
     ws.addEventListener('message', (ev) => {
       const msg = JSON.parse(ev.data);
       if (msg.id && pendentes.has(msg.id)) {
-        const { res, rej } = pendentes.get(msg.id);
+        const { res, rej, method } = pendentes.get(msg.id);
         pendentes.delete(msg.id);
-        if (msg.error) rej(new Error(msg.error.message));
+        if (msg.error) rej(new Error(`${method}: ${msg.error.message}`));
         else res(msg.result);
         return;
       }
@@ -628,7 +628,19 @@ try {
   passos.push({ nome: 'Carregamento interrompido: aparece o aviso com "Recarregar" (sem tela parada)',
     ok: qb.visivel && qb.pendente && qb.texto.includes('Seus dados continuam salvos'), detalhe: JSON.stringify(qb) });
   const recarregouAviso = cdp.aguardarEvento('Page.loadEventFired', 20000);
-  await cdp.enviar('Runtime.evaluate', { expression: `document.getElementById('avisoCarregamentoRecarregar').click();` }, sessionId);
+  /* O clique chama location.reload(). Executá-lo dentro do evaluate pode
+     destruir o contexto antes de o CDP devolver a resposta (falha
+     intermitente "Inspected target navigated or closed"). Agenda o clique
+     real para a próxima tarefa e verifica a navegação e os dados abaixo. */
+  const clique = await cdp.enviar('Runtime.evaluate', {
+    expression: `(() => {
+      const botao = document.getElementById('avisoCarregamentoRecarregar');
+      if (!botao) return false;
+      setTimeout(() => botao.click(), 150);
+      return true;
+    })()`, returnByValue: true,
+  }, sessionId);
+  if (clique.exceptionDetails || clique.result.value !== true) throw new Error('Botão Recarregar não encontrado');
   await recarregouAviso;
   const voltou = await cdp.enviar('Runtime.evaluate', {
     expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));
