@@ -96,3 +96,7 @@ AC4-002: v107 publicada no run 50098401472, merge 4e7e5a6. Cenário 10 do PR125:
 ## AC4-004 — v109
 
 AC4-003: v108 publicada no run 50104707618, merge 6f9e6ab; cenário 11 no PR126 35,4 ms e na main 55,9 ms, ambos CPU 4×/305 escalas. RUM pendente. AC4-004: seletor histórico alternarPlanejamento mudou para planningToggle; 224 ms de campo não reproduzidos no laboratório (22,8 ms, CPU 4×, main v108). Toggle existente só altera CSS/ARIA. Intervenção no preparo: índice mensal local ao render, resumos reaproveitados na série histórica, limite consultado apenas no mês. Nenhuma alteração normativa. Cenário 12 mede expansão/recolhimento e mudança de mês, verifica equivalência dos totais, filtro e integridade. CI e produção pendentes; comparação pareada e RUM pendentes.
+
+## Incidente de publicação v109 — 17/12/2026
+
+Run 50110628774, merge b6da05d: CI aprovado; deploy tentativa 1 finalizou artefato 17142566759 às 17:15:57.079Z, consulta imediata encontrou zero. Tentativa 2 finalizou 17142966615 e encontrou dois artefatos homônimos. Ambos existem e não expiraram. Correção permanente no workflow: nome exclusivo por run_id/run_attempt, deploy aponta para esse nome, polling limitado da API confirma exatamente um artefato, ID retornado pelo upload, não expirado e SHA esperado. Permissão actions:read apenas no job deploy; dispatch limitado à main. Mantidos pins, gates e versão v109. Novo run e comprovação do deploy pendentes. Não repetir o run antigo com nomes duplicados.
