@@ -16,7 +16,6 @@ import { mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs';
 
 const MESES_NAVEGACAO = 3;
 const fmtMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
-const fmtDiaBase = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' });
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 /* Atalhos do editor do dia (v119). Não restringem: "Outro"/"Outra" aceitam qualquer valor. */
@@ -50,7 +49,8 @@ export function criarAgendaDias(ctx) {
   let campoFimAberto = false;  // v119: "Outra" duração (término) aberta
 
   const textoEscalas = (n) => `${n} ${n === 1 ? 'escala' : 'escalas'}`;
-  const textoContador = (n) => `${n} ${n === 1 ? 'dia marcado' : 'dias marcados'}`;
+  /* v120: sem dia marcado, o rodapé orienta o primeiro passo em vez de "0 dias marcados". */
+  const textoContador = (n) => (n ? `${n} ${n === 1 ? 'dia marcado' : 'dias marcados'}` : 'Toque nos dias da escala');
   const setAviso = (msg = '') => { if ($('loteAviso')) $('loteAviso').textContent = msg; };
   const diasDoLote = () => [...marcados.keys()].sort().map((data) => ({ data, ...(marcados.get(data) ? { horario: marcados.get(data) } : {}) }));
   const rotuloDia = (data) => {
@@ -109,6 +109,14 @@ export function criarAgendaDias(ctx) {
         btn.setAttribute('aria-disabled', 'true');
         btn.title = s.motivo;
         btn.classList.add(s.estado === 'base' ? 'is-base' : 'is-bloqueado');
+        /* v120: o dia da escala de origem mostra a hora dela, como os dias marcados. */
+        if (s.estado === 'base') {
+          const hora = document.createElement('span');
+          hora.className = 'lote-dia-hora';
+          hora.textContent = horaCurta(base.inicio.slice(11, 16));
+          btn.appendChild(hora);
+          btn.setAttribute('aria-label', `${d}, escala de origem às ${base.inicio.slice(11, 16)}`);
+        }
       } else if (s.estado === 'ocupado') {
         btn.title = s.motivo;
         btn.classList.add('is-ocupado');
@@ -330,7 +338,8 @@ export function criarAgendaDias(ctx) {
     mesBase = indiceMes(ini.getFullYear(), ini.getMonth());
     mesAtual = mesBase;
     if ($('loteBase')) {
-      $('loteBase').textContent = `Base: ${fmtDiaBase.format(ini).replace('.', '')} · ${base.inicio.slice(11, 16)} → ${base.fim.slice(11, 16)}. Toque nos dias; ajuste cada um embaixo.`;
+      /* v120: texto curto que cabe inteiro em 320 px (antes era cortado com reticências). */
+      $('loteBase').textContent = `Base: ${rotuloDia(base.inicio.slice(0, 10))} · ${base.inicio.slice(11, 16)} → ${base.fim.slice(11, 16)} · ${duracaoTexto(duracaoMinutos(base))}`;
     }
     renderTudo();
     if ($('loteRolagem')) $('loteRolagem').scrollTop = 0;
