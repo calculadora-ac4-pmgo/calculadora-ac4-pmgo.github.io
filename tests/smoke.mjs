@@ -85,6 +85,7 @@ function conectarCDP(wsUrl) {
     const pendentes = new Map();
     const esperasEvento = [];
     const cargasConcluidas = new Set();
+    const ouvintes = [];
     ws.addEventListener('open', () => resolve({
       enviar(method, params = {}, sessionId) {
         const id = proximoId++;
@@ -111,6 +112,12 @@ function conectarCDP(wsUrl) {
         return this.aguardarEvento('Page.lifecycleEvent', timeoutMs,
           (p, sessao) => sessao === sessionId && p.name === 'load' && p.loaderId === loaderId);
       },
+      /* Ouvinte contínuo (não se consome no primeiro evento). Devolve a função que o remove. */
+      aoEvento(method, handler) {
+        const ouvinte = { method, handler };
+        ouvintes.push(ouvinte);
+        return () => { const i = ouvintes.indexOf(ouvinte); if (i >= 0) ouvintes.splice(i, 1); };
+      },
       fechar: () => ws.close(),
     }));
     ws.addEventListener('message', (ev) => {
@@ -127,6 +134,7 @@ function conectarCDP(wsUrl) {
           cargasConcluidas.add(`${msg.sessionId}:${msg.params.loaderId}`);
           if (cargasConcluidas.size > 64) cargasConcluidas.delete(cargasConcluidas.values().next().value);
         }
+        for (const o of [...ouvintes]) if (o.method === msg.method) o.handler(msg.params, msg.sessionId);
         for (let i = esperasEvento.length - 1; i >= 0; i--) {
           if (esperasEvento[i].method === msg.method && esperasEvento[i].filtro(msg.params, msg.sessionId)) {
             esperasEvento.splice(i, 1)[0].res(msg.params);
@@ -626,15 +634,30 @@ try {
   await cdp.enviar('Runtime.evaluate', {
     expression: `localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(muitasEscalas.slice(0, 2)))});`,
   }, sessionId);
+  /* A rede "cai" para TODAS as requisições do relatorio.mjs enquanto a interceptação
+     estiver ativa. O Chrome pede o arquivo duas vezes (modulepreload do index.html e o
+     import do app.js). Falhar só a primeira deixava a segunda pausada: o documento
+     nunca chegava ao evento load, e o teste esperava o load antes de desligar a
+     interceptação (impasse = "Timeout aguardando Page.lifecycleEvent", PR #129). */
+  const respostasFetch = [];
+  let falhasRelatorio = 0;
+  const pararFalhas = cdp.aoEvento('Fetch.requestPaused', (p, sessao) => {
+    if (sessao !== sessionId) return;
+    if (!p.request.url.includes('relatorio.mjs')) {
+      respostasFetch.push(cdp.enviar('Fetch.continueRequest', { requestId: p.requestId }, sessionId));
+      return;
+    }
+    falhasRelatorio += 1;
+    respostasFetch.push(cdp.enviar('Fetch.failRequest', { requestId: p.requestId, errorReason: 'Failed' }, sessionId));
+  });
   await cdp.enviar('Fetch.enable', { patterns: [{ urlPattern: '*relatorio.mjs*' }] }, sessionId);
-  const pausado = cdp.aguardarEvento('Fetch.requestPaused', 20000,
-    (p, sessao) => sessao === sessionId && p.request.url.includes('relatorio.mjs'));
-  const navQuebrado = cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-  const reqPausada = await pausado;
-  await cdp.enviar('Fetch.failRequest', { requestId: reqPausada.requestId, errorReason: 'Failed' }, sessionId);
-  const nav = await navQuebrado;
+  const nav = await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
+  if (nav.errorText) throw new Error(`Navegação falhou: ${nav.errorText}`);
   await cdp.aguardarCarga(sessionId, nav.loaderId);
+  pararFalhas();
   await cdp.enviar('Fetch.disable', {}, sessionId);
+  await Promise.all(respostasFetch);
+  if (falhasRelatorio === 0) throw new Error('Carregamento interrompido: o relatorio.mjs não foi interceptado');
   const quebrado = await cdp.enviar('Runtime.evaluate', {
     expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));const a=document.getElementById('avisoCarregamento');
       for(let i=0;i<140&&a.classList.contains('hidden');i++)await sl(100);
