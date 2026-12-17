@@ -57,13 +57,16 @@ jobs:
 
   deploy:
     needs: test
-    # PRs só testam — deploy acontece apenas em push na main / dispatch manual.
-    if: github.event_name != 'pull_request'
+    # PRs só testam; dispatch manual também precisa apontar para main.
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     permissions:
       contents: read
       pages: write
       id-token: write
+      actions: read
+    env:
+      PAGES_ARTIFACT: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -88,10 +91,49 @@ jobs:
             ./ _site/
 
       - name: Upload artifact
+        id: pages_upload
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          name: ${{ env.PAGES_ARTIFACT }}
           path: _site
+
+      # O upload pode finalizar antes de a API de Actions indexar o artefato.
+      # Nome por tentativa evita colisão com artefatos de uma execução anterior.
+      - name: Confirmar disponibilidade do artefato
+        timeout-minutes: 4
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPLOADED_ID: ${{ steps.pages_upload.outputs.artifact_id }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$UPLOADED_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::Upload não retornou um ID válido."
+            exit 1
+          fi
+          for tentativa in {1..12}; do
+            if resposta=$(timeout 10s gh api --method GET \
+              "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" \
+              -f name="$PAGES_ARTIFACT" -f per_page=100); then
+              if jq -e --arg nome "$PAGES_ARTIFACT" --arg id "$UPLOADED_ID" --arg sha "$GITHUB_SHA" '
+                [.artifacts[] | select(.name == $nome)] as $a |
+                ($a | length) == 1 and
+                ($a[0].id | tostring) == $id and
+                $a[0].expired == false and
+                $a[0].workflow_run.head_sha == $sha
+              ' <<< "$resposta" >/dev/null; then
+                echo "Artefato $PAGES_ARTIFACT (ID $UPLOADED_ID) disponível para $GITHUB_SHA."
+                exit 0
+              fi
+            fi
+            echo "Aguardando indexação do artefato: tentativa $tentativa/12."
+            if [[ "$tentativa" != 12 ]]; then sleep 5; fi
+          done
+          echo "::error::Artefato exclusivo da tentativa não confirmado; publicação interrompida."
+          exit 1
 
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: ${{ env.PAGES_ARTIFACT }}
