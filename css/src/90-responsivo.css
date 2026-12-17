@@ -151,8 +151,10 @@
     bottom: 0;
     margin: 0;
     z-index: 70;
+    max-height: 88vh; /* fallback para WebViews anteriores a dvh */
     max-height: 88dvh;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     box-shadow: var(--shadow-lg);
     transform: translateY(105%);
@@ -165,6 +167,14 @@
     transform: translateY(0);
     visibility: visible;
     transition: transform 0.24s cubic-bezier(0.34, 1.2, 0.64, 1), visibility 0s;
+  }
+  /* Área visual reduzida pelo teclado: o CTA acompanha a parte visível. */
+  .launch-panel.is-open.viewport-reduzido {
+    bottom: var(--sheet-viewport-bottom, 0px);
+    max-height: calc(var(--sheet-viewport-height, 88vh) - 8px);
+    scroll-padding-top: 8px;
+    padding-bottom: 0;
+    transition: none;
   }
   /* Trava a rolagem do fundo enquanto o sheet está aberto */
   body.mobile-sheet-open { overflow: hidden; }

@@ -513,6 +513,62 @@ const ROTEIRO_IOS = `(async () => {
   return JSON.stringify(passos);
 })()`;
 
+/* AC4-009: simula teclado que reduz só o viewport visual (sem teclado
+   nativo no Chrome headless). Exercita o layout e listeners reais, não um
+   navegador Android físico. O mock existe apenas nesta navegação. */
+const ROTEIRO_ANDROID_TECLADO = `(async () => {
+  const passos = [];
+  const ok = (nome, cond, detalhe = '') => passos.push({ nome, ok: !!cond, detalhe: String(detalhe) });
+  const $ = id => document.getElementById(id);
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const frames = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  const antes = localStorage.getItem('pmgoEscalas');
+  const original = Object.getOwnPropertyDescriptor(window, 'visualViewport');
+  const vv = new EventTarget();
+  Object.assign(vv, { width: innerWidth, height: innerHeight, offsetTop: 0, scale: 1 });
+  Object.defineProperty(window, 'visualViewport', { configurable: true, value: vv });
+  const painel = $('launchPanel');
+  const campo = $('escalaDescricao');
+  const rect = el => el.getBoundingClientRect();
+  try {
+    $('mobileAdd').click();
+    await espera(320);
+    $('toggleAdvanced').click();
+    campo.value = 'Unidade sintética';
+    campo.focus({ preventScroll: true });
+    painel.scrollTop = 0;
+    vv.height = 300;
+    vv.offsetTop = 16;
+    vv.dispatchEvent(new Event('resize'));
+    vv.dispatchEvent(new Event('scroll'));
+    await frames();
+    const p = rect(painel), b = rect($('btnSubmit')), f = rect(campo);
+    ok('Teclado: painel contido no viewport visual', p.top >= vv.offsetTop - 2 && p.bottom <= vv.offsetTop + vv.height + 2, Math.round(p.top) + ' / ' + Math.round(p.bottom));
+    ok('Teclado: botão de salvar visível e tocável', b.top >= vv.offsetTop && b.bottom <= vv.offsetTop + vv.height + 2 && b.height >= 44, Math.round(b.top) + ' / ' + Math.round(b.bottom));
+    ok('Teclado: campo focado acima do CTA', f.top >= p.top - 2 && f.bottom <= b.top + 2 && document.activeElement === campo, Math.round(f.top) + ' / ' + Math.round(f.bottom));
+    ok('Teclado: sem overflow horizontal', document.documentElement.scrollWidth <= innerWidth + 1);
+    vv.height = innerHeight; vv.offsetTop = 0; vv.dispatchEvent(new Event('resize'));
+    await frames();
+    ok('Teclado fechado: geometria normal restaurada', !painel.classList.contains('viewport-reduzido') && Math.abs(rect(painel).bottom - innerHeight) <= 2);
+    vv.height = 300; vv.scale = 2; vv.dispatchEvent(new Event('resize'));
+    await frames();
+    ok('Pinch-zoom não força ajuste do sheet', !painel.classList.contains('viewport-reduzido'));
+    vv.scale = 1; vv.dispatchEvent(new Event('resize'));
+    await frames();
+    $('mobileLaunchClose').click();
+    await espera(320);
+    vv.dispatchEvent(new Event('resize'));
+    await frames();
+    ok('Fechamento limpa ajustes e não altera dados', !painel.classList.contains('viewport-reduzido') && !painel.style.getPropertyValue('--sheet-viewport-height') && !document.body.classList.contains('mobile-sheet-open') && localStorage.getItem('pmgoEscalas') === antes);
+    ok('Rascunho não é apagado pelo teclado', campo.value === 'Unidade sintética');
+    ok('Quantidade solicita teclado numérico', $('escalaQtdPm').inputMode === 'numeric');
+  } finally {
+    if (original) Object.defineProperty(window, 'visualViewport', original); else delete window.visualViewport;
+  }
+  return JSON.stringify(passos);
+})()`;
+
 /* Em 320px o interesse é só overflow e a barra não estourar. */
 const ROTEIRO_320 = `(async () => {
   const passos = [];
@@ -943,6 +999,16 @@ try {
   await rodarViewport(cdp, sessionId, porta, 390, 844, roteiroJanelas(true), 'Janelas centralizadas (390 px)');
   await rodarViewport(cdp, sessionId, porta, 1280, 900, roteiroJanelas(false), 'Janelas centralizadas (1280 px)');
   await rodarViewport(cdp, sessionId, porta, 390, 844, ROTEIRO_LOTE, 'Lançar em outros dias — calendário (390 px)');
+
+  /* AC4-009: tamanhos representativos Android, CPU limitada durante o ensaio.
+     A redução do viewport visual é controlada, não teclado nativo. */
+  await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
+  try {
+    await rodarViewport(cdp, sessionId, porta, 360, 640, ROTEIRO_ANDROID_TECLADO, 'AC4-009 Android 360×640 — teclado simulado, CPU 4×');
+    await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_ANDROID_TECLADO, 'AC4-009 Android 393×852 — teclado simulado, CPU 4×');
+  } finally {
+    await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
+  }
 
   /* iPhone: força o User-Agent de iOS para validar o fluxo de instalação do Safari. */
   await cdp.enviar('Emulation.setUserAgentOverride', {
