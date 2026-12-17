@@ -587,7 +587,7 @@
  "`${s.excesso}h acima do limite`": 1,
  "`${s.horas}h de ${s.limite}h`": 1,
  "`${selecionado}T${hora}`": 1,
- "`${sinal} ${Math.abs(variacao).toFixed(0)}% em relação a ${fmtMesRef(mesAnterior(mes))}`": 1,
+ "`${sinal} ${Math.abs(variacao).toFixed(0)}% em relação a ${fmtMesRef(mesPrevio)}`": 1,
  "`${sugestao.alvo}T00:00`": 1,
  "`${t.rotulo}: ${t.quando}. ${t.detalhe}. Mostrar na lista.`": 1,
  "`${textoEscalas(escolhidos.length)} · ${fmtMoeda(total)}`": 1,

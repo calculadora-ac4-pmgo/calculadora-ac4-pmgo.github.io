@@ -13,7 +13,8 @@ import { dirname, join, extname } from 'node:path';
 /* Coerência financeira do cenário 2: o total renderizado na página deve bater
    com o que a própria lógica de cálculo produz para as escalas semeadas. */
 import { calcularEscala, TABELA_OFICIAL } from '../js/modules/calculo.mjs';
-import { fmtMoeda } from '../js/modules/formato.mjs';
+import { fmtMoeda, fmtHoras, fmtMesRef } from '../js/modules/formato.mjs';
+import { horasDoMes } from '../js/modules/limite-horas.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -617,6 +618,71 @@ try {
       { nome: 'Fundo inerte ao abrir e foco restaurado ao fechar', ok: nova.inerte && nova.fechou, detalhe: '' },
       { nome: 'Abrir/fechar rápido sem sobrescrever horário', ok: nova.reabriu, detalhe: '' },
       { nome: 'Nenhuma escala gravada ao abrir e fechar', ok: nova.integridade, detalhe: '' },
+    ]);
+  } finally {
+    await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
+  }
+
+  /* AC4-004: comparar o painel com totais calculados independentemente,
+     alternar mês/situação, expandir e recolher; sem alterar o storage. */
+  const sementePlan = sementeLongaRUM.map(e => ({ ...e, status: String(e.id) === '1' ? 'recebida' : 'planejada' }));
+  const esperadoPlan = ['2027-07', '2027-06'].map(mes => {
+    const lista = sementePlan.filter(e => e.inicio.slice(0, 7) === mes);
+    const rs = lista.map(e => calcularEscala(e, TABELA_OFICIAL));
+    const valor = rs.reduce((s, r, i) => s + r.valorCentavos * lista[i].qtdPm, 0);
+    const mins = rs.reduce((s, r) => s + r.mins, 0);
+    return { mes, titulo: fmtMesRef(mes), valor: fmtMoeda(valor), horas: fmtHoras(mins) + ' · ' + lista.length + ' escalas',
+      limite: horasDoMes(lista, mes, e => calcularEscala(e, TABELA_OFICIAL)) + 'h de 192h',
+      recebidas: lista.filter(e => e.status === 'recebida').length, qtd: lista.length };
+  });
+  await avaliar(`localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(sementePlan))}); 'ok'`);
+  await navegar();
+  await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
+  try {
+    const plan = await avaliar(`(async () => {
+      const $ = id => document.getElementById(id);
+      const espera = ms => new Promise(r => setTimeout(r, ms));
+      const esperado = ${JSON.stringify(esperadoPlan)};
+      const antes = localStorage.getItem('pmgoEscalas');
+      const painel = $('planningPanel'), toggle = $('planningToggle');
+      const medir = async fn => {
+        const t0 = performance.now(); fn();
+        const frames = await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r('frames')))), espera(1500).then(() => 'timeout')]);
+        return { ms: performance.now() - t0, frames };
+      };
+      const filtro = (id, valor) => { const el = $(id); el.value = valor; el.dispatchEvent(new Event('change', { bubbles: true })); };
+      const normal = s => String(s).replace(/\\s/g, ' ');
+      const confere = e => $('planningMonth').textContent === e.titulo &&
+        normal($('planningValue').textContent) === normal(e.valor) &&
+        $('planningHours').textContent === e.horas && $('planningLimiteValor').textContent === e.limite &&
+        Number($('planningStatusGrid').querySelector('[data-status-filter="recebida"] strong').textContent) === e.recebidas &&
+        [...$('planningStatusGrid').querySelectorAll('strong')].reduce((s, n) => s + Number(n.textContent), 0) === e.qtd &&
+        $('planningHistoryBars').querySelectorAll('.planning-history-col').length === 6 &&
+        $('planningHistoryBars').querySelector('.is-current .sr-only').textContent.startsWith(e.titulo + ':');
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      const julho = await medir(() => filtro('filtroMes', esperado[0].mes));
+      const julhoOk = confere(esperado[0]);
+      if (painel.classList.contains('is-expanded')) toggle.click();
+      const expandir = await medir(() => toggle.click());
+      const aberto = toggle.getAttribute('aria-expanded') === 'true' && getComputedStyle($('planningDetails')).display !== 'none';
+      const junho = await medir(() => filtro('filtroMes', esperado[1].mes));
+      const junhoOk = confere(esperado[1]);
+      filtro('filtroMes', esperado[0].mes);
+      $('planningStatusGrid').querySelector('[data-status-filter="recebida"]').click();
+      const statusOk = $('filtroStatus').value === 'recebida' && document.querySelectorAll('#listaEscalas .escala-card').length === 1 && confere(esperado[0]);
+      const recolher = await medir(() => toggle.click());
+      const fechado = toggle.getAttribute('aria-expanded') === 'false' && getComputedStyle($('planningDetails')).display === 'none';
+      return JSON.stringify({ julho, junho, expandir, recolher, julhoOk, junhoOk, statusOk, aberto, fechado, integridade: localStorage.getItem('pmgoEscalas') === antes });
+    })()`);
+    reportar('Cenário 12 — AC4-004: Planejamento (305 escalas, CPU 4×)', [
+      diagnostico('Selecionar julho (painel e lista)', plan.julho),
+      diagnostico('Selecionar junho (painel e lista)', plan.junho),
+      diagnostico('Expandir detalhes', plan.expandir),
+      diagnostico('Recolher detalhes', plan.recolher),
+      { nome: 'Totais, limite, contagens e histórico coerentes nos dois meses', ok: plan.julhoOk && plan.junhoOk, detalhe: '' },
+      { nome: 'Filtro de situação preserva visão mensal integral', ok: plan.statusOk, detalhe: '' },
+      { nome: 'Expansão e recolhimento acessíveis', ok: plan.aberto && plan.fechado, detalhe: '' },
+      { nome: 'Nenhuma alteração no histórico salvo', ok: plan.integridade, detalhe: '' },
     ]);
   } finally {
     await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);

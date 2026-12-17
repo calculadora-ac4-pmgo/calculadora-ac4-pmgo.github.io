@@ -7,7 +7,7 @@
 import { toInputMonth, parseDateTimeLocal, fmtMesRef, fmtMoeda, fmtHoras } from '../formato.mjs';
 import { STATUS_ESCALA } from '../persistencia.mjs';
 import { STATUS_INFO, statusEscala } from '../templates.mjs';
-import { horasDoMes, mesSoDeSecao, situacaoLimite } from '../limite-horas.mjs';
+import { mesDaEscala, horasDoMes, mesSoDeSecao, situacaoLimite } from '../limite-horas.mjs';
 
 /**
  * Textos da linha "Horas no mês" do Planejamento (v97).
@@ -61,12 +61,22 @@ export function criarPlanejamento(ctx) {
     if (sel.value !== estado.filtroMes) sel.value = estado.filtroMes;
   }
 
-  const mesPainelAtual = () => {
+  /* Índice local a cada render: uma leitura da data por escala, sem cache
+     persistente que possa ficar obsoleto após editar ou importar dados. */
+  function agruparPorMes() {
+    const grupos = new Map();
+    for (const e of estado.escalas) {
+      const mes = mesDaEscala(e);
+      if (!grupos.has(mes)) grupos.set(mes, []);
+      grupos.get(mes).push(e);
+    }
+    return grupos;
+  }
+  const mesPainelAtual = (grupos = agruparPorMes()) => {
     if (estado.filtroMes) return estado.filtroMes;
     const atual = toInputMonth(new Date());
-    if (estado.escalas.some((e) => toInputMonth(parseDateTimeLocal(e.inicio) || new Date(e.inicio)) === atual)) return atual;
-    const meses = estado.escalas.map((e) => toInputMonth(parseDateTimeLocal(e.inicio) || new Date(e.inicio))).sort();
-    return meses.at(-1) || atual;
+    if (grupos.has(atual)) return atual;
+    return [...grupos.keys()].sort().at(-1) || atual;
   };
   const mesAnterior = (mes) => {
     const [ano, numero] = mes.split('-').map(Number);
@@ -74,34 +84,42 @@ export function criarPlanejamento(ctx) {
   };
 
   function resumoPlanejamento(lista) {
-    const resultados = lista.map((e) => calcularEscala(e));
-    return {
-      qtd: lista.length,
-      mins: resultados.reduce((s, r) => s + r.mins, 0),
-      diurno: resultados.reduce((s, r) => s + r.minDiurno, 0),
-      noturno: resultados.reduce((s, r) => s + r.minNoturno, 0),
-      valor: resultados.reduce((s, r, i) => s + r.valorCentavos * (lista[i].qtdPm || 1), 0),
-    };
+    const resumo = { qtd: lista.length, mins: 0, diurno: 0, noturno: 0, valor: 0 };
+    for (const e of lista) {
+      const r = calcularEscala(e);
+      resumo.mins += r.mins;
+      resumo.diurno += r.minDiurno;
+      resumo.noturno += r.minNoturno;
+      resumo.valor += r.valorCentavos * (e.qtdPm || 1);
+    }
+    return resumo;
   }
 
   function renderPlanejamento() {
-    const mes = mesPainelAtual();
-    const listaMes = estado.escalas.filter((e) => toInputMonth(parseDateTimeLocal(e.inicio) || new Date(e.inicio)) === mes);
-    const listaAnterior = estado.escalas.filter((e) => toInputMonth(parseDateTimeLocal(e.inicio) || new Date(e.inicio)) === mesAnterior(mes));
-    const atual = resumoPlanejamento(listaMes);
-    const anterior = resumoPlanejamento(listaAnterior);
+    const grupos = agruparPorMes();
+    const mes = mesPainelAtual(grupos);
+    const listaMes = grupos.get(mes) || [];
+    const mesPrevio = mesAnterior(mes);
+    const resumos = new Map();
+    const resumir = (m) => {
+      if (!resumos.has(m)) resumos.set(m, resumoPlanejamento(grupos.get(m) || []));
+      return resumos.get(m);
+    };
+    const atual = resumir(mes);
+    const anterior = resumir(mesPrevio);
     $('planningMonth').textContent = fmtMesRef(mes);
     $('planningValue').textContent = fmtMoeda(atual.valor);
     $('planningHours').textContent = `${fmtHoras(atual.mins)} · ${atual.qtd} escala${atual.qtd === 1 ? '' : 's'}`;
 
     /* v97: horas pagas do mês (só escalas individuais, v99) diante do limite mensal. */
-    const limite = situacaoLimite(horasDoMes(estado.escalas, mes, calcularEscala));
+    const limite = situacaoLimite(horasDoMes(listaMes, mes, calcularEscala));
+    const soSecao = mesSoDeSecao(listaMes, mes);
     const textosLimite = textosLimiteHoras(limite);
     $('planningLimiteValor').textContent = textosLimite.valor;
     $('planningLimiteNota').textContent = textosLimite.nota;
     $('planningLimite').classList.toggle('is-acima', limite.excedeu);
     /* v99: mês só com escalas de mais de um PM é planejamento da seção; sem linha de horas. */
-    $('planningLimite').classList.toggle('hidden', mesSoDeSecao(estado.escalas, mes));
+    $('planningLimite').classList.toggle('hidden', soSecao);
 
     const comparacao = $('planningComparison');
     comparacao.className = 'planning-comparison';
@@ -110,7 +128,7 @@ export function criarPlanejamento(ctx) {
     } else {
       const variacao = anterior.valor ? ((atual.valor - anterior.valor) / anterior.valor) * 100 : 0;
       const sinal = variacao > 0 ? '↑' : variacao < 0 ? '↓' : '→';
-      comparacao.textContent = `${sinal} ${Math.abs(variacao).toFixed(0)}% em relação a ${fmtMesRef(mesAnterior(mes))}`;
+      comparacao.textContent = `${sinal} ${Math.abs(variacao).toFixed(0)}% em relação a ${fmtMesRef(mesPrevio)}`;
       comparacao.classList.add(variacao > 0 ? 'is-up' : variacao < 0 ? 'is-down' : 'is-flat');
     }
 
@@ -155,7 +173,7 @@ export function criarPlanejamento(ctx) {
     /* v101: resumo em uma linha acima da lista (só aparece no celular, via CSS). */
     const partes = partesResumoPlanejamento({
       mes, qtd: atual.qtd, meta: metaPercentual,
-      horas: mesSoDeSecao(estado.escalas, mes) ? null : textosLimite.valor,
+      horas: soSecao ? null : textosLimite.valor,
     });
     $('planningResumo').classList.toggle('hidden', !partes.length);
     $('planningResumo').classList.toggle('is-acima', limite.excedeu);
@@ -165,7 +183,7 @@ export function criarPlanejamento(ctx) {
       return el;
     }));
 
-    renderHistorico(mes);
+    renderHistorico(mes, resumir);
 
   }
 
@@ -178,14 +196,16 @@ export function criarPlanejamento(ctx) {
     return new Date(ano, numero - 1, 1, 12).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
   };
 
-  function renderHistorico(mesFinal) {
+  function renderHistorico(mesFinal, resumir = null) {
     const figura = $('planningHistory');
     if (!figura) return;
     const meses = [mesFinal];
     while (meses.length < 6) meses.unshift(mesAnterior(meses[0]));
-    const porMes = new Map(meses.map((m) => [m, []]));
-    estado.escalas.forEach((e) => porMes.get(toInputMonth(parseDateTimeLocal(e.inicio) || new Date(e.inicio)))?.push(e));
-    const serie = meses.map((m) => ({ mes: m, ...resumoPlanejamento(porMes.get(m)) }));
+    if (!resumir) {
+      const grupos = agruparPorMes();
+      resumir = (m) => resumoPlanejamento(grupos.get(m) || []);
+    }
+    const serie = meses.map((m) => ({ mes: m, ...resumir(m) }));
     const comDados = serie.filter((s) => s.qtd);
 
     /* Tendência exige ao menos dois meses com escalas. */
