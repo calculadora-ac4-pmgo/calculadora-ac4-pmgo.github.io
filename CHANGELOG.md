@@ -1,5 +1,12 @@
 # Changelog
 
+## v114 — Lançamento adaptado ao teclado mobile (AC4-009)
+
+- Ajusta o bottom sheet ao viewport visual reduzido, com recuo acima do teclado, limite de altura e rolagem interna do campo focado. Não aplica o ajuste durante pinch-zoom; remove listeners e estilos ao fechar.
+- Fallback 88vh para WebViews sem dvh, contenção da rolagem do painel e inputmode numérico na quantidade de PMs. Sem alteração de cálculo, armazenamento ou estratégia offline.
+- Testes em Chrome headless 360×640 e 393×852, CPU 4×, viewport visual simulado de 300px. Homologação em Android físico permanece pendente.
+- Por solicitação do gestor, identifica no rodapé a equipe do 19º CRPM como desenvolvedora e explicita o caráter auxiliar, não oficial e sem efeito financeiro oficial. Preserva créditos de autoria e links existentes.
+
 ## v113 — Atualização PWA mais segura (AC4-007)
 
 - Distingue worker em espera de worker ativo: aviso adiado volta quando outra aba ativa a versão; não troca uma oferta mais recente por controlador anterior.

@@ -15,11 +15,11 @@
   <!-- Preload da fonte principal — reduz reflow/CLS do font-swap da Inter -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <link rel="stylesheet" href="css/styles.css?v=113">
+  <link rel="stylesheet" href="css/styles.css?v=114">
   <!-- v102: baixa todos os módulos de uma vez, em vez de descobrir um nível de
        import por vez (cada nível custava uma ida e volta na rede do celular).
        Lista igual aos módulos do SHELL do sw.js (teste "Módulos pré-carregados"). -->
-  <link rel="modulepreload" href="js/app.js?v=113">
+  <link rel="modulepreload" href="js/app.js?v=114">
   <link rel="modulepreload" href="js/modules/formato.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/calculo.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/portarias.mjs" fetchpriority="low">
@@ -48,8 +48,8 @@
   <link rel="modulepreload" href="js/modules/ui/formulario.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/modelos.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/agenda-dias.mjs" fetchpriority="low">
-  <script src="js/theme.js?v=113"></script>
-  <script src="js/inicio-seguro.js?v=113" defer></script>
+  <script src="js/theme.js?v=114"></script>
+  <script src="js/inicio-seguro.js?v=114" defer></script>
 </head>
 <body>
 
@@ -585,8 +585,9 @@
     </div>
 
     <div class="legal-alert">
-      Atenção: os valores apresentados são simulados e não possuem efeito financeiro.
-      Sujeitos à validação e conferência administrativa.
+      <strong>Ferramenta de apoio — caráter não oficial.</strong>
+      Destinada exclusivamente ao apoio do efetivo policial militar no planejamento, controle e conferência das escalas AC4, não substitui os sistemas institucionais da Corporação.
+      Os valores apresentados são estimativos, sem efeito financeiro oficial, e estão sujeitos à conferência e validação administrativa, conforme as normas vigentes.
     </div>
 
   </main>
@@ -594,11 +595,13 @@
   <!-- Rodapé de copyright -->
   <footer class="site-footer" role="contentinfo">
     <div class="site-footer-inner">
+      <p class="site-footer-meta">Ferramenta desenvolvida pela equipe do 19º Comando Regional da Polícia Militar do Estado de Goiás (19º CRPM).</p>
+      <p class="site-footer-meta">De caráter auxiliar e não oficial, destinada exclusivamente ao apoio do efetivo policial militar.</p>
       <p class="site-footer-copy">
         &copy; <span class="footer-year"></span> Weliton Pinheiro &mdash; Todos os direitos reservados.
       </p>
       <p class="site-footer-meta">
-        Calculadora AC4 &middot; PMGO &middot; v113 &middot;
+        Calculadora AC4 &middot; PMGO &middot; v114 &middot;
         <a href="#" id="footerNovidades" class="footer-link">Novidades</a> &middot;
         <a href="#" id="footerPrivacidade" class="footer-link">Privacidade</a> &middot;
         <a href="#" id="footerFeedback" class="footer-link">Feedback</a> &middot;
@@ -634,10 +637,10 @@
 
   <!-- Novidades: exibido uma única vez após cada atualização e sempre
        disponível pelo rodapé. A confirmação fica somente neste aparelho. -->
-  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="113" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
+  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="114" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
     <div class="whats-new-body">
       <div class="whats-new-topbar">
-        <span class="whats-new-badge">Nova versão <strong>v113</strong></span>
+        <span class="whats-new-badge">Nova versão <strong>v114</strong></span>
         <button class="btn-icon whats-new-close" id="novidadesFechar" type="button" aria-label="Fechar novidades">
           <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -647,8 +650,8 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.7 4.3L6 9l4.3 1.7L12 15l1.7-4.3L18 9l-4.3-1.7L12 3Z"/><path d="m19 15-.8 2.2L16 18l2.2.8L19 21l.8-2.2L22 18l-2.2-.8L19 15Z"/></svg>
         </span>
         <div>
-          <h2 id="novidadesTitle">Atualização com mais segurança</h2>
-          <p id="novidadesIntro">Melhoramos a atualização entre abas e a proteção de lançamentos ainda não salvos.</p>
+          <h2 id="novidadesTitle">Mais conforto no celular</h2>
+          <p id="novidadesIntro">Ajustamos a tela de lançamento para facilitar o preenchimento quando o teclado virtual está aberto.</p>
         </div>
       </div>
       <ul class="whats-new-list">
@@ -656,19 +659,19 @@
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
           </span>
-          <div><strong>Novidades mesmo após adiar</strong><span>Quando outra aba ativa uma nova versão, o aviso volta a oferecer a atualização.</span></div>
+          <div><strong>Painel ajustado ao teclado</strong><span>O lançamento acompanha a área visível da tela quando o teclado ocupa parte do celular.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           </span>
-          <div><strong>Lançamentos protegidos</strong><span>O aplicativo verifica operações em andamento e pede confirmação antes de descartar campos ainda não salvos.</span></div>
+          <div><strong>Campos e ação de salvar acessíveis</strong><span>O painel ajusta a rolagem para facilitar a visualização do campo em preenchimento e do botão de adicionar.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </span>
-          <div><strong>Verificação de novas versões</strong><span>O aplicativo consulta atualizações ao voltar à tela, recuperar a conexão ou permanecer aberto.</span></div>
+          <div><strong>Quantidade com teclado numérico</strong><span>O campo de quantidade de PMs solicita o teclado numérico, sem alterar os cálculos.</span></div>
         </li>
       </ul>
       <p class="whats-new-privacy">
@@ -968,7 +971,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=113"></script>
+  <script type="module" src="js/app.js?v=114"></script>
 
   <!-- Relatório profissional de impressão — populado pelo JS antes de window.print() -->
   <section id="printReport">
