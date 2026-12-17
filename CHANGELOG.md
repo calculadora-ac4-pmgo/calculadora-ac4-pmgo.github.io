@@ -1,5 +1,11 @@
 # Changelog
 
+## v115 — Identidade do 19º CRPM e compatibilidade iOS (AC4-010)
+
+- Brasão fornecido pelo gestor, WebP de 3.434 bytes, dimensões reservadas, texto alternativo e cache offline. Créditos existentes e aviso de caráter auxiliar e não oficial preservados.
+- PDF iPhone/iPad: fallback de download se share não existir ou falhar síncrona/assincronamente, cancelamento não baixa. Agenda usa fluxo Apple também em iPad modo desktop, libera URL temporária se popup bloqueado.
+- Áreas seguras laterais no mobile, limite de altura/rolagem do compartilhamento e fallback vh nas novidades. Testes Chrome com UA iOS e APIs simuladas; Safari físico pendente.
+
 ## v114 — Lançamento adaptado ao teclado mobile (AC4-009)
 
 - Ajusta o bottom sheet ao viewport visual reduzido, com recuo acima do teclado, limite de altura e rolagem interna do campo focado. Não aplica o ajuste durante pinch-zoom; remove listeners e estilos ao fechar.

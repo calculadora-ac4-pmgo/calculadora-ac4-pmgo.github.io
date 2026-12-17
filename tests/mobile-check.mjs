@@ -16,7 +16,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
   '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.woff2': 'font/woff2',
+  '.png': 'image/png', '.woff2': 'font/woff2', '.webp': 'image/webp',
 };
 
 const iniciarServidor = () => new Promise((resolve) => {
@@ -237,6 +237,13 @@ const ROTEIRO_MOBILE = `(async () => {
   ok('Sem rolagem horizontal', document.documentElement.scrollWidth <= window.innerWidth + 1,
      document.documentElement.scrollWidth + ' vs ' + window.innerWidth);
 
+  const brasao = document.querySelector('.site-footer-institution img');
+  ok('Rodapé identifica 19º CRPM e caráter não oficial', !!brasao && brasao.alt.includes('19º CRPM') &&
+    document.querySelector('.site-footer-institution').textContent.includes('não oficial') &&
+    document.querySelector('.legal-alert').textContent.includes('não substitui'));
+  if (brasao) { brasao.loading = 'eager'; await brasao.decode().catch(() => {}); }
+  ok('Brasão local decodifica e tem dimensões reservadas', !!brasao && brasao.naturalWidth === 80 &&
+    brasao.naturalHeight === 89 && brasao.width === 56 && brasao.height === 62);
   // 8. footer com folga para a barra fixa
   const footPad = parseFloat(getComputedStyle(document.querySelector('.site-footer')).paddingBottom);
   const barra = rect('.mobile-bar');

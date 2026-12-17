@@ -105,12 +105,15 @@ export function criarExportacoes(ctx) {
     let arquivo = null;
     try { arquivo = new File([bytes], `${nome}.pdf`, { type: 'application/pdf' }); } catch { arquivo = null; }
     let podeCompartilhar = false;
-    try { podeCompartilhar = !!(arquivo && navigator.canShare && navigator.canShare({ files: [arquivo] })); } catch { podeCompartilhar = false; }
+    try { podeCompartilhar = !!(arquivo && typeof navigator.share === 'function' && navigator.canShare && navigator.canShare({ files: [arquivo] })); } catch { podeCompartilhar = false; }
     if (!podeCompartilhar) { baixar(); return; }
-    navigator.share({ files: [arquivo], title: 'Relatório de Escalas AC4' }).catch((erro) => {
+    const tratarFalha = (erro) => {
       if (erro && erro.name === 'AbortError') return; /* o usuário fechou a tela de compartilhar */
       baixar();
-    });
+    };
+    /* Mantém o gesto original; trata falhas síncronas e assíncronas. */
+    try { Promise.resolve(navigator.share({ files: [arquivo], title: 'Relatório de Escalas AC4' })).catch(tratarFalha); }
+    catch (erro) { tratarFalha(erro); }
   }
 
   /* O navegador sugere o título da página como nome do arquivo PDF: troca por
@@ -180,8 +183,13 @@ export function criarExportacoes(ctx) {
     const arquivo = montarICS(lista);
     if (!arquivo.eventos) { toast('Não há escalas válidas para gerar o arquivo .ics.', { erro: true }); return; }
     const url = URL.createObjectURL(new Blob([arquivo.conteudo], { type: 'text/calendar;charset=utf-8' }));
-    const janela = window.open(url, '_blank');
-    if (!janela) { baixarArquivoAgenda(lista, 'Arquivo .ics gerado — abra pelo Safari para adicionar ao Calendário.'); return; }
+    let janela = null;
+    try { janela = window.open(url, '_blank'); } catch { /* abertura bloqueada */ }
+    if (!janela) {
+      URL.revokeObjectURL(url);
+      baixarArquivoAgenda(lista, 'Arquivo .ics gerado — abra pelo Safari para adicionar ao Calendário.');
+      return;
+    }
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast('Toque em “Adicionar” no Calendário. Se não aparecer, abra o app pelo Safari.');
   }
@@ -190,7 +198,7 @@ export function criarExportacoes(ctx) {
      No celular a mensagem orienta a abrir o arquivo; no desktop, a importar. */
   function baixarIcsDaAgenda(lista) {
     $('dialogAgenda')?.close();
-    if (ehIOS()) { abrirIcsNoIPhone(lista); return; }
+    if (aparelhoApple()) { abrirIcsNoIPhone(lista); return; }
     baixarArquivoAgenda(lista, isMobileViewport()
       ? 'Arquivo .ics gerado — toque nele (em Downloads) para abrir na agenda.'
       : 'Arquivo .ics gerado para importar na sua agenda.');

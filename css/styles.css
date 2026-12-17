@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v114
+   Calculadora AC4 — v115
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -1422,6 +1422,10 @@ textarea.control { min-height: 74px; resize: vertical; }
   inset: auto 0 0 0;
   width: 100%;
   max-width: 520px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
   margin: 0 auto;
   border: none;
   border-radius: 20px 20px 0 0;
@@ -1801,6 +1805,7 @@ textarea.control { min-height: 74px; resize: vertical; }
     inset: auto 0 0;
     width: 100%;
     max-width: none;
+    max-height: min(92vh, 760px);
     max-height: min(92dvh, 760px);
     margin: 0;
     border-width: 1px 0 0;
@@ -2510,6 +2515,16 @@ textarea.control { min-height: 74px; resize: vertical; }
   gap: 12px;
   flex-wrap: wrap;
 }
+.site-footer-institution {
+  flex: 1 1 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.site-footer-institution img { flex: 0 0 auto; object-fit: contain; }
+.site-footer-institution > div { min-width: 0; }
+.site-footer-institution .site-footer-meta { margin-top: 4px; }
 .site-footer-copy {
   color: var(--text-muted);
   font-size: var(--fs-leitura);
@@ -2542,6 +2557,23 @@ textarea.control { min-height: 74px; resize: vertical; }
 @media (max-width: 560px) {
   .site-footer { padding: 20px 14px calc(90px + env(safe-area-inset-bottom)); }
   .site-footer-inner { flex-direction: column; align-items: flex-start; gap: 6px; }
+}
+
+
+/* AC4-010: respeita recortes no viewport mobile. */
+@media (max-width: 760px) {
+  .topbar-inner, .layout, .site-footer {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+  }
+  .mobile-bar {
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+  }
+  .launch-panel .panel-body, .share-sheet, .whats-new-body {
+    padding-left: max(18px, env(safe-area-inset-left));
+    padding-right: max(18px, env(safe-area-inset-right));
+  }
 }
 
 /* ===== PRINT STYLES ===== */

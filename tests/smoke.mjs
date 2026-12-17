@@ -603,8 +603,18 @@ try {
       HTMLAnchorElement.prototype.click=function(){baixado=this.download||'';};
       navigator.canShare=undefined;imprimiu=false;
       document.getElementById('btnPrint').click();await sl(200);
+      const semCanShare=baixado;
+      navigator.canShare=()=>true; navigator.share=undefined; baixado='';
+      document.getElementById('btnPrint').click(); await sl(100); const semShare=baixado;
+      navigator.share=()=>{throw new Error('falha síncrona');}; baixado='';
+      document.getElementById('btnPrint').click(); await sl(100); const sincrona=baixado;
+      navigator.share=()=>Promise.reject(new Error('falha assíncrona')); baixado='';
+      document.getElementById('btnPrint').click(); await sl(100); const assincrona=baixado;
+      navigator.share=()=>Promise.reject(new DOMException('cancelado','AbortError')); baixado='';
+      document.getElementById('btnPrint').click(); await sl(100); const cancelado=baixado;
       HTMLAnchorElement.prototype.click=clickOriginal;delete navigator.userAgent;
-      return JSON.stringify({compartilhar,baixar:{nome:baixado,imprimiu}});})()`,
+      delete navigator.canShare; delete navigator.share;
+      return JSON.stringify({compartilhar,baixar:{nome:semCanShare,imprimiu},semShare,sincrona,assincrona,cancelado});})()`,
     awaitPromise: true, returnByValue: true,
   }, sessionId);
   const pi = JSON.parse(pdfIphone.result.value);
@@ -614,6 +624,22 @@ try {
     detalhe: JSON.stringify(pi.compartilhar) });
   passos.push({ nome: 'PDF no iPhone: sem compartilhamento de arquivo, baixa o PDF como o CSV',
     ok: /^Relatorio-AC4-.*\.pdf$/.test(pi.baixar.nome) && pi.baixar.imprimiu === false, detalhe: JSON.stringify(pi.baixar) });
+
+  passos.push({ nome: 'PDF iOS: ausência de share e falhas síncrona/assíncrona baixam PDF; cancelamento não baixa',
+    ok: [pi.semShare, pi.sincrona, pi.assincrona].every(n => /^Relatorio-AC4-.*\.pdf$/.test(n)) && pi.cancelado === '',
+    detalhe: JSON.stringify({semShare:pi.semShare,sincrona:pi.sincrona,assincrona:pi.assincrona,cancelado:pi.cancelado}) });
+
+  // Os quatro downloads simulados enfileiram toasts de sucesso (3,5s + 320ms).
+  // Aguarda a fila real esvaziar antes de provocar um erro independente.
+  // Não altera temporizadores da aplicação nem a janela de verificação do erro.
+  const filaPdf = await cdp.enviar('Runtime.evaluate', {
+    expression: `(async()=>{const limite=Date.now()+30000;
+      while(document.querySelector('#toastRegion .toast') && Date.now()<limite)
+        await new Promise(r=>setTimeout(r,100));
+      return !document.querySelector('#toastRegion .toast');})()`,
+    awaitPromise: true, returnByValue: true,
+  }, sessionId);
+  if (filaPdf.exceptionDetails || filaPdf.result.value !== true) throw new Error('Fila de avisos do PDF não esvaziou');
 
   // Falha ao montar o relatório: nunca em silêncio. Mostra aviso e não abre a impressão.
   const falhaPdf = await cdp.enviar('Runtime.evaluate', {
