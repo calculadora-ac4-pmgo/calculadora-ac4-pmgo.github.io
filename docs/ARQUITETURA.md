@@ -91,7 +91,7 @@ sequenceDiagram
 | --- | --- | --- |
 | Nova Portaria ou valor | `js/modules/portarias.mjs` (entrada nova no fim) | Atualizar `.tariff-strip` no `index.html` e [portaria-ssp-621-2026.md](portaria-ssp-621-2026.md); teste "Fonte única da Portaria" |
 | Regra de horas | `js/modules/calculo.mjs` | Suíte "Conformidade com o Anexo I"; cada faixa arredondada para a hora mais próxima, como a planilha (decisão do gestor, v93) |
-| Lançar em outros dias | regra em `js/modules/lote.mjs`, tela em `js/modules/ui/agenda-dias.mjs` | Suíte "Lançamento em lote" e roteiro do lote em `tests/mobile-check.mjs` |
+| Lançar em outros dias | regra em `js/modules/lote.mjs`, tela em `js/modules/ui/agenda-dias.mjs` | Suíte "Lançamento em lote", roteiro do lote e "Toque real 08–10/01/2027" (7 resoluções, v119) em `tests/mobile-check.mjs`; causa raiz em [CALENDARIO-CAUSA-RAIZ-V119.md](CALENDARIO-CAUSA-RAIZ-V119.md) |
 | Relatório PDF | dados em `js/modules/relatorio.mjs` (`dadosRelatorio`, `COLUNAS_RELATORIO`); impressão no CSS `@media print` de `css/src/95-rodape-impressao.css`; arquivo do iPhone/iPad em `js/modules/pdf.mjs` | Coluna nova: mudar `COLUNAS_RELATORIO` e as larguras do CSS juntas (suíte "PDF do iPhone" e passos de PDF no smoke) |
 | Visual | `css/src/NN-area.css` + `node tools/montar-css.mjs` | Nunca editar `css/styles.css`; letra ≥ 12/14 px ([DESIGN.md](DESIGN.md)) |
 | Texto da tela | `index.html` ou o módulo de interface | Teste "Textos preservados" e fotografia de equivalência |

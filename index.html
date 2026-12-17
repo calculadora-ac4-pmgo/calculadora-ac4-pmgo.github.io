@@ -15,11 +15,11 @@
   <!-- Preload da fonte principal — reduz reflow/CLS do font-swap da Inter -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <link rel="stylesheet" href="css/styles.css?v=118">
+  <link rel="stylesheet" href="css/styles.css?v=119">
   <!-- v102: baixa todos os módulos de uma vez, em vez de descobrir um nível de
        import por vez (cada nível custava uma ida e volta na rede do celular).
        Lista igual aos módulos do SHELL do sw.js (teste "Módulos pré-carregados"). -->
-  <link rel="modulepreload" href="js/app.js?v=118">
+  <link rel="modulepreload" href="js/app.js?v=119">
   <link rel="modulepreload" href="js/modules/formato.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/calculo.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/portarias.mjs" fetchpriority="low">
@@ -48,8 +48,8 @@
   <link rel="modulepreload" href="js/modules/ui/formulario.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/modelos.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/agenda-dias.mjs" fetchpriority="low">
-  <script src="js/theme.js?v=118"></script>
-  <script src="js/inicio-seguro.js?v=118" defer></script>
+  <script src="js/theme.js?v=119"></script>
+  <script src="js/inicio-seguro.js?v=119" defer></script>
 </head>
 <body>
 
@@ -611,7 +611,7 @@
         &copy; <span class="footer-year"></span> Weliton Pinheiro &mdash; Todos os direitos reservados.
       </p>
       <p class="site-footer-meta">
-        Calculadora AC4 &middot; PMGO &middot; v118 &middot;
+        Calculadora AC4 &middot; PMGO &middot; v119 &middot;
         <a href="#" id="footerNovidades" class="footer-link">Novidades</a> &middot;
         <a href="#" id="footerPrivacidade" class="footer-link">Privacidade</a> &middot;
         <a href="#" id="footerFeedback" class="footer-link">Feedback</a> &middot;
@@ -647,10 +647,10 @@
 
   <!-- Novidades: exibido uma única vez após cada atualização e sempre
        disponível pelo rodapé. A confirmação fica somente neste aparelho. -->
-  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="118" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
+  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="119" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
     <div class="whats-new-body">
       <div class="whats-new-topbar">
-        <span class="whats-new-badge">Nova versão <strong>v118</strong></span>
+        <span class="whats-new-badge">Nova versão <strong>v119</strong></span>
         <button class="btn-icon whats-new-close" id="novidadesFechar" type="button" aria-label="Fechar novidades">
           <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -660,8 +660,8 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.7 4.3L6 9l4.3 1.7L12 15l1.7-4.3L18 9l-4.3-1.7L12 3Z"/><path d="m19 15-.8 2.2L16 18l2.2.8L19 21l.8-2.2L22 18l-2.2-.8L19 15Z"/></svg>
         </span>
         <div>
-          <h2 id="novidadesTitle">Horários diferentes no calendário</h2>
-          <p id="novidadesIntro">Facilitamos a edição de cada dia para lançar escalas com horários e durações diferentes.</p>
+          <h2 id="novidadesTitle">Calendário mais fácil no celular</h2>
+          <p id="novidadesIntro">O horário de cada dia agora fica sempre à mão, embaixo do calendário, sem precisar rolar.</p>
         </div>
       </div>
       <ul class="whats-new-list">
@@ -669,19 +669,19 @@
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
           </span>
-          <div><strong>Editar o dia escolhido</strong><span>Um atalho visível no calendário leva ao horário de cada dia marcado.</span></div>
+          <div><strong>Editor do dia sempre visível</strong><span>Toque no dia e ajuste início e duração logo abaixo; o dia em edição fica destacado.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           </span>
-          <div><strong>Horário inicial em um toque</strong><span>Use 07h, 08h, 18h ou 19h e escolha a duração, ou ajuste o horário manualmente.</span></div>
+          <div><strong>Início e duração em um toque</strong><span>07h, 08h, 18h, 19h e 12h, 14h, 24h, ou Outro/Outra para qualquer horário. O término é calculado sozinho.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </span>
-          <div><strong>Conferência antes de lançar</strong><span>Veja as datas e horários completos, inclusive quando a próxima escala começa no término da anterior.</span></div>
+          <div><strong>Sem perder o que foi escolhido</strong><span>Tocar de novo no dia não o desmarca mais; para tirar um dia, use Desmarcar. Nada é gravado antes de Lançar.</span></div>
         </li>
       </ul>
       <p class="whats-new-privacy">
@@ -775,67 +775,73 @@
           <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
       </div>
-      <p class="agenda-sub" id="loteBase"></p>
-      <p class="lote-aviso" id="loteAviso" role="status" aria-live="polite"></p>
-      <div class="lote-calendario" id="loteCalendario">
-        <div class="lote-mes-nav">
-          <button class="btn-icon" id="lotePrev" type="button" aria-label="Mês anterior">
-            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-          </button>
-          <strong class="lote-mes" id="loteMes" aria-live="polite"></strong>
-          <button class="btn-icon" id="loteNext" type="button" aria-label="Próximo mês">
-            <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-          </button>
+      <p class="agenda-sub lote-base" id="loteBase"></p>
+      <div class="lote-rolagem" id="loteRolagem">
+        <p class="lote-aviso" id="loteAviso" role="status" aria-live="polite"></p>
+        <div class="lote-calendario" id="loteCalendario">
+          <div class="lote-mes-nav">
+            <button class="btn-icon" id="lotePrev" type="button" aria-label="Mês anterior">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+            </button>
+            <strong class="lote-mes" id="loteMes" aria-live="polite"></strong>
+            <button class="btn-icon" id="loteNext" type="button" aria-label="Próximo mês">
+              <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+          <div class="lote-semana" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
+          <div class="lote-grade" id="loteGrade" role="group" aria-label="Dias do mês"></div>
         </div>
-        <div class="lote-semana" aria-hidden="true"><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span><span>Dom</span></div>
-        <div class="lote-grade" id="loteGrade" role="group" aria-label="Dias do mês"></div>
+        <div class="lote-resultado hidden" id="loteResultado" role="status">
+          <p class="lote-resultado-texto" id="loteResultadoTexto"></p>
+          <p class="agenda-sub">Quer colocar na agenda do celular? O arquivo leva lembrete 2 h antes.</p>
+          <div class="lote-resultado-acoes">
+            <button class="btn btn-primary" id="loteAddAgenda" type="button">Adicionar à agenda</button>
+            <button class="btn btn-outline" id="loteDesfazer" type="button">Desfazer</button>
+            <button class="btn btn-ghost" id="loteConcluir" type="button">Concluir</button>
+          </div>
+        </div>
       </div>
-      <div class="lote-dia-painel hidden" id="loteDiaPainel" aria-live="polite">
-        <div class="lote-dia-resumo">
-          <span class="lote-dia-texto" id="loteDiaTexto"></span>
-          <span class="lote-dia-conferencia" id="loteDiaConferencia"></span>
-        </div>
-        <span class="lote-problema" id="loteDiaProblema"></span>
-        <div class="lote-editar hidden" id="loteEditar">
-          <div class="lote-editar-campos">
-            <label class="fb-label" for="loteHora">Início</label>
-            <input class="control" id="loteHora" type="time" step="60">
-            <div class="lote-inicios" role="group" aria-label="Horários rápidos de início">
-              <button class="lote-inicio" type="button" data-inicio="07:00" aria-pressed="false">07h</button>
-              <button class="lote-inicio" type="button" data-inicio="08:00" aria-pressed="false">08h</button>
-              <button class="lote-inicio" type="button" data-inicio="18:00" aria-pressed="false">18h</button>
-              <button class="lote-inicio" type="button" data-inicio="19:00" aria-pressed="false">19h</button>
-            </div>
-            <span class="fb-label">Duração</span>
-            <div class="lote-durs" role="group" aria-label="Duração">
-              <button class="lote-dur" type="button" data-horas="12">12h</button>
-              <button class="lote-dur" type="button" data-horas="14">14h</button>
-              <button class="lote-dur" type="button" data-horas="24">24h</button>
-            </div>
-            <span class="fb-label" id="loteFimRotulo">Término</span>
-            <div class="lote-fim" role="group" aria-labelledby="loteFimRotulo">
-              <label class="lote-fim-parte" for="loteFimData"><span>Data</span><input class="control" id="loteFimData" type="date"></label>
-              <label class="lote-fim-parte" for="loteFimHora"><span>Hora</span><input class="control" id="loteFimHora" type="time" step="60"></label>
+      <!-- v119: editor do dia fixo na parte de baixo, sempre visível junto do Lançar (nunca coberto). -->
+      <div class="lote-dock" id="loteDock">
+        <div class="lote-dia-painel hidden" id="loteDiaPainel" role="group" aria-labelledby="loteDiaTitulo">
+          <div class="lote-dia-cabecalho">
+            <strong class="lote-dia-titulo" id="loteDiaTitulo" aria-live="polite"></strong>
+            <button class="btn btn-ghost lote-desmarcar" id="loteDesmarcar" type="button">Desmarcar</button>
+          </div>
+          <span class="lote-problema" id="loteDiaProblema"></span>
+          <div class="lote-linha">
+            <span class="lote-rotulo" id="loteRotuloInicio">Início</span>
+            <div class="lote-chips" role="group" aria-labelledby="loteRotuloInicio">
+              <button class="lote-chip lote-inicio" type="button" data-inicio="07:00" aria-pressed="false">07h</button>
+              <button class="lote-chip lote-inicio" type="button" data-inicio="08:00" aria-pressed="false">08h</button>
+              <button class="lote-chip lote-inicio" type="button" data-inicio="18:00" aria-pressed="false">18h</button>
+              <button class="lote-chip lote-inicio" type="button" data-inicio="19:00" aria-pressed="false">19h</button>
+              <button class="lote-chip lote-outro" id="loteOutroInicio" type="button" aria-pressed="false" aria-expanded="false" aria-controls="loteCampoHora">Outro</button>
             </div>
           </div>
-          <button class="btn btn-ghost" id="loteEditarOk" type="button">Pronto, voltar ao calendário</button>
+          <div class="lote-campo hidden" id="loteCampoHora">
+            <label class="lote-campo-rotulo" for="loteHora">Hora de início</label>
+            <input class="control" id="loteHora" type="time" step="60">
+          </div>
+          <div class="lote-linha">
+            <span class="lote-rotulo" id="loteRotuloDuracao">Duração</span>
+            <div class="lote-chips" role="group" aria-labelledby="loteRotuloDuracao">
+              <button class="lote-chip lote-dur" type="button" data-horas="12" aria-pressed="false">12h</button>
+              <button class="lote-chip lote-dur" type="button" data-horas="14" aria-pressed="false">14h</button>
+              <button class="lote-chip lote-dur" type="button" data-horas="24" aria-pressed="false">24h</button>
+              <button class="lote-chip lote-outro lote-outra-dur" id="loteOutraDuracao" type="button" aria-pressed="false" aria-expanded="false" aria-controls="loteCampoFim">Outra</button>
+            </div>
+          </div>
+          <div class="lote-campo lote-fim hidden" id="loteCampoFim" role="group" aria-label="Término personalizado">
+            <label class="lote-fim-parte" for="loteFimData"><span>Término · data</span><input class="control" id="loteFimData" type="date"></label>
+            <label class="lote-fim-parte" for="loteFimHora"><span>Hora</span><input class="control" id="loteFimHora" type="time" step="60"></label>
+          </div>
+          <p class="lote-dia-conferencia" id="loteDiaConferencia"></p>
         </div>
-      </div>
-      <div class="lote-resultado hidden" id="loteResultado" role="status">
-        <p class="lote-resultado-texto" id="loteResultadoTexto"></p>
-        <p class="agenda-sub">Quer colocar na agenda do celular? O arquivo leva lembrete 2 h antes.</p>
-        <div class="lote-resultado-acoes">
-          <button class="btn btn-primary" id="loteAddAgenda" type="button">Adicionar à agenda</button>
-          <button class="btn btn-outline" id="loteDesfazer" type="button">Desfazer</button>
-          <button class="btn btn-ghost" id="loteConcluir" type="button">Concluir</button>
-        </div>
-      </div>
-      <div class="lote-rodape" id="loteRodape">
-        <div class="lote-rodape-info">
+        <div class="lote-rodape" id="loteRodape">
           <span class="lote-contador" id="loteContador" aria-live="polite">0 dias marcados</span>
-          <button class="btn btn-outline lote-atalho-editar hidden" id="loteAtalhoEditar" type="button">Editar dia</button>
+          <button class="btn btn-primary" id="loteLancar" type="button" disabled>Lançar</button>
         </div>
-        <button class="btn btn-primary" id="loteLancar" type="button" disabled>Lançar</button>
       </div>
     </div>
   </dialog>
@@ -1005,7 +1011,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=118"></script>
+  <script type="module" src="js/app.js?v=119"></script>
 
   <!-- Relatório profissional de impressão — populado pelo JS antes de window.print() -->
   <section id="printReport">
