@@ -50,6 +50,13 @@ export function criarFormulario(ctx) {
     agendarEscalaItem, abrirLote, explicarValor, PASSO_LISTA } = ctx;
 
   let fundoInerte = [];
+  /* A atualização não deve descartar campos ainda não gravados. A fotografia
+     inclui os atalhos de texto e os controles que podem mudar sem evento input. */
+  const rascunhoAtual = () => JSON.stringify([...document.querySelectorAll('#launchPanel input, #launchPanel select, #launchPanel textarea')]
+    .map(el => [el.id, el.value]));
+  let rascunhoLimpo = null;
+  const marcarRascunhoLimpo = () => { rascunhoLimpo = rascunhoAtual(); };
+  const rascunhoAlterado = () => rascunhoLimpo !== null && rascunhoAtual() !== rascunhoLimpo;
 
   function setDetalhesAvancados(aberto) {
     document.querySelectorAll('.advanced-field').forEach((el) => el.classList.toggle('hidden', !aberto));
@@ -242,6 +249,7 @@ export function criarFormulario(ctx) {
       if (!salvar()) { estado.escalas = escalasAntes; render(); return; }
       /* O aviso só sai depois de gravar de verdade (v80). */
       aviso();
+      marcarRascunhoLimpo();
       render();
       /* v81: a 1ª escala do mês abre a agenda para marcar os outros dias. */
       if (novoRegistro && primeiraDoMes(estado.escalas, estado.escalas[estado.escalas.length - 1])) {
@@ -421,6 +429,7 @@ export function criarFormulario(ctx) {
       $(f).querySelector('.control')?.removeAttribute('aria-invalid');
     });
     atualizarResumoLancamento();
+    marcarRascunhoLimpo();
   }
 
   function duplicarEscala(id) {
@@ -661,5 +670,6 @@ export function criarFormulario(ctx) {
     validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento,
     sincronizarTodosControlesDataHora, aplicarPartesDataHora, atualizarChipsDuracao, duplicarEscala,
     removerEscala, limparTudo, atualizarStatusEscala, atualizarResumoFim, lerQtdPm, preencherHorarios, ligarEventos,
+    rascunhoAtual, rascunhoAlterado, marcarRascunhoLimpo,
   };
 }

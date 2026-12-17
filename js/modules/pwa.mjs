@@ -16,17 +16,24 @@
  */
 export function criarPWA(ctx) {
   const { $, on, toast, dialogConfirmar, haptic, APP_VERSION, STORAGE, lerLocal,
-    ambienteDeTeste, ehIOS, rodandoInstalado, totalEscalas } = ctx;
+    ambienteDeTeste, ehIOS, rodandoInstalado, totalEscalas,
+    operacaoEmAndamento = () => false, rascunhoAtual = () => null, rascunhoAlterado = () => false } = ctx;
   let deferredInstallPrompt = null;
   let workerAtualizacao = null;
   let atualizacaoPendente = false;
   let recarregandoPorAtualizacao = false;
+  let faseAtualizacao = null;
+  let registroAtual = null;
+  let confirmandoAtualizacao = false;
+  let pedidoAtualizacao = null;
   let mostrarAposConversao = () => {};
 
   /* -------------------------------------------- atualização segura da PWA */
-  function exibirBannerAtualizacao(worker, versao = null) {
-    if (!worker || recarregandoPorAtualizacao || (worker === workerAtualizacao && atualizacaoPendente)) return;
+  function exibirBannerAtualizacao(worker, versao = null, fase = 'espera') {
+    if (!worker || recarregandoPorAtualizacao ||
+        (worker === workerAtualizacao && atualizacaoPendente && fase === faseAtualizacao)) return;
     workerAtualizacao = worker;
+    faseAtualizacao = fase;
     atualizacaoPendente = true;
     const mensagem = $('updateVersion');
     if (mensagem) mensagem.textContent = /^\d+$/.test(versao || '')
@@ -42,28 +49,52 @@ export function criarPWA(ctx) {
     $('updateBanner')?.classList.add('hidden');
   }
 
-  function aplicarAtualizacaoPWA() {
-    if (!workerAtualizacao || recarregandoPorAtualizacao) return;
+  function recuperarBotao(mensagem = null) {
+    pedidoAtualizacao = null;
+    recarregandoPorAtualizacao = false;
+    $('updateBanner')?.classList.remove('is-updating');
+    const btn = $('updateNow');
+    if (btn) { btn.disabled = false; btn.textContent = 'Atualizar agora'; }
+    if (mensagem) toast(mensagem, { erro: true });
+  }
+
+  async function aplicarAtualizacaoPWA() {
+    if (!workerAtualizacao || recarregandoPorAtualizacao || confirmandoAtualizacao) return;
+    if (operacaoEmAndamento()) {
+      toast('Conclua ou feche o lançamento em andamento antes de atualizar.', { erro: true });
+      return;
+    }
+    if (rascunhoAlterado()) {
+      confirmandoAtualizacao = true;
+      try {
+        const ok = await dialogConfirmar('Há campos de lançamento não salvos. Atualizar agora descarta esse rascunho. Deseja continuar?', { textoOk: 'Descartar e atualizar', perigoso: false });
+        if (!ok) return;
+      } finally { confirmandoAtualizacao = false; }
+      if (operacaoEmAndamento()) return;
+    }
+    const worker = workerAtualizacao;
+    const pedido = { worker, rascunho: rascunhoAtual() };
+    pedidoAtualizacao = pedido;
     recarregandoPorAtualizacao = true;
     $('updateBanner')?.classList.add('is-updating');
     const btn = $('updateNow');
     if (btn) { btn.disabled = true; btn.textContent = 'Atualizando…'; }
-    /* Se outra aba já ativou o worker, não haverá novo controllerchange.
-       Recarregar só após o clique explícito. */
-    if (navigator.serviceWorker?.controller === workerAtualizacao) {
+    if (navigator.serviceWorker?.controller === worker) {
       window.location.reload();
       return;
     }
-    workerAtualizacao.postMessage({ type: 'SKIP_WAITING' });
-
-    /* Rede ou navegador podem atrasar a troca do worker. O usuário recupera o
-       controle sem entrar em ciclo de recarregamento. */
+    try {
+      worker.postMessage({ type: 'SKIP_WAITING' });
+    } catch {
+      recuperarBotao('Não foi possível aplicar agora. Tente novamente.');
+      verificarControlador();
+      return;
+    }
+    /* Cada timeout pertence a um pedido; não pode cancelar outro clique. */
     setTimeout(() => {
-      if (!recarregandoPorAtualizacao) return;
-      recarregandoPorAtualizacao = false;
-      $('updateBanner')?.classList.remove('is-updating');
-      if (btn) { btn.disabled = false; btn.textContent = 'Tentar novamente'; }
-      toast('Não foi possível aplicar agora. Tente novamente.', { erro: true });
+      if (pedidoAtualizacao !== pedido) return;
+      recuperarBotao('Não foi possível aplicar agora. Tente novamente.');
+      verificarControlador();
     }, 8000);
   }
 
@@ -86,11 +117,11 @@ export function criarPWA(ctx) {
   async function avaliarWorkerAtualizacao(worker) {
     if (!worker) return;
     const versaoWorker = await consultarVersaoWorker(worker);
-    if (worker.state === 'redundant') return;
+    if (worker.state === 'redundant' || (registroAtual && registroAtual.waiting !== worker)) return;
     if (versaoWorker === APP_VERSION) {
       /* A página atual já pertence à mesma versão. Ativa apenas o cache novo,
          sem aviso ou reload redundante. */
-      worker.postMessage({ type: 'SKIP_WAITING' });
+      try { worker.postMessage({ type: 'SKIP_WAITING' }); } catch { /* worker substituído */ }
       return;
     }
     exibirBannerAtualizacao(worker, versaoWorker);
@@ -103,7 +134,9 @@ export function criarPWA(ctx) {
     const versao = await consultarVersaoWorker(worker);
     if (navigator.serviceWorker.controller !== worker) return;
     if (/^\d+$/.test(versao || '') && Number(versao) > Number(APP_VERSION)) {
-      exibirBannerAtualizacao(worker, versao);
+      /* Não troca uma oferta de versão em espera por um controlador anterior. */
+      if (registroAtual?.waiting && registroAtual.waiting !== worker) return;
+      exibirBannerAtualizacao(worker, versao, 'ativa');
     }
   }
 
@@ -119,19 +152,27 @@ export function criarPWA(ctx) {
       });
     }
 
-    if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
+    /* Loopback é contexto seguro no Chrome, mas só o ensaio dedicado ativa
+       SW em HTTP; os demais testes continuam sem interferência do cache. */
+    const ensaioLocal = ambienteDeTeste && location.protocol === 'http:' &&
+      new URL(location.href).searchParams.has('ac4-test-sw');
+    if (!('serviceWorker' in navigator) || (location.protocol !== 'https:' && !ensaioLocal)) return;
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (recarregandoPorAtualizacao) {
-        recarregandoPorAtualizacao = false;
+      const pedido = pedidoAtualizacao;
+      if (pedido && navigator.serviceWorker.controller === pedido.worker &&
+          !operacaoEmAndamento() && rascunhoAtual() === pedido.rascunho) {
+        pedidoAtualizacao = null;
         window.location.reload();
-      } else {
-        verificarControlador();
+        return;
       }
+      if (pedido) recuperarBotao('A atualização está pronta. Salve o lançamento antes de recarregar.');
+      verificarControlador();
     });
 
     try {
       const registro = await navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' });
+      registroAtual = registro;
       const acompanharInstalacao = (worker) => {
         if (!worker) return;
         if (worker.state === 'installed') { avaliarWorkerAtualizacao(worker); return; }
@@ -145,14 +186,23 @@ export function criarPWA(ctx) {
       registro.addEventListener('updatefound', () => acompanharInstalacao(registro.installing));
       acompanharInstalacao(registro.installing);
 
-      const verificar = () => {
+      let ultimaConsulta = 0;
+      let consultando = false;
+      const verificar = async (forcar = false) => {
         if (registro.waiting && navigator.serviceWorker.controller) avaliarWorkerAtualizacao(registro.waiting);
         else verificarControlador();
-        return registro.update().catch(() => {});
+        if (consultando || (!forcar && Date.now() - ultimaConsulta < 60000)) return;
+        consultando = true;
+        ultimaConsulta = Date.now();
+        try { await registro.update(); } catch { /* offline: mantém versão ativa */ }
+        finally { consultando = false; }
       };
-      verificar();
-      window.addEventListener('online', verificar);
+      verificar(true);
+      window.addEventListener('online', () => verificar(true));
+      window.addEventListener('focus', () => verificar());
       document.addEventListener('visibilitychange', () => { if (!document.hidden) verificar(); });
+      /* Aba que permanece aberta também encontra releases, sem polling oculto. */
+      setInterval(() => { if (!document.hidden && navigator.onLine !== false) verificar(); }, 300000);
     } catch {
       /* Offline ou navegador sem suporte completo: o app segue pelo cache. */
     }

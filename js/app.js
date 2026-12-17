@@ -364,6 +364,9 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   const pwa = criarPWA({
     $, on, toast, dialogConfirmar, haptic, APP_VERSION, STORAGE, lerLocal,
     ambienteDeTeste, ehIOS, rodandoInstalado, totalEscalas: () => escalas.length,
+    operacaoEmAndamento: () => sheetAberto || editandoId !== null || submetendo || !!document.querySelector('dialog[open]'),
+    rascunhoAtual: formulario.rascunhoAtual,
+    rascunhoAlterado: formulario.rascunhoAlterado,
   });
 
   /* -------------------------------------------------------------- init */
@@ -379,6 +382,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
 
     $('escalaInicio').value = inicioPadrao(estado.escalas);
     sincronizarTodosControlesDataHora();
+    formulario.marcarRascunhoLimpo();
 
     formulario.ligarEventos();
     ligarFaixaPortaria();
