@@ -688,6 +688,73 @@ try {
     await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
   }
 
+  /* AC4-005: filtros combinados e paginação em histórico longo.
+     Resultados independentes do render; mede interação sem alegar INP de campo. */
+  const sementeGlobal = sementePlan.map(e => String(e.id) === '3'
+    ? { ...e, descricao: 'Seção Tática', status: 'conferida' }
+    : e);
+  const resumoGlobal = lista => ({
+    qtd: lista.length,
+    valor: fmtMoeda(lista.reduce((s, e) => s + calcularEscala(e, TABELA_OFICIAL).valorCentavos * (e.qtdPm || 1), 0)),
+    horas: fmtHoras(lista.reduce((s, e) => s + calcularEscala(e, TABELA_OFICIAL).mins, 0)),
+  });
+  const esperadoGlobal = {
+    todos: resumoGlobal(sementeGlobal),
+    julho: resumoGlobal(sementeGlobal.filter(e => e.inicio.startsWith('2027-07'))),
+    busca: resumoGlobal(sementeGlobal.filter(e => String(e.id) === '3')),
+  };
+  await avaliar(`localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(sementeGlobal))}); 'ok'`);
+  await navegar();
+  await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
+  try {
+    const global = await avaliar(`(async () => {
+      const $ = id => document.getElementById(id);
+      const esperado = ${JSON.stringify(esperadoGlobal)};
+      const antes = localStorage.getItem('pmgoEscalas');
+      document.querySelectorAll('dialog[open]').forEach(d => d.close());
+      const normal = s => String(s).replace(/\\s/g, ' ');
+      const cards = () => $('listaEscalas').querySelectorAll('.escala-card').length;
+      const confere = e => normal($('totValor').textContent) === normal(e.valor) &&
+        $('totHoras').textContent === e.horas && $('totQtd').textContent.startsWith(e.qtd + ' escala');
+      const medir = async fn => {
+        const t0 = performance.now(); fn();
+        const frames = await Promise.race([new Promise(r => requestAnimationFrame(() => requestAnimationFrame(() => r('frames')))), new Promise(r => setTimeout(() => r('timeout'), 1500))]);
+        return { ms: performance.now() - t0, frames };
+      };
+      const filtrar = (id, valor, evento = 'change') => { const el = $(id); el.value = valor; el.dispatchEvent(new Event(evento, { bubbles: true })); };
+      const opt = $('filtroMes').options[1];
+      const todosOk = confere(esperado.todos) && cards() === 30;
+      const pagina = await medir(() => $('listaEscalas').querySelector('[data-acao="anteriores"]').click());
+      const paginaOk = cards() === 60 && confere(esperado.todos);
+      const julho = await medir(() => filtrar('filtroMes', '2027-07'));
+      const julhoOk = cards() === 5 && confere(esperado.julho);
+      filtrar('filtroOrigem', 'AC4');
+      filtrar('filtroStatus', 'a-receber');
+      const busca = await medir(() => filtrar('filtroBusca', 'secao tatica', 'input'));
+      const buscaOk = cards() === 1 && confere(esperado.busca) &&
+        $('listaEscalas').querySelector('[data-status-id="3"]')?.value === 'conferida';
+      filtrar('filtroBusca', 'sem resultado 999', 'input');
+      const vazioOk = cards() === 0 && $('totHoras').textContent === '0h' && !!$('listaEscalas').querySelector('.empty-state');
+      filtrar('filtroBusca', '', 'input'); filtrar('filtroStatus', ''); filtrar('filtroOrigem', '');
+      const limpar = await medir(() => filtrar('filtroMes', ''));
+      const limparOk = cards() === 30 && confere(esperado.todos);
+      return JSON.stringify({ pagina, julho, busca, limpar, todosOk, paginaOk, julhoOk, buscaOk, vazioOk, limparOk,
+        mesmasOpcoes: $('filtroMes').options[1] === opt, integridade: antes === localStorage.getItem('pmgoEscalas') });
+    })()`);
+    reportar('Cenário 13 — AC4-005: render global (305 escalas, CPU 4×)', [
+      diagnostico('Mostrar mais 30 escalas', global.pagina),
+      diagnostico('Filtrar por mês', global.julho),
+      diagnostico('Busca com filtros combinados', global.busca),
+      diagnostico('Limpar filtro de mês', global.limpar),
+      { nome: 'Totais completos e paginação 30/60 sem alterar totais', ok: global.todosOk && global.paginaOk, detalhe: '' },
+      { nome: 'Mês, origem, situação e busca sem acentos combinados', ok: global.julhoOk && global.buscaOk, detalhe: '' },
+      { nome: 'Vazio e retorno aos totais completos com paginação reiniciada', ok: global.vazioOk && global.limparOk, detalhe: '' },
+      { nome: 'Opções de mês preservadas e histórico salvo intacto', ok: global.mesmasOpcoes && global.integridade, detalhe: '' },
+    ]);
+  } finally {
+    await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
+  }
+
   /* Cenário 5 — desktop 1280×900 (armazenamento segue preenchido) */
   await viewportDesktop();
   await avaliar(SEMEAR_ESCALAS);

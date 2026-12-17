@@ -142,7 +142,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   const planejamento = criarPlanejamento({
     $, on, estado, toast, salvarMetas, render: () => render(), calcularEscala: (e) => calcularEscala(e),
   });
-  const { atualizarSelectMes, renderPlanejamento } = planejamento;
+  const { agruparPorMes, atualizarSelectMes, renderPlanejamento } = planejamento;
   const dinheiro = criarDinheiro({
     $, on, estado, toast, salvar, lerLocal, STORAGE, render: () => render(),
   });
@@ -206,12 +206,10 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   const gerarLinkGoogleAgenda = (e) => gerarLinkGoogleAgendaBase(e, TABELA_OFICIAL);
   const gerarLinkOutlookAgenda = (e, corporativo) => gerarLinkOutlookAgendaBase(e, TABELA_OFICIAL, corporativo);
 
-  function escalasOrdenadas() {
-    let lista = escalas
-      .map((e) => [+(parseDateTimeLocal(e.inicio) || new Date(e.inicio)), e])
-      .sort((a, b) => a[0] - b[0])
-      .map(([, e]) => e);
-    if (filtroMes) lista = lista.filter((e) => toInputMonth(parseDateTimeLocal(e.inicio) || new Date(e.inicio)) === filtroMes);
+  function escalasOrdenadas(grupos = null) {
+    /* Filtra antes de ordenar: apenas candidatos relevantes são ordenados.
+       A ordem de empate continua estável, inclusive nas exportações. */
+    let lista = filtroMes && grupos ? (grupos.get(filtroMes) || []) : escalas;
     if (filtroOrigem) lista = lista.filter((e) => (e.origem || 'AC4') === filtroOrigem);
     if (filtroStatus) {
       /* "A receber" (painel Meu dinheiro) junta realizadas e conferidas. */
@@ -224,19 +222,30 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
       lista = lista.filter((e) => `${e.descricao || ''} ${labelOrigem(e.origem || 'AC4')}`
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').includes(termo));
     }
-    return lista;
+    return lista
+      .map((e) => [parseDateTimeLocal(e.inicio) || new Date(e.inicio), e])
+      .filter(([data]) => !filtroMes || grupos || toInputMonth(data) === filtroMes)
+      .sort((a, b) => a[0] - b[0])
+      .map(([, e]) => e);
   }
 
   /* ----------------------------------------------------------- render */
   function render() {
-    atualizarSelectMes();
-    const lista = escalasOrdenadas();
-    const resultados = lista.map((e) => ({ e, r: calcularEscala(e) }));
-
-    const totMins    = resultados.reduce((s, x) => s + x.r.mins, 0);
-    const totDiurno  = resultados.reduce((s, x) => s + x.r.minDiurno, 0);
-    const totNoturno = resultados.reduce((s, x) => s + x.r.minNoturno, 0);
-    const totValor   = resultados.reduce((s, x) => s + x.r.valorCentavos * (x.e.qtdPm || 1), 0);
+    /* Snapshot síncrono: compartilha o índice mensal com filtros e painel.
+       Nunca é guardado entre renders (edições/importações podem mudar objetos). */
+    const grupos = agruparPorMes();
+    atualizarSelectMes(grupos);
+    const lista = escalasOrdenadas(grupos);
+    const resultados = [];
+    let totMins = 0, totDiurno = 0, totNoturno = 0, totValor = 0;
+    for (const e of lista) {
+      const r = calcularEscala(e);
+      resultados.push({ e, r });
+      totMins += r.mins;
+      totDiurno += r.minDiurno;
+      totNoturno += r.minNoturno;
+      totValor += r.valorCentavos * (e.qtdPm || 1);
+    }
 
     $('totHoras').textContent    = fmtHoras(totMins);
     $('totDiurnas').textContent  = fmtHoras(totDiurno);
@@ -259,7 +268,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     }
     $('btnClearAll').classList.toggle('hidden', escalas.length === 0);
     $('btnRepeatLast')?.classList.toggle('hidden', escalas.length === 0);
-    renderPlanejamento();
+    renderPlanejamento(grupos);
     dinheiro.renderDinheiro(resultados);
     dinheiro.renderJaPassou();
     proxima.renderProximaEscala();
