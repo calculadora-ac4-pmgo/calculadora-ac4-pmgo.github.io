@@ -389,6 +389,13 @@ export function criarFormulario(ctx) {
     const valor = $('btnSubmitResult');
     if (!label || !valor) return;
     label.textContent = estado.editandoId === null ? 'Adicionar' : 'Salvar';
+    const conferencia = $('confirmacaoRapida');
+    if (conferencia) {
+      conferencia.hidden = !resultado;
+      conferencia.textContent = resultado
+        ? `${fmtDataHora($('escalaInicio').value)} → ${fmtDataHora($('escalaFim').value)} · ${rotuloQuantidadePm(qtd)}`
+        : '';
+    }
     if (!resultado) {
       valor.textContent = '';
       valor.setAttribute('aria-hidden', 'true');
@@ -617,7 +624,9 @@ export function criarFormulario(ctx) {
            A operação cara de tornar o fundo inerte continua pós-paint. */
         if (estado.editandoId === null) {
           setTituloSheet('Nova escala AC4');
-          setDetalhesAvancados(false);
+          /* Se houver detalhes de um preenchimento anterior, não os esconde.
+             Recuperação integral de rascunhos fica no AC4-013. */
+          setDetalhesAvancados(!!$('escalaDescricao')?.value.trim() || $('escalaOrigem')?.value !== 'AC4');
           $('escalaInicio').value = inicioPadrao(estado.escalas);
           sincronizarControlesDataHora('escalaInicio');
           if (!aplicarDuracao()) {

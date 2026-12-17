@@ -293,7 +293,7 @@
           </h2>
 
           <div class="quick-launch-tools" aria-label="Atalhos de lançamento">
-            <button type="button" class="quick-launch-btn hidden" id="btnRepeatLast">
+            <button type="button" class="quick-launch-btn hidden" id="btnRepeatLast" aria-label="Repetir última escala para o dia seguinte">
               <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
               Repetir última
             </button>
@@ -315,10 +315,10 @@
           <div class="texto-escala" id="textoEscala">
             <label for="escalaTexto">Escreva ou dite</label>
             <div class="texto-escala-linha">
-              <input type="text" class="control" id="escalaTexto" placeholder="sexta 18 às 8" autocomplete="off" autocapitalize="off" enterkeyhint="done" maxlength="80" aria-describedby="escalaTextoDica escalaTextoMsg">
+              <input type="text" class="control" id="escalaTexto" placeholder="Amanhã 7h por 12h" autocomplete="off" autocapitalize="off" enterkeyhint="done" maxlength="80" aria-describedby="escalaTextoDica escalaTextoMsg">
               <button type="button" class="quick-launch-btn" id="btnTextoEscala">Preencher</button>
             </div>
-            <p class="texto-escala-dica" id="escalaTextoDica">Diga o dia e as horas. Para ditar, use o microfone do teclado.</p>
+            <p class="texto-escala-dica" id="escalaTextoDica">Diga o dia e horários ou duração (amanhã 7h por 12h). Para ditar, use o microfone do teclado.</p>
             <p class="texto-escala-msg" id="escalaTextoMsg" role="status"></p>
           </div>
 
@@ -327,6 +327,10 @@
 
               <div class="field" id="fieldInicio">
                 <label for="escalaInicio"><span class="field-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg></span>Início</label>
+                <div class="quick-date-actions" role="group" aria-label="Dia de início rápido">
+                  <button type="button" id="diaRapidoHoje" aria-pressed="false">Hoje</button>
+                  <button type="button" id="diaRapidoAmanha" aria-pressed="false">Amanhã</button>
+                </div>
                 <input type="datetime-local" class="control" id="escalaInicio" required aria-required="true" aria-describedby="inicioErro">
                 <div class="mobile-datetime" aria-label="Início da escala">
                   <label class="mobile-datetime-part" for="escalaInicioData">
@@ -437,7 +441,8 @@
               </div>
 
               <div class="launch-full">
-                <button type="submit" class="btn btn-primary btn-block" id="btnSubmit">
+                <p class="quick-confirmacao" id="confirmacaoRapida" hidden></p>
+                <button type="submit" class="btn btn-primary btn-block" id="btnSubmit" aria-describedby="confirmacaoRapida">
                   <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
                     <path d="M12 5v14M5 12h14"/>
                   </svg>
