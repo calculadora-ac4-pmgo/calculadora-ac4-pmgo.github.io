@@ -375,61 +375,70 @@ try {
   const kb = Math.round(((pdf.data || '').length * 3 / 4) / 1024);
   passos.push({ nome: 'PDF gerado pelo CSS de impressão (≥10KB)', ok: kb >= 10, detalhe: `${kb}KB` });
 
-  // Atualização real: uma versão anterior deve receber as novidades automaticamente uma única vez.
-  await cdp.enviar('Runtime.evaluate', {
-    expression: `localStorage.setItem('pmgoVersion','63'); localStorage.removeItem('pmgoNovidadesVistas');`,
-  }, sessionId);
-  const atualizou = cdp.aguardarEvento('Page.loadEventFired');
-  await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-  await atualizou;
-  const avisoAtualizacao = await cdp.enviar('Runtime.evaluate', {
-    expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));await sl(400);const d=document.getElementById('dialogNovidades');const aberto=!!d?.open;document.getElementById('novidadesContinuar')?.click();return aberto})()`,
-    awaitPromise: true, returnByValue: true,
-  }, sessionId);
-  passos.push({ nome: 'Atualização exibe novidades automaticamente uma única vez',
-    ok: avisoAtualizacao.result.value === true, detalhe: String(avisoAtualizacao.result.value) });
-
-  // v106: quem viu a edição anterior ainda deve receber o novo conteúdo.
-  // Usa o identificador do conteúdo, não um número fixo que envelhece a cada release.
-  await cdp.enviar('Runtime.evaluate', {
-    expression: `(() => {
-      const d = document.getElementById('dialogNovidades');
-      const anterior = String(Number(window.__ac4Version) - 1);
-      localStorage.setItem('pmgoVersion', anterior);
-      localStorage.setItem('pmgoNovidadesVistas', String(Number(d.dataset.conteudo) - 1));
-    })()`,
-  }, sessionId);
-  const novaEdicao = cdp.aguardarEvento('Page.loadEventFired');
-  await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-  await novaEdicao;
-  const avisoEdicao = await cdp.enviar('Runtime.evaluate', {
-    expression: `(async () => {
-      const limite = performance.now() + 2000;
-      while (!document.getElementById('dialogNovidades')?.open && performance.now() < limite)
-        await new Promise(r => setTimeout(r, 50));
-      const d = document.getElementById('dialogNovidades');
-      const aberto = !!d?.open;
-      document.getElementById('novidadesContinuar')?.click();
-      return aberto && !d.open && localStorage.getItem('pmgoNovidadesVistas') === window.__ac4Version;
-    })()`,
-    awaitPromise: true, returnByValue: true,
-  }, sessionId);
-  passos.push({ nome: 'Atualização com novo conteúdo aparece para quem já viu edição anterior',
-    ok: avisoEdicao.result.value === true, detalhe: String(avisoEdicao.result.value) });
-
-  // Versão sem novidade nova: quem já viu o conteúdo atual (data-conteudo) não recebe o aviso de novo.
-  await cdp.enviar('Runtime.evaluate', {
-    expression: `localStorage.setItem('pmgoVersion','1'); localStorage.setItem('pmgoNovidadesVistas', document.getElementById('dialogNovidades').dataset.conteudo);`,
-  }, sessionId);
-  const semNovidade = cdp.aguardarEvento('Page.loadEventFired');
-  await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-  await semNovidade;
-  const avisoRepetido = await cdp.enviar('Runtime.evaluate', {
-    expression: `(async()=>{await new Promise(r=>setTimeout(r,400));return !!document.getElementById('dialogNovidades')?.open})()`,
-    awaitPromise: true, returnByValue: true,
-  }, sessionId);
-  passos.push({ nome: 'Novidades já vistas não reaparecem em versão sem conteúdo novo',
-    ok: avisoRepetido.result.value === false, detalhe: String(avisoRepetido.result.value) });
+  // Novidades: aguarda a inicialização e o evento close de cada edição antes
+  // de semear a próxima. O close é assíncrono e também grava a versão vista;
+  // sem esta barreira pode sobrescrever a semente da próxima navegação.
+  const testarNovidades = async (nome, modo, deveAbrir) => {
+    const semente = await cdp.enviar('Runtime.evaluate', {
+      expression: `(() => {
+        const d = document.getElementById('dialogNovidades');
+        if (!d || d.open || !window.__ac4Version) throw new Error('Página anterior não está pronta');
+        const anterior = String(Number(window.__ac4Version) - 1);
+        const conteudo = Number(d.dataset.conteudo);
+        const modo = ${JSON.stringify(modo)};
+        localStorage.setItem('pmgoVersion', anterior);
+        if (modo === 'sem-visto') localStorage.removeItem('pmgoNovidadesVistas');
+        else localStorage.setItem('pmgoNovidadesVistas', String(conteudo - (modo === 'novo-conteudo' ? 1 : 0)));
+        return JSON.stringify({ versao: localStorage.getItem('pmgoVersion'), visto: localStorage.getItem('pmgoNovidadesVistas'), conteudo });
+      })()`,
+      returnByValue: true,
+    }, sessionId);
+    if (semente.exceptionDetails || typeof semente.result.value !== 'string') throw new Error('Não foi possível preparar o cenário de novidades');
+    const carregou = cdp.aguardarEvento('Page.loadEventFired');
+    await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
+    await carregou;
+    const observado = await cdp.enviar('Runtime.evaluate', {
+      expression: `(async () => {
+        const espera = ms => new Promise(r => setTimeout(r, ms));
+        const limite = performance.now() + 5000;
+        while (!window.__ac4Version && performance.now() < limite) await espera(50);
+        const d = document.getElementById('dialogNovidades');
+        const versao = window.__ac4Version;
+        if (!d || !versao || localStorage.getItem('pmgoVersion') !== versao)
+          throw new Error('Aplicação não inicializou após navegação');
+        // initNovidades agenda a abertura após dois frames. Esperar pela
+        // condição positiva; no cenário negativo observar a janela inteira.
+        const inicio = performance.now();
+        while (!d.open && performance.now() - inicio < 2000) await espera(50);
+        const aberto = d.open;
+        const vistoAntes = localStorage.getItem('pmgoNovidadesVistas');
+        let fechou = !aberto;
+        if (aberto) {
+          // A confirmação escreve imediatamente e o evento close escreve de
+          // novo. Só avançar depois de ambos, evitando corrida com a semente.
+          const evento = new Promise(resolve => {
+            d.addEventListener('close', () => resolve(true), { once: true });
+          });
+          document.getElementById('novidadesContinuar').click();
+          fechou = await Promise.race([evento, espera(2000).then(() => false)]);
+        }
+        return JSON.stringify({ aberto, fechou, dialogFechado: !d.open,
+          versao, conteudo: d.dataset.conteudo, vistoAntes,
+          vistoDepois: localStorage.getItem('pmgoNovidadesVistas') });
+      })()`,
+      awaitPromise: true, returnByValue: true,
+    }, sessionId);
+    if (observado.exceptionDetails || typeof observado.result.value !== 'string') throw new Error('Falha ao observar novidades após atualização');
+    const a = JSON.parse(observado.result.value);
+    const semeado = JSON.parse(semente.result.value);
+    passos.push({ nome, ok: a.aberto === deveAbrir && a.fechou && a.dialogFechado &&
+      a.vistoAntes === semeado.visto && a.versao !== semeado.versao &&
+      (deveAbrir ? a.vistoDepois === a.versao : a.vistoDepois === semeado.visto),
+      detalhe: JSON.stringify({ semente: semeado, observado: a }) });
+  };
+  await testarNovidades('Atualização exibe novidades automaticamente uma única vez', 'sem-visto', true);
+  await testarNovidades('Atualização com novo conteúdo aparece para quem já viu edição anterior', 'novo-conteudo', true);
+  await testarNovidades('Novidades já vistas não reaparecem em versão sem conteúdo novo', 'mesmo-conteudo', false);
 
   // Lembrete de backup real: com 3 escalas e sem backup, o aviso aparece sozinho após a abertura.
   await cdp.enviar('Runtime.evaluate', {
