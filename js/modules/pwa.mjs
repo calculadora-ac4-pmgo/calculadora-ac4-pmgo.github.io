@@ -46,6 +46,7 @@ export function criarPWA(ctx) {
   }
 
   function ocultarBannerAtualizacao() {
+    if (pedidoAtualizacao) recuperarBotao();
     $('updateBanner')?.classList.add('hidden');
   }
 

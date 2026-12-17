@@ -55,6 +55,9 @@ jobs:
       - name: Core Web Vitals — CLS e interações críticas
         run: node tests/web-vitals-check.mjs
 
+      - name: PWA real — duas abas, atualização e offline
+        run: node tests/pwa-real.mjs
+
   deploy:
     needs: test
     # PRs só testam; dispatch manual também precisa apontar para main.

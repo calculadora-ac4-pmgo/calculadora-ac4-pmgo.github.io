@@ -14,7 +14,8 @@
     "test:mobile": "node tests/mobile-check.mjs",
     "test:mobile-v55": "node tests/mobile-v55-check.mjs",
     "test:vitals": "node tests/web-vitals-check.mjs",
-    "test": "npm run test:unit && npm run test:smoke && npm run test:equivalencia && npm run test:mobile && npm run test:mobile-v55 && npm run test:vitals",
+    "test:pwa": "node tests/pwa-real.mjs",
+    "test": "npm run test:unit && npm run test:smoke && npm run test:equivalencia && npm run test:mobile && npm run test:mobile-v55 && npm run test:vitals && npm run test:pwa",
     "verify": "npm run lint && npm test"
   },
   "devDependencies": {
