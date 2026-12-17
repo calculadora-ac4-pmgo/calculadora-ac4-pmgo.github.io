@@ -1,5 +1,11 @@
 # Changelog
 
+## v116 — Compatibilidade com APIs parciais (AC4-011)
+
+- Resumo com alternativa de cópia manual local quando clipboard/share ausente ou rejeitado; texto temporário eliminado ao fechar. Cancelamento de share não abre nada e falha não encaminha automaticamente dados para WhatsApp. A ação explícita WhatsApp permanece.
+- Instalação: prompt de uso único consumido antes de await, proteção contra cliques concorrentes, fallback manual em falha, evento appinstalled encerra oferta. Sem depender de identificação do navegador.
+- Novo cenário Samsung UA em Chromium headless 360×640, CPU 4×, APIs simuladas, persistência de escala, igualdade do resumo, ausência de abertura externa e overflow. Samsung Internet físico e desempenho de campo ainda pendentes. Sem novos serviços ou dependências.
+
 ## v115 — Identidade do 19º CRPM e compatibilidade iOS (AC4-010)
 
 - Brasão fornecido pelo gestor, WebP de 3.434 bytes, dimensões reservadas, texto alternativo e cache offline. Créditos existentes e aviso de caráter auxiliar e não oficial preservados.
