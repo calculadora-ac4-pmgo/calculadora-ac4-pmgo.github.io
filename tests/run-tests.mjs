@@ -246,10 +246,12 @@ const testarSwSemMistura = async () => {
   const guardados = new Map();
   let versaoRede = 'A';
   let offline = false;
+  let cacheHttpVelho = false; /* v121: CDN/cache HTTP do iPhone devolvendo cópia antiga do endereço normal */
   const falhar = new Set();
   const rede = async (r) => {
     const u = abs(r);
     if (offline || falhar.has(new URL(u).pathname)) throw new TypeError('sem rede');
+    if (cacheHttpVelho && !new URL(u).searchParams.has('sw')) return new Resposta(`VELHO:${new URL(u).pathname}`);
     return new Resposta(`${versaoRede}:${new URL(u).pathname}`);
   };
   const abrir = (nome) => {
@@ -306,6 +308,15 @@ const testarSwSemMistura = async () => {
   offline = false;
   const r7 = await buscar('docs/nao-guardado.md');
   const r8 = await buscar('docs/nao-guardado.md');
+  /* v121: versão D publicada, mas o endereço normal do módulo ainda vem velho do cache HTTP/CDN. */
+  versaoRede = 'D';
+  falhar.clear();
+  cacheHttpVelho = true;
+  guardados.delete(nomeCache);
+  await esperar('install');
+  cacheHttpVelho = false;
+  const d1 = await buscar('js/modules/ui/agenda-dias.mjs');
+  const d2 = await buscar('?app=1', 'navigate');
   versaoRede = 'C';
   falhar.clear();
   falhar.add('/js/modules/lote.mjs');
@@ -320,6 +331,7 @@ const testarSwSemMistura = async () => {
     [r7 === 'B:/docs/nao-guardado.md' && r8 === 'B:/docs/nao-guardado.md', 'arquivo fora da cópia, online: busca na rede e guarda'],
     [!aposAtivar.antiga && aposAtivar.atual > 20, 'instalação guarda a cópia completa e a ativação apaga as de versões antigas'],
     [instalacaoParcialRecusada && !guardados.get(nomeCache)?.size, 'instalação com arquivo faltando é recusada inteira (sem versão pela metade)'],
+    [d1 === 'D:/js/modules/ui/agenda-dias.mjs' && d2 === 'D:/index.html', 'cópia antiga no cache HTTP/CDN não entra na versão nova (módulo e página da mesma versão, v121)'],
   ];
   const falhas = checks.filter(([ok]) => !ok).map(([, nome]) => nome);
   return falhas.length ? falhas : 'SEM MISTURA DE VERSÕES OK';

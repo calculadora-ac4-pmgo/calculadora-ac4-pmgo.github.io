@@ -140,3 +140,7 @@ v117 publicada no run 50146176466, 29cb41f, 20:12:03Z; 106 smoke, 22 Field First
 ## Correção prioritária v119 — editor do dia fixo no calendário
 
 v118 publicada (8e42813, run 50149715781, 20:29Z) mas o relato persistiu. Causa raiz medida com toque real por coordenadas (CDP touch, CPU 4×, 7 resoluções): editor abaixo da grade e rodapé sticky por cima — em 320–375 px nenhum atalho tocável sem rolar, campo Início 0% tocável em 360/375; 2º toque no dia o desmarcava. Testes v118 usavam click()+scrollIntoView. Refatoração: janela em coluna com dock fixo (editor do dia + Lançar), atalhos 07/08/18/19h+Outro e 12/14/24h+Outra, término calculado, Desmarcar explícito, dia em edição destacado, dias ≥ 44 px em 320 px. Regras e cálculo inalterados (equivalência 26/26). Detalhes: [CALENDARIO-CAUSA-RAIZ-V119.md](CALENDARIO-CAUSA-RAIZ-V119.md). Aparelho físico não testado. AC4-013 só após homologação desta correção.
+
+## Correção v121 — atualização sem mistura de versões
+
+Relato com captura após a v120: HTML/CSS v120 + `agenda-dias.mjs` v118 no iPhone (horário não mudava). Módulos sem versão na URL entravam velhos na cópia nova do service worker. Fix: instalação baixa cada arquivo por `?sw=<versão>` e guarda no endereço normal (tudo ou nada); teste simulado com cache HTTP/CDN velho falha na v120 e passa na v121. Ver [CALENDARIO-CAUSA-RAIZ-V119.md](CALENDARIO-CAUSA-RAIZ-V119.md).
