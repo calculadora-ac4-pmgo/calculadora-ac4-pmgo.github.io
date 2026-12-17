@@ -1,5 +1,11 @@
 # Changelog
 
+## v105 — Menos trabalho repetido no calendário e lançamento em lote (AC4-001)
+
+- Fotografia dos intervalos por operação síncrona: valida as datas do histórico uma vez e reutiliza na grade, na conferência dos dias ocupados e na validação final do lote. Preserva as regras de vigência, conflito, geração, aviso de limite, gravação e desfazer.
+- Teste de equivalência do detector com 500 registros sintéticos e diagnóstico de interface com 305 escalas e CPU 4×. Os limites anteriores do CI permanecem.
+- Sem alteração de tarifa, layout, storage, dependências ou aviso de novidades. Ganho em aparelhos reais ainda deve ser medido.
+
 ## v104 — Imposto de Renda sai da calculadora (volta ao escopo AC4)
 
 Correção de escopo (17/12/2026). O módulo de Imposto de Renda da v103 foi feito neste repositório, mas pertence ao Quantum Finance, que já tem o motor tributário, a leitura do contracheque e a aba Imposto de Renda dentro de Remuneração. Relatório completo: [docs/INCIDENTE-IR-V103.md](docs/INCIDENTE-IR-V103.md).

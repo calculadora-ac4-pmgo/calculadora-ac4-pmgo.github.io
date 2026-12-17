@@ -76,3 +76,7 @@ Cenário diagnóstico no teste Web Vitals existente: medir planejamento, menu, c
 5. Não publicar dados individuais, horários operacionais ou tokens. Risco residual de fixture v103 no histórico Git: tratar com gestor e suporte, sem reescrever histórico unilateralmente.
 
 Matriz: ID | PR | commit | cenário | baseline | resultado | CI | deploy | produção | estado. Itens sem evidência permanecem pendentes. Meta 10/10 é avaliação de critérios, não promessa.
+
+## AC4-001 — intervenção v105
+
+Hipótese comprovada por leitura de código: o calendário e a validação do lote repetiam a conversão e validação de datas para cada candidato. O detector preparado reutiliza os intervalos somente durante uma operação síncrona. Mantém a ordem de conflitos e o classificador compartilhado. Testes de equivalência com histórico sintético e cenário de 305 escalas/CPU 4×. CI e ganho real ainda pendentes; não atribuir causalidade aos dados do Cloudflare. Baseline PR #121 homologada no CI e Pages (run 50072873322, commit 2d9ca18); publicação não mudou o app v104.

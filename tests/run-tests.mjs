@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { calcularEscala, regraNormativaParaData, TABELA_OFICIAL, tabelaParaData } from '../js/modules/calculo.mjs';
 import { NORMAS, normaParaData, normaAtual, citacaoNorma } from '../js/modules/portarias.mjs';
-import { aplicarNorma, desserializarEscalas, detectarConflitos, normalizarEscala, STORAGE_SCHEMA_VERSION } from '../js/modules/persistencia.mjs';
+import { aplicarNorma, desserializarEscalas, detectarConflitos, prepararDetectorConflitos, normalizarEscala, STORAGE_SCHEMA_VERSION } from '../js/modules/persistencia.mjs';
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -1108,6 +1108,26 @@ const resultadoLote = await (async () => {
      !validarLote([baseNoite], baseNoite, [{ data: '2026-07-21', horario: { hora: '06:00', duracaoMin: 720 } }]).ok);
   const baseLonga = { ...base, id: 'b3', inicio: '2026-07-20T07:00', fim: '2026-07-21T08:00' };
   ok('base com mais de 24 h bloqueia o dia seguinte', situacaoDoDia([baseLonga], baseLonga, '2026-07-21').estado === 'ocupado');
+  /* AC4-001: comparar detector por operação com a referência sem fotografia.
+     Inclui ordem, IDs ignorados, intervalos inválidos, virada do dia e limites. */
+  const historico = Array.from({ length: 500 }, (_, i) => ({
+    id: 'h' + i, ...escalaDoDia(base, '2026-07-' + String(i % 31 + 1).padStart(2, '0'),
+      { hora: String(i % 24).padStart(2, '0') + ':00', duracaoMin: 60 + (i % 24) * 60 }),
+  }));
+  const fonte = [base, madrugada, igual, ...historico, { id: 'invalida', inicio: '', fim: '' }];
+  const detectar = prepararDetectorConflitos(fonte);
+  const candidatos = [base, madrugada, igual, { inicio: '', fim: '' }, ...historico.slice(0, 62)];
+  for (const candidato of candidatos) {
+    for (const ignorar of [null, candidato.id ?? null, 'b1']) {
+      ok('Detector preparado equivale ao detector direto',
+        JSON.stringify(detectar(candidato, ignorar)) === JSON.stringify(detectarConflitos(fonte, candidato, ignorar)));
+    }
+  }
+  const diasTeste = Array.from({ length: 31 }, (_, i) => ({ data: '2026-07-' + String(i + 1).padStart(2, '0') }));
+  ok('Validação de lote preparada mantém motivos e ordem',
+    JSON.stringify(validarLote(fonte, base, diasTeste)) === JSON.stringify(validarLote(fonte, base, diasTeste, (c) => detectarConflitos(fonte, c))));
+  const novo = { id: 'novo', ...escalaDoDia(base, '2026-08-01') };
+  ok('Novo detector reflete mudança de estado', prepararDetectorConflitos([...fonte, novo])(novo).duplicadas.includes(novo));
   // v81: a agenda abre sozinha na 1ª escala do mês
   const { primeiraDoMes } = lote;
   const nov = { id: 'n1', inicio: '2026-11-10T18:00', fim: '2026-11-11T08:00' };

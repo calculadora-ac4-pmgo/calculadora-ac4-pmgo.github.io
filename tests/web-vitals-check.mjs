@@ -370,7 +370,7 @@ try {
      laboratório, não INP de campo. Gates anteriores permanecem intactos. */
   await avaliar(SEMEAR_ESCALAS);
   await navegar();
-  const i8 = await avaliar(`(async () => {
+  const roteiroRUM = (ano, quantidade) => `(async () => {
     const $ = (id) => document.getElementById(id);
     const espera = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
     const medir = async (acao) => {
@@ -386,7 +386,7 @@ try {
     const exigir = (condicao, mensagem) => { if (!condicao) throw new Error(mensagem); };
     document.querySelectorAll('dialog[open]').forEach((d) => d.close());
     const antes = salvas();
-    exigir(antes.length === 5, 'Baseline: esperava cinco escalas sintéticas');
+    exigir(antes.length === ${quantidade}, 'Baseline: quantidade sintética inesperada');
     const painel = document.querySelector('.planning-panel');
     const toggle = $('planningToggle');
     exigir(painel && toggle, 'Controle do planejamento ausente');
@@ -404,7 +404,7 @@ try {
     const abriuMenu = menu.open;
     const abrirLote = await medir(() => acao.click());
     exigir($('dialogLote')?.open, 'Calendário de lote não abriu');
-    for (const data of ['2026-07-20', '2026-07-21']) {
+    for (const data of ['${ano}-07-20', '${ano}-07-21']) {
       const dia = [...document.querySelectorAll('#loteGrade .lote-dia')].find((el) => el.dataset.data === data);
       exigir(dia && dia.getAttribute('aria-disabled') !== 'true', 'Dia livre do lote ausente: ' + data);
       dia.click();
@@ -412,18 +412,19 @@ try {
     }
     exigir($('loteLancar') && !$('loteLancar').disabled, 'Botão de lançamento indisponível');
     const lancarLote = await medir(() => { $('loteLancar').click(); $('loteLancar').click(); });
-    for (let i = 0; i < 40 && salvas().length !== 7; i++) await espera(50);
+    for (let i = 0; i < 40 && salvas().length !== ${quantidade + 2}; i++) await espera(50);
     const depois = salvas();
     const novas = depois.filter((e) => !antes.some((a) => String(a.id) === String(e.id)));
     const resultado = !!$('loteResultado') && !$('loteResultado').classList.contains('hidden');
-    const loteOk = depois.length === 7 && novas.length === 2 &&
-      ['2026-07-20', '2026-07-21'].every((data) => novas.some((e) => e.inicio === data + 'T07:00' && e.fim === data + 'T19:00')) &&
+    const loteOk = depois.length === ${quantidade + 2} && novas.length === 2 &&
+      ['${ano}-07-20', '${ano}-07-21'].every((data) => novas.some((e) => e.inicio === data + 'T07:00' && e.fim === data + 'T19:00')) &&
       new Set(depois.map((e) => String(e.id))).size === depois.length;
     $('loteDesfazer')?.click();
-    for (let i = 0; i < 40 && salvas().length !== 5; i++) await espera(50);
+    for (let i = 0; i < 40 && salvas().length !== ${quantidade}; i++) await espera(50);
     const desfez = JSON.stringify(salvas()) === JSON.stringify(antes);
     return JSON.stringify({ planejamento, abrirMenu, abrirLote, lancarLote, expandiu, abriuMenu, loteOk, resultado, desfez });
-  })()`);
+  })()`;
+  const i8 = await avaliar(roteiroRUM(2026, 5));
   const diagnostico = (nome, medida) => ({ nome, ok: medida.frames === 'frames' && Number.isFinite(medida.ms), detalhe: fmtMs(medida.ms) + ' (baseline, meta futura ≤ 200 ms)' });
   reportar('Cenário 8 — baseline RUM: menu, lote e planejamento (390×844)', [
     diagnostico('Expandir planejamento', i8.planejamento),
@@ -436,6 +437,29 @@ try {
     { nome: 'Resultado do lote apresentado', ok: i8.resultado, detalhe: '' },
     { nome: 'Desfazer restaurou o estado anterior', ok: i8.desfez, detalhe: '' },
   ]);
+
+  /* AC4-001: histórico longo e CPU 4×. Medida diagnóstica (não é INP de campo);
+     integridade e recuperação continuam bloqueantes. */
+  const sementeLongaRUM = [...ESCALAS_HISTORICO, ...ESCALAS_SEMENTE.map((e) => ({
+    ...e, inicio: e.inicio.replace('2026-', '2027-'), fim: e.fim.replace('2026-', '2027-'),
+  }))];
+  await avaliar(`localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(sementeLongaRUM))}); 'ok'`);
+  await navegar();
+  await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
+  try {
+    const pesado = await avaliar(roteiroRUM(2027, sementeLongaRUM.length));
+    reportar('Cenário 9 — AC4-001: 305 escalas, CPU 4× (390×844)', [
+      diagnostico('Expandir planejamento', pesado.planejamento),
+      diagnostico('Abrir menu de ações', pesado.abrirMenu),
+      diagnostico('Abrir calendário do lote', pesado.abrirLote),
+      diagnostico('Lançar duas escalas', pesado.lancarLote),
+      { nome: 'Planejamento e menu funcionam', ok: pesado.expandiu && pesado.abriuMenu, detalhe: '' },
+      { nome: 'Persistência sem duplicidade e resultado', ok: pesado.loteOk && pesado.resultado, detalhe: '' },
+      { nome: 'Desfazer restaura todas as escalas', ok: pesado.desfez, detalhe: '' },
+    ]);
+  } finally {
+    await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 1 }, sessionId);
+  }
 
   /* Cenário 5 — desktop 1280×900 (armazenamento segue preenchido) */
   await viewportDesktop();

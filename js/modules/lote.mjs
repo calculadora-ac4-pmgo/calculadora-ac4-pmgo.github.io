@@ -7,7 +7,7 @@
    ========================================================================== */
 import { tabelaParaData } from './calculo.mjs';
 import { parseDateTimeLocal, toInputLocal } from './formato.mjs';
-import { detectarConflitos, gerarIdEscala } from './persistencia.mjs';
+import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs';
 
 export const LIMITE_LOTE = 31;
 
@@ -43,13 +43,13 @@ export function escalaDoDia(base, data, horario) {
  * Situação de um dia no calendário.
  * @returns {{estado:'livre'|'ocupado'|'fora-vigencia'|'base', motivo:string, conflitos:Object[]}}
  */
-export function situacaoDoDia(escalas, base, data, horario) {
+export function situacaoDoDia(escalas, base, data, horario, detectar = null) {
   const cand = escalaDoDia(base, data, horario);
   if (!tabelaParaData(cand.inicio)) return { estado: 'fora-vigencia', motivo: MOTIVO_FORA, conflitos: [] };
   if (cand.inicio === base.inicio && cand.fim === base.fim) return { estado: 'base', motivo: MOTIVO_BASE, conflitos: [] };
   /* Sem ignorar a base: o caso idêntico já foi tratado acima; um horário trocado
      pode sobrepor a própria escala de origem (revisão final, I1). */
-  const { duplicadas, sobrepostas } = detectarConflitos(escalas, cand);
+  const { duplicadas, sobrepostas } = detectar ? detectar(cand) : detectarConflitos(escalas, cand);
   const conflitos = [...duplicadas, ...sobrepostas];
   if (conflitos.length) return { estado: 'ocupado', motivo: MOTIVO_OCUPADO, conflitos };
   return { estado: 'livre', motivo: '', conflitos: [] };
@@ -62,7 +62,7 @@ export function situacaoDoDia(escalas, base, data, horario) {
  * @param {{data:string, horario?:Object}[]} dias Dias marcados.
  * @returns {{ok:boolean, problemas:{data:string, motivo:string}[]}}
  */
-export function validarLote(escalas, base, dias) {
+export function validarLote(escalas, base, dias, detectar = prepararDetectorConflitos(escalas)) {
   const problemas = [];
   if (!dias.length) problemas.push({ data: '', motivo: 'Nenhum dia marcado.' });
   if (dias.length > LIMITE_LOTE) problemas.push({ data: '', motivo: `Limite de ${LIMITE_LOTE} dias por lote.` });
@@ -71,7 +71,7 @@ export function validarLote(escalas, base, dias) {
   dias.forEach(({ data, horario }) => {
     if (vistos.has(data)) { problemas.push({ data, motivo: 'Dia repetido.' }); return; }
     vistos.add(data);
-    const s = situacaoDoDia(escalas, base, data, horario);
+    const s = situacaoDoDia(escalas, base, data, horario, detectar);
     if (s.estado !== 'livre') { problemas.push({ data, motivo: s.motivo }); return; }
     const c = escalaDoDia(base, data, horario);
     intervalos.push({ data, ini: parseDateTimeLocal(c.inicio), fim: parseDateTimeLocal(c.fim) });

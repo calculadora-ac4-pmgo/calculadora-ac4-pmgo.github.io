@@ -78,6 +78,33 @@ export function desserializarEscalas(raw) {
   return { escalas, rejeitadas: fonte.length - escalas.length, recalculadas };
 }
 
+/* Uma fotografia dos intervalos por operação síncrona. O calendário e o lote
+   consultam vários candidatos; validar as mesmas datas a cada consulta era
+   trabalho repetido. Não guardar o detector entre eventos ou após await. */
+export function prepararDetectorConflitos(lista) {
+  const intervalos = [];
+  lista.forEach((item) => {
+    const atual = validarIntervaloEscala(item.inicio, item.fim);
+    if (atual.ok) intervalos.push({ item, inicio: +atual.inicio, fim: +atual.fim });
+  });
+  return (candidata, ignorarId = null) => {
+    const alvo = validarIntervaloEscala(candidata.inicio, candidata.fim);
+    const duplicadas = [], sobrepostas = [];
+    if (!alvo.ok) return { duplicadas, sobrepostas };
+    const inicio = +alvo.inicio, fim = +alvo.fim;
+    intervalos.forEach((atual) => {
+      if (ignorarId !== null && String(atual.item.id) === String(ignorarId)) return;
+      classificarConflito(atual.item, atual.inicio, atual.fim, inicio, fim, duplicadas, sobrepostas);
+    });
+    return { duplicadas, sobrepostas };
+  };
+}
+
+function classificarConflito(item, inicio, fim, alvoInicio, alvoFim, duplicadas, sobrepostas) {
+  if (inicio === alvoInicio && fim === alvoFim) duplicadas.push(item);
+  else if (inicio < alvoFim && fim > alvoInicio) sobrepostas.push(item);
+}
+
 export function detectarConflitos(lista, candidata, ignorarId = null) {
   const alvo = validarIntervaloEscala(candidata.inicio, candidata.fim);
   if (!alvo.ok) return { duplicadas: [], sobrepostas: [] };
@@ -86,8 +113,7 @@ export function detectarConflitos(lista, candidata, ignorarId = null) {
     if (ignorarId !== null && String(item.id) === String(ignorarId)) return;
     const atual = validarIntervaloEscala(item.inicio, item.fim);
     if (!atual.ok) return;
-    if (+atual.inicio === +alvo.inicio && +atual.fim === +alvo.fim) duplicadas.push(item);
-    else if (atual.inicio < alvo.fim && atual.fim > alvo.inicio) sobrepostas.push(item);
+    classificarConflito(item, +atual.inicio, +atual.fim, +alvo.inicio, +alvo.fim, duplicadas, sobrepostas);
   });
   return { duplicadas, sobrepostas };
 }
