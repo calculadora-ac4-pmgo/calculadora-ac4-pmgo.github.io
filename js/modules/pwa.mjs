@@ -24,10 +24,14 @@ export function criarPWA(ctx) {
   let mostrarAposConversao = () => {};
 
   /* -------------------------------------------- atualização segura da PWA */
-  function exibirBannerAtualizacao(worker) {
-    if (!worker) return;
+  function exibirBannerAtualizacao(worker, versao = null) {
+    if (!worker || recarregandoPorAtualizacao || (worker === workerAtualizacao && atualizacaoPendente)) return;
     workerAtualizacao = worker;
     atualizacaoPendente = true;
+    const mensagem = $('updateVersion');
+    if (mensagem) mensagem.textContent = /^\d+$/.test(versao || '')
+      ? `Nova versão v${versao} pronta para usar.`
+      : 'Nova versão pronta para usar.';
     $('pwaBanner')?.classList.add('hidden');
     $('updateBanner')?.classList.remove('hidden', 'is-updating');
     const btn = $('updateNow');
@@ -44,6 +48,12 @@ export function criarPWA(ctx) {
     $('updateBanner')?.classList.add('is-updating');
     const btn = $('updateNow');
     if (btn) { btn.disabled = true; btn.textContent = 'Atualizando…'; }
+    /* Se outra aba já ativou o worker, não haverá novo controllerchange.
+       Recarregar só após o clique explícito. */
+    if (navigator.serviceWorker?.controller === workerAtualizacao) {
+      window.location.reload();
+      return;
+    }
     workerAtualizacao.postMessage({ type: 'SKIP_WAITING' });
 
     /* Rede ou navegador podem atrasar a troca do worker. O usuário recupera o
@@ -61,26 +71,40 @@ export function criarPWA(ctx) {
     return new Promise((resolve) => {
       if (typeof globalThis.MessageChannel !== 'function') { resolve(null); return; }
       const canal = new globalThis.MessageChannel();
-      const limite = setTimeout(() => resolve(null), 1200);
-      canal.port1.onmessage = (event) => {
+      const concluir = (versao) => {
         clearTimeout(limite);
-        resolve(String(event.data?.version || '') || null);
+        canal.port1.close();
+        resolve(versao);
       };
+      const limite = setTimeout(() => concluir(null), 1200);
+      canal.port1.onmessage = (event) => concluir(String(event.data?.version || '') || null);
       try { worker.postMessage({ type: 'GET_VERSION' }, [canal.port2]); }
-      catch { clearTimeout(limite); resolve(null); }
+      catch { concluir(null); }
     });
   }
 
   async function avaliarWorkerAtualizacao(worker) {
     if (!worker) return;
     const versaoWorker = await consultarVersaoWorker(worker);
+    if (worker.state === 'redundant') return;
     if (versaoWorker === APP_VERSION) {
       /* A página atual já pertence à mesma versão. Ativa apenas o cache novo,
          sem aviso ou reload redundante. */
       worker.postMessage({ type: 'SKIP_WAITING' });
       return;
     }
-    exibirBannerAtualizacao(worker);
+    exibirBannerAtualizacao(worker, versaoWorker);
+  }
+
+  /* Detecta uma aba antiga controlada pelo worker novo de outra aba. */
+  async function verificarControlador() {
+    const worker = navigator.serviceWorker?.controller;
+    if (!worker) return;
+    const versao = await consultarVersaoWorker(worker);
+    if (navigator.serviceWorker.controller !== worker) return;
+    if (/^\d+$/.test(versao || '') && Number(versao) > Number(APP_VERSION)) {
+      exibirBannerAtualizacao(worker, versao);
+    }
   }
 
   async function initAtualizacoesPWA() {
@@ -98,9 +122,12 @@ export function criarPWA(ctx) {
     if (!('serviceWorker' in navigator) || location.protocol !== 'https:') return;
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!recarregandoPorAtualizacao) return;
-      recarregandoPorAtualizacao = false;
-      window.location.reload();
+      if (recarregandoPorAtualizacao) {
+        recarregandoPorAtualizacao = false;
+        window.location.reload();
+      } else {
+        verificarControlador();
+      }
     });
 
     try {
@@ -114,10 +141,15 @@ export function criarPWA(ctx) {
       };
 
       if (registro.waiting && navigator.serviceWorker.controller) avaliarWorkerAtualizacao(registro.waiting);
+      else verificarControlador();
       registro.addEventListener('updatefound', () => acompanharInstalacao(registro.installing));
       acompanharInstalacao(registro.installing);
 
-      const verificar = () => registro.update().catch(() => {});
+      const verificar = () => {
+        if (registro.waiting && navigator.serviceWorker.controller) avaliarWorkerAtualizacao(registro.waiting);
+        else verificarControlador();
+        return registro.update().catch(() => {});
+      };
       verificar();
       window.addEventListener('online', verificar);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) verificar(); });

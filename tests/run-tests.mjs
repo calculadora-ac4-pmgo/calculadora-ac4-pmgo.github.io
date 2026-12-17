@@ -215,9 +215,15 @@ rodar('Atualização sem mistura de versões (sw.js simulado)', () => resultadoS
 const validarRelease = () => {
   const versaoApp = readFileSync(join(raiz, 'js/app.js'), 'utf8').match(/const APP_VERSION = '(\d+)'/)?.[1];
   const topoChangelog = readFileSync(join(raiz, 'CHANGELOG.md'), 'utf8').match(/^## v(\d+)/m)?.[1];
+  const html = readFileSync(join(raiz, 'index.html'), 'utf8');
+  const conteudo = html.match(/id="dialogNovidades" data-conteudo="(\d+)"/)?.[1];
+  const rodape = html.match(/Calculadora AC4 &middot; PMGO &middot; v(\d+) &middot;/)?.[1];
+  const badge = html.match(/Nova versão <strong>v(\d+)<\/strong>/)?.[1];
   const rascunhos = readdirSync(raiz).filter((nome) => /^ac4-v\d+-files$/.test(nome));
   const checks = [
     [versaoApp && topoChangelog === versaoApp, `CHANGELOG começa na versão do app (v${topoChangelog} ≠ v${versaoApp})`],
+    [versaoApp && conteudo === versaoApp && rodape === versaoApp && badge === versaoApp,
+      'Versão do app, rodapé, badge e conteúdo do aviso devem ser iguais'],
     [!rascunhos.length, `pasta de rascunho na raiz: ${rascunhos.join(', ')}`],
   ];
   const falhas = checks.filter(([ok]) => !ok).map(([, nome]) => nome);

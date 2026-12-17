@@ -14,12 +14,13 @@ if (!/^\d+$/.test(nova || '')) {
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 const alvos = [
-  { arquivo: 'index.html',     regras: [[/\?v=\d+/g, `?v=${nova}`], [/v\d+ &middot;/g, `v${nova} &middot;`], [/Nova versão <strong>v\d+<\/strong>/g, `Nova versão <strong>v${nova}</strong>`]] },
+  { arquivo: 'index.html',     regras: [[/\?v=\d+/g, `?v=${nova}`], [/v\d+ &middot;/g, `v${nova} &middot;`], [/Nova versão <strong>v\d+<\/strong>/g, `Nova versão <strong>v${nova}</strong>`], [/id="dialogNovidades" data-conteudo="\d+"/g, `id="dialogNovidades" data-conteudo="${nova}"`]] },
   { arquivo: 'sw.js',          regras: [[/ac4-v\d+/g, `ac4-v${nova}`], [/const SW_VERSION = '\d+'/g, `const SW_VERSION = '${nova}'`], [/\?v=\d+/g, `?v=${nova}`]] },
   { arquivo: 'js/app.js',      regras: [[/Calculadora AC4 — v\d+/g, `Calculadora AC4 — v${nova}`], [/const APP_VERSION = '\d+'/g, `const APP_VERSION = '${nova}'`]] },
   /* CSS: a versão vai no fonte; css/styles.css é montado no fim (v76). */
   { arquivo: 'css/src/00-base.css', regras: [[/Calculadora AC4 — v\d+/g, `Calculadora AC4 — v${nova}`]] },
   { arquivo: 'package.json',   regras: [[/"version": "\d+\.0\.0"/g, `"version": "${nova}.0.0"`]] },
+  { arquivo: 'package-lock.json', regras: [[/"version": "\d+\.0\.0"/g, `"version": "${nova}.0.0"`]] },
 ];
 
 alvos.forEach(({ arquivo, regras }) => {
