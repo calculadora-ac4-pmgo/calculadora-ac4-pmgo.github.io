@@ -4,7 +4,7 @@
    histórico dos últimos 6 meses, meta mensal e os filtros da lista
    (mês, origem, situação e busca). Estado só via `estado`.
    ========================================================================== */
-import { toInputMonth, parseDateTimeLocal, fmtMesRef, fmtMoeda, fmtHoras } from '../formato.mjs';
+import { toInputMonth, fmtMesRef, fmtMoeda, fmtHoras } from '../formato.mjs';
 import { STATUS_ESCALA } from '../persistencia.mjs';
 import { STATUS_INFO, statusEscala } from '../templates.mjs';
 import { mesDaEscala, horasDoMes, mesSoDeSecao, situacaoLimite } from '../limite-horas.mjs';
@@ -45,19 +45,24 @@ export function criarPlanejamento(ctx) {
   const { $, on, estado, toast, salvarMetas, calcularEscala, render } = ctx;
 
   /* -------------------------------------------------------- filtro por mês */
-  function atualizarSelectMes() {
+  function atualizarSelectMes(grupos = agruparPorMes()) {
     const sel = $('filtroMes');
     if (!sel) return;
-    const meses = new Set(estado.escalas.map((e) => toInputMonth(parseDateTimeLocal(e.inicio) || new Date(e.inicio))));
+    const meses = [...grupos.keys()].sort();
     const antigo = sel.value;
-    sel.innerHTML = '<option value="">Todos os meses</option>';
-    [...meses].sort().forEach((m) => {
-      const opt = document.createElement('option');
-      opt.value = m; opt.textContent = fmtMesRef(m);
-      if (m === antigo) opt.selected = true;
-      sel.appendChild(opt);
-    });
-    estado.filtroMes = meses.has(antigo) ? antigo : '';
+    /* Não recria as opções a cada tecla da busca ou mudança de situação. */
+    const mesmasOpcoes = sel.options.length === meses.length + 1 &&
+      sel.options[0].value === '' && meses.every((m, i) => sel.options[i + 1].value === m);
+    if (!mesmasOpcoes) {
+      sel.innerHTML = '<option value="">Todos os meses</option>';
+      meses.forEach((m) => {
+        const opt = document.createElement('option');
+        opt.value = m; opt.textContent = fmtMesRef(m);
+        if (m === antigo) opt.selected = true;
+        sel.appendChild(opt);
+      });
+    }
+    estado.filtroMes = grupos.has(antigo) ? antigo : '';
     if (sel.value !== estado.filtroMes) sel.value = estado.filtroMes;
   }
 
@@ -95,8 +100,7 @@ export function criarPlanejamento(ctx) {
     return resumo;
   }
 
-  function renderPlanejamento() {
-    const grupos = agruparPorMes();
+  function renderPlanejamento(grupos = agruparPorMes()) {
     const mes = mesPainelAtual(grupos);
     const listaMes = grupos.get(mes) || [];
     const mesPrevio = mesAnterior(mes);
@@ -292,7 +296,7 @@ export function criarPlanejamento(ctx) {
   }
 
   return {
-    atualizarSelectMes, renderPlanejamento, renderHistorico, mesPainelAtual,
+    agruparPorMes, atualizarSelectMes, renderPlanejamento, renderHistorico, mesPainelAtual,
     abrirMetaMensal, salvarMetaMensal, removerMetaMensal, ligarEventos,
   };
 }

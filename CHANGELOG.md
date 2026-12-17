@@ -1,5 +1,11 @@
 # Changelog
 
+## v111 — Renderização global mais eficiente (AC4-005)
+
+- Compartilha um índice mensal efêmero entre seletor, lista filtrada e planejamento; não mantém cache de objetos mutáveis entre renders.
+- Aplica filtros antes de ordenar candidatos e reúne cálculo dos resultados e quatro totais em uma única passagem. Preserva ordem estável, filtros combinados, exportações, centavos e paginação.
+- Preserva opções do seletor de mês quando os meses não mudam. Lista continua sendo reconstruída para garantir reversão visual em falhas de gravação. Cenário 13 verifica 305 escalas, CPU 4×, paginação, filtros e integridade. Medições diagnósticas; ganho em campo pendente.
+
 ## v110 — Aviso de novidades e atualização entre abas (AC4-007 antecipado)
 
 - Novidades não confirmadas continuam pendentes mesmo quando `pmgoVersion` já é a versão atual; primeira visita registra a linha de base sem abrir o aviso. Confirmação monotônica por versão de conteúdo, sem regressão entre abas.
