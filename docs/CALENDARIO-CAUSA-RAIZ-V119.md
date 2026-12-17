@@ -63,3 +63,13 @@ desativado) e escondia o editor.
 - Não testado em aparelho físico (iPhone/Safari, Android, Samsung Internet): o ambiente
   de engenharia não tem aparelho. Seletores nativos de hora e teclado real não foram
   exercitados; os atalhos dispensam o seletor no cenário relatado.
+
+## Adendo v121 — versões misturadas no iPhone
+
+Depois da v120, a captura do gestor (iPhone) mostrava a tela da v120 com o
+`agenda-dias.mjs` da v118: o código antigo procurava elementos removidos, dava erro a cada
+toque e o horário não mudava. Causa: módulos sem versão na URL + instalação do service
+worker pelo endereço normal (`cache: 'reload'` não impediu a cópia antiga do iPhone/CDN).
+Correção na v121: cada arquivo é baixado por `?sw=<versão>` e guardado no endereço normal,
+tudo ou nada; teste simulado com cache HTTP/CDN velho. Isso também explica por que o
+relato persistiu após a v118.

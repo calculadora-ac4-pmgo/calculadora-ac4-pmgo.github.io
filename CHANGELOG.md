@@ -1,5 +1,12 @@
 # Changelog
 
+## v121 — Atualização sem mistura de versões (calendário no iPhone)
+
+- **Relato de campo (17/12, iPhone, após a v120):** ao tocar no dia 19 o horário não mudava. A captura mostrava o HTML/CSS da v120 (botão Desmarcar vermelho, dock) com o texto e o comportamento do `agenda-dias.mjs` da **v118** ("o horário de cada dia pode ser trocado logo abaixo", título do editor vazio, contador parado em "0 dias marcados"). O JavaScript antigo procurava elementos que não existem mais (`loteDiaTexto`), parava com erro a cada toque e nada era atualizado.
+- **Causa raiz:** os módulos (`js/modules/*.mjs`) não levam versão na URL. Na instalação, o service worker baixava cada arquivo pelo endereço normal com `cache: 'reload'`; no iPhone/CDN do GitHub Pages um módulo de versão anterior entrou na cópia da versão nova. O teste simulado não cobria cache HTTP/CDN velho. Provável que a mesma mistura tenha mantido o relato depois da v118.
+- **Correção:** o `sw.js` baixa cada arquivo por um endereço único da versão (`?sw=121`), que nenhum cache intermediário tem, e guarda no endereço normal; só grava depois que todos chegaram (tudo ou nada, como antes). Novo caso no teste "Atualização sem mistura de versões": com o endereço normal devolvendo cópia velha, a versão instalada continua inteira (falha com o `sw.js` da v120, passa com o da v121).
+- Ao tocar em "Atualizar agora" (ou reabrir o app), a cópia misturada da v120 é apagada e a v121 entra inteira. Sem mudança de regra, cálculo ou dados.
+
 ## v120 — Acabamento do calendário de lote
 
 - Texto da base curto e inteiro em qualquer tela ("Base: Sex 08/01 · 18:00 → 08:00 · 14h"); a v119 cortava com reticências em telas baixas.
