@@ -386,9 +386,10 @@ try {
         const anterior = String(Number(window.__ac4Version) - 1);
         const conteudo = Number(d.dataset.conteudo);
         const modo = ${JSON.stringify(modo)};
-        localStorage.setItem('pmgoVersion', anterior);
-        if (modo === 'sem-visto') localStorage.removeItem('pmgoNovidadesVistas');
-        else localStorage.setItem('pmgoNovidadesVistas', String(conteudo - (modo === 'novo-conteudo' ? 1 : 0)));
+        if (modo === 'primeira-visita') localStorage.removeItem('pmgoVersion');
+        else localStorage.setItem('pmgoVersion', modo === 'pendente-mesma-versao' ? window.__ac4Version : anterior);
+        if (modo === 'sem-visto' || modo === 'primeira-visita') localStorage.removeItem('pmgoNovidadesVistas');
+        else localStorage.setItem('pmgoNovidadesVistas', String(conteudo + (modo === 'visto-mais-novo' ? 1 : ['novo-conteudo', 'pendente-mesma-versao'].includes(modo) ? -1 : 0)));
         return JSON.stringify({ versao: localStorage.getItem('pmgoVersion'), visto: localStorage.getItem('pmgoNovidadesVistas'), conteudo });
       })()`,
       returnByValue: true,
@@ -431,14 +432,32 @@ try {
     if (observado.exceptionDetails || typeof observado.result.value !== 'string') throw new Error('Falha ao observar novidades após atualização');
     const a = JSON.parse(observado.result.value);
     const semeado = JSON.parse(semente.result.value);
+    const primeira = modo === 'primeira-visita';
+    const mesmaVersao = modo === 'pendente-mesma-versao';
+    const esperadoAntes = primeira ? String(semeado.conteudo) : semeado.visto;
     passos.push({ nome, ok: a.aberto === deveAbrir && a.fechou && a.dialogFechado &&
-      a.vistoAntes === semeado.visto && a.versao !== semeado.versao &&
-      (deveAbrir ? a.vistoDepois === a.versao : a.vistoDepois === semeado.visto),
+      a.vistoAntes === esperadoAntes && (mesmaVersao ? a.versao === semeado.versao : a.versao !== semeado.versao) &&
+      (deveAbrir ? a.vistoDepois === String(semeado.conteudo) : a.vistoDepois === esperadoAntes),
       detalhe: JSON.stringify({ semente: semeado, observado: a }) });
   };
   await testarNovidades('Atualização exibe novidades automaticamente uma única vez', 'sem-visto', true);
   await testarNovidades('Atualização com novo conteúdo aparece para quem já viu edição anterior', 'novo-conteudo', true);
   await testarNovidades('Novidades já vistas não reaparecem em versão sem conteúdo novo', 'mesmo-conteudo', false);
+  await testarNovidades('Aviso pendente reaparece mesmo quando a versão executada já é a atual', 'pendente-mesma-versao', true);
+  await testarNovidades('Primeira visita mantém o fluxo principal e registra a linha de base', 'primeira-visita', false);
+  await testarNovidades('Aba antiga não reabre aviso já confirmado em versão mais nova', 'visto-mais-novo', false);
+  const preservarVisto = await cdp.enviar('Runtime.evaluate', {
+    expression: `(async () => {
+      const visto = localStorage.getItem('pmgoNovidadesVistas');
+      const d = document.getElementById('dialogNovidades');
+      document.getElementById('footerNovidades').click();
+      const evento = new Promise(r => d.addEventListener('close', r, { once: true }));
+      document.getElementById('novidadesContinuar').click();
+      await evento;
+      return localStorage.getItem('pmgoNovidadesVistas') === visto;
+    })()`, awaitPromise: true, returnByValue: true,
+  }, sessionId);
+  passos.push({ nome: 'Confirmação manual em aba antiga não regride versão reconhecida', ok: preservarVisto.result.value === true, detalhe: '' });
 
   // Lembrete de backup real: com 3 escalas e sem backup, o aviso aparece sozinho após a abertura.
   await cdp.enviar('Runtime.evaluate', {

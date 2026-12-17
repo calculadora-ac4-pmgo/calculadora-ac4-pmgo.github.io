@@ -30,8 +30,12 @@ export function criarAparencia(ctx) {
   }
 
   /* ---------------------------------------- novidades da versão */
+  const versaoConteudo = () => Number($('dialogNovidades')?.dataset.conteudo) || Number(APP_VERSION);
+  const vistoEm = () => Number(lerLocal(STORAGE.novidades)) || 0;
+
   function marcarNovidadesVistas() {
-    try { localStorage.setItem(STORAGE.novidades, APP_VERSION); } catch { /* preferência não persistirá */ }
+    /* Outra aba pode ter confirmado conteúdo mais recente. Nunca regredir. */
+    try { localStorage.setItem(STORAGE.novidades, String(Math.max(vistoEm(), versaoConteudo()))); } catch { /* preferência não persistirá */ }
   }
 
   function abrirNovidades() {
@@ -52,16 +56,23 @@ export function criarAparencia(ctx) {
     on('novidadesContinuar', 'click', fechar);
     dlg.addEventListener('close', marcarNovidadesVistas);
 
-    /* Instalações novas começam direto no fluxo principal. O aviso automático
-       é reservado a quem realmente acabou de receber uma atualização. */
-    /* Só reabre se o CONTEÚDO do aviso mudou desde o último visto
-       (data-conteudo no #dialogNovidades); versões só técnicas não repetem
-       o mesmo aviso. */
-    const conteudo = Number(dlg.dataset.conteudo) || Number(APP_VERSION);
-    const vistoEm = Number(lerLocal(STORAGE.novidades)) || 0;
-    if (estado.versaoAnterior && estado.versaoAnterior !== APP_VERSION && vistoEm < conteudo) {
-      aposProximoPaint(abrirNovidades);
+    /* Primeira visita começa direto no app. Registra a linha de base
+       desta instalação, para não abrir novidades ao recarregar pela 1ª vez. */
+    if (!estado.versaoAnterior && !vistoEm()) {
+      marcarNovidadesVistas();
+      return;
     }
+    /* Aviso não confirmado continua pendente após recarregar a mesma versão. */
+    const tentarAbrir = () => {
+      if (vistoEm() >= versaoConteudo() || dlg.open || estado.sheetAberto) return;
+      const outro = document.querySelector('dialog[open]');
+      if (outro) {
+        outro.addEventListener('close', () => aposProximoPaint(tentarAbrir), { once: true });
+        return;
+      }
+      abrirNovidades();
+    };
+    if (vistoEm() < versaoConteudo()) aposProximoPaint(tentarAbrir);
   }
 
   /* ------------------------------------------ faixa da Portaria (v90) */
