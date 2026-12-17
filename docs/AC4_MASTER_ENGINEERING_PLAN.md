@@ -92,3 +92,7 @@ O seletor RUM genérico inclui agenda, duplicação, lote e exclusão: não é p
 ## AC4-003 — v108
 
 AC4-002: v107 publicada no run 50098401472, merge 4e7e5a6. Cenário 10 do PR125: agenda 86,5 ms, lote 97,6 ms, duplicar 127 ms, excluir 124,7 ms; foco, integridade e rollback aprovados. RUM ainda pendente. AC4-003: baseline Cloudflare 280 ms no span mobile-add-label. CI da v107 mostrou 27,2 ms (5 escalas) e 18,6 ms (300), sem CPU 4× para esse CTA. Detectado preparo adiado que pode reescrever campos e recálculos redundantes; v108 prepara antes do primeiro frame e protege foco tardio, mantendo inert pós-paint. Cenário 11 mede CTA com 305 escalas/CPU 4× e verifica comportamento. Não atribuir ganho de INP nem afirmar melhoria pareada sem evidência. CI e produção pendentes.
+
+## AC4-004 — v109
+
+AC4-003: v108 publicada no run 50104707618, merge 6f9e6ab; cenário 11 no PR126 35,4 ms e na main 55,9 ms, ambos CPU 4×/305 escalas. RUM pendente. AC4-004: seletor histórico alternarPlanejamento mudou para planningToggle; 224 ms de campo não reproduzidos no laboratório (22,8 ms, CPU 4×, main v108). Toggle existente só altera CSS/ARIA. Intervenção no preparo: índice mensal local ao render, resumos reaproveitados na série histórica, limite consultado apenas no mês. Nenhuma alteração normativa. Cenário 12 mede expansão/recolhimento e mudança de mês, verifica equivalência dos totais, filtro e integridade. CI e produção pendentes; comparação pareada e RUM pendentes.

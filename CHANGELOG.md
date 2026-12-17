@@ -1,5 +1,11 @@
 # Changelog
 
+## v109 — Planejamento mensal com menos recálculos (AC4-004)
+
+- Agrupa escalas por mês em uma passagem por render; reaproveita os resumos atual/anterior no gráfico histórico e limita a consulta de horas ao mês selecionado. Mantém mesma ordem, textos e regras, sem cache entre renders.
+- Soma indicadores em uma passagem por lista e evita repetir a avaliação de mês exclusivamente de seção.
+- Cenário 12: 305 escalas/CPU 4×, seleção de meses, comparação de totais e horas com motor central, contagem por situação, filtro, expansão e recolhimento. Aviso atualizado (`data-conteudo=109`). A abertura já era um toggle CSS/ARIA; não se atribui ganho de INP em campo sem evidência.
+
 ## v108 — Nova escala: preparo único e foco estável (AC4-003)
 
 - Prepara campos e resumo uma vez antes de mostrar o formulário mobile, sem callback tardio de preenchimento. Mantém o fundo inerte pós-paint (v102), evita abertura repetida e parse duplicado de data/hora.
