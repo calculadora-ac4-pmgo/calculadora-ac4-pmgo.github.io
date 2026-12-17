@@ -234,27 +234,42 @@ export function criarPWA(ctx) {
       { textoOk: 'Entendi', perigoso: false }
     );
 
+    let instalando = false;
+    let instalado = false;
+    const concluirInstalacao = () => {
+      if (instalado) return;
+      instalado = true;
+      deferredInstallPrompt = null;
+      ocultarBotaoInstalar();
+      $('pwaBanner')?.classList.add('hidden');
+      toast('App instalado! Acesse pela tela inicial.');
+    };
+
     async function instalar() {
-      /* Android/Chrome: usa o prompt nativo quando disponível. */
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        const { outcome } = await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
-        if (outcome === 'accepted') {
-          ocultarBotaoInstalar();
-          $('pwaBanner')?.classList.add('hidden');
-          toast('App instalado! Acesse pela tela inicial.');
+      if (instalando || instalado || rodandoInstalado()) return;
+      instalando = true;
+      /* Evento de instalação é de uso único. Consome antes de await e
+         mantém o gesto original; rejeição recupera o caminho manual. */
+      const prompt = deferredInstallPrompt;
+      deferredInstallPrompt = null;
+      try {
+        if (prompt) {
+          try {
+            await prompt.prompt();
+            const escolha = await prompt.userChoice;
+            if (escolha?.outcome === 'accepted') concluirInstalacao();
+            else if (escolha?.outcome !== 'dismissed' && !instalado) await instrucaoManual();
+            return;
+          } catch { if (instalado) return; }
         }
-        return;
-      }
-      /* iOS e demais casos sem prompt nativo: instrução passo a passo. */
-      await instrucaoManual();
+        await instrucaoManual();
+      } finally { instalando = false; }
     }
 
     /* A promoção não interrompe a primeira jornada. Ela aparece na segunda
        visita, para quem já tem escalas ou após o primeiro lançamento. */
     const mostrarBannerSeRelevante = () => {
-      if (dismissed || !usuarioEngajado || atualizacaoPendente) return;
+      if (instalado || dismissed || !usuarioEngajado || atualizacaoPendente) return;
       if (isIOS || deferredInstallPrompt) $('pwaBanner')?.classList.remove('hidden');
     };
     mostrarAposConversao = () => {
@@ -265,11 +280,13 @@ export function criarPWA(ctx) {
 
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
+      if (instalado || rodandoInstalado()) return;
       deferredInstallPrompt = e;
       mostrarBannerSeRelevante();
       mostrarBotaoInstalar();
     });
 
+    window.addEventListener('appinstalled', concluirInstalacao);
     on('shareInstallOpt', 'click', () => { $('dialogShare')?.close(); haptic(10); instalar(); });
     on('pwaBannerInstall', 'click', instalar);
     on('pwaBannerClose', 'click', () => {

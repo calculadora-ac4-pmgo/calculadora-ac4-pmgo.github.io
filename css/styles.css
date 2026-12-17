@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v115
+   Calculadora AC4 — v116
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -1415,6 +1415,11 @@ textarea.control { min-height: 74px; resize: vertical; }
 .whats-new-privacy .icon { flex: 0 0 auto; margin-top: 1px; color: var(--green-700); }
 .whats-new-actions { justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .whats-new-actions .btn { min-height: 44px; }
+
+/* Cópia manual sem depender de API de clipboard ou aplicativo externo. */
+.copy-summary-dialog { max-width: min(92vw, 460px); }
+.copy-summary-dialog textarea { font-size: 1rem; min-height: 120px; max-height: 40vh; max-height: 40dvh; resize: vertical; }
+.copy-summary-dialog .dialog-actions .btn { min-height: 44px; }
 
 /* ===== SHARE BOTTOM SHEET ===== */
 .share-dialog {

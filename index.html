@@ -15,11 +15,11 @@
   <!-- Preload da fonte principal — reduz reflow/CLS do font-swap da Inter -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <link rel="stylesheet" href="css/styles.css?v=115">
+  <link rel="stylesheet" href="css/styles.css?v=116">
   <!-- v102: baixa todos os módulos de uma vez, em vez de descobrir um nível de
        import por vez (cada nível custava uma ida e volta na rede do celular).
        Lista igual aos módulos do SHELL do sw.js (teste "Módulos pré-carregados"). -->
-  <link rel="modulepreload" href="js/app.js?v=115">
+  <link rel="modulepreload" href="js/app.js?v=116">
   <link rel="modulepreload" href="js/modules/formato.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/calculo.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/portarias.mjs" fetchpriority="low">
@@ -48,8 +48,8 @@
   <link rel="modulepreload" href="js/modules/ui/formulario.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/modelos.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/agenda-dias.mjs" fetchpriority="low">
-  <script src="js/theme.js?v=115"></script>
-  <script src="js/inicio-seguro.js?v=115" defer></script>
+  <script src="js/theme.js?v=116"></script>
+  <script src="js/inicio-seguro.js?v=116" defer></script>
 </head>
 <body>
 
@@ -606,7 +606,7 @@
         &copy; <span class="footer-year"></span> Weliton Pinheiro &mdash; Todos os direitos reservados.
       </p>
       <p class="site-footer-meta">
-        Calculadora AC4 &middot; PMGO &middot; v115 &middot;
+        Calculadora AC4 &middot; PMGO &middot; v116 &middot;
         <a href="#" id="footerNovidades" class="footer-link">Novidades</a> &middot;
         <a href="#" id="footerPrivacidade" class="footer-link">Privacidade</a> &middot;
         <a href="#" id="footerFeedback" class="footer-link">Feedback</a> &middot;
@@ -642,10 +642,10 @@
 
   <!-- Novidades: exibido uma única vez após cada atualização e sempre
        disponível pelo rodapé. A confirmação fica somente neste aparelho. -->
-  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="115" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
+  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="116" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
     <div class="whats-new-body">
       <div class="whats-new-topbar">
-        <span class="whats-new-badge">Nova versão <strong>v115</strong></span>
+        <span class="whats-new-badge">Nova versão <strong>v116</strong></span>
         <button class="btn-icon whats-new-close" id="novidadesFechar" type="button" aria-label="Fechar novidades">
           <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -655,8 +655,8 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.7 4.3L6 9l4.3 1.7L12 15l1.7-4.3L18 9l-4.3-1.7L12 3Z"/><path d="m19 15-.8 2.2L16 18l2.2.8L19 21l.8-2.2L22 18l-2.2-.8L19 15Z"/></svg>
         </span>
         <div>
-          <h2 id="novidadesTitle">Identidade e compatibilidade</h2>
-          <p id="novidadesIntro">O projeto ganha identificação visual do 19º CRPM e melhorias nas exportações e em telas menores.</p>
+          <h2 id="novidadesTitle">Mais alternativas no celular</h2>
+          <p id="novidadesIntro">Melhoramos a recuperação quando o navegador limita funções de cópia, compartilhamento ou instalação.</p>
         </div>
       </div>
       <ul class="whats-new-list">
@@ -664,19 +664,19 @@
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
           </span>
-          <div><strong>Identidade do 19º CRPM</strong><span>Brasão e créditos no rodapé, com o aviso de caráter auxiliar e não oficial.</span></div>
+          <div><strong>Cópia manual do resumo</strong><span>Se a cópia automática falhar, você pode selecionar e copiar o texto diretamente no aplicativo.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           </span>
-          <div><strong>PDF e agenda no iPhone</strong><span>Recuperação quando o compartilhamento ou a abertura de arquivo não funciona.</span></div>
+          <div><strong>Compartilhamento com privacidade</strong><span>Falhas do compartilhamento nativo não abrem serviços externos automaticamente.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </span>
-          <div><strong>Áreas seguras da tela</strong><span>Proteção de conteúdo em telas com recortes e rolagem em espaços menores.</span></div>
+          <div><strong>Instalação com alternativa</strong><span>Se o aviso nativo não funcionar, o aplicativo mostra instruções de instalação pelo navegador.</span></div>
         </li>
       </ul>
       <p class="whats-new-privacy">
@@ -842,6 +842,19 @@
     </form>
   </dialog>
 
+  <!-- Cópia manual: alternativa local quando o navegador bloqueia clipboard/share. -->
+  <dialog class="confirm-dialog copy-summary-dialog" id="dialogCopiaResumo" aria-labelledby="copiaResumoTitulo">
+    <div class="dialog-body">
+      <h3 class="agenda-title" id="copiaResumoTitulo">Copiar resumo</h3>
+      <p class="agenda-sub">A cópia automática não está disponível. Selecione e copie o texto abaixo.</p>
+      <label class="sr-only" for="copiaResumoTexto">Resumo das escalas</label>
+      <textarea class="control" id="copiaResumoTexto" rows="5" readonly></textarea>
+      <div class="dialog-actions template-dialog-actions">
+        <button class="btn btn-primary" id="copiaResumoFechar" type="button">Fechar</button>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Bottom sheet de compartilhamento -->
   <dialog class="share-dialog" id="dialogShare" aria-modal="true" aria-label="Opções de compartilhamento">
     <div class="share-sheet">
@@ -976,7 +989,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=115"></script>
+  <script type="module" src="js/app.js?v=116"></script>
 
   <!-- Relatório profissional de impressão — populado pelo JS antes de window.print() -->
   <section id="printReport">
