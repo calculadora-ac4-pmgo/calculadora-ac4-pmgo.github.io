@@ -84,34 +84,51 @@ function conectarCDP(wsUrl) {
     let proximoId = 1;
     const pendentes = new Map();
     const esperasEvento = [];
+    const cargasConcluidas = new Set();
     ws.addEventListener('open', () => resolve({
       enviar(method, params = {}, sessionId) {
         const id = proximoId++;
         return new Promise((res, rej) => {
-          pendentes.set(id, { res, rej, method });
+          pendentes.set(id, { res, rej, method, origem: new Error().stack });
           ws.send(JSON.stringify(sessionId ? { id, method, params, sessionId } : { id, method, params }));
         });
       },
-      aguardarEvento(method, timeoutMs = 15000) {
+      aguardarEvento(method, timeoutMs = 15000, filtro = () => true) {
         return new Promise((res, rej) => {
-          const timer = setTimeout(() => rej(new Error(`Timeout aguardando ${method}`)), timeoutMs);
-          esperasEvento.push({ method, res: (p) => { clearTimeout(timer); res(p); } });
+          const espera = { method, filtro, res: (p) => { clearTimeout(timer); res(p); } };
+          const timer = setTimeout(() => {
+            const i = esperasEvento.indexOf(espera);
+            if (i >= 0) esperasEvento.splice(i, 1);
+            rej(new Error(`Timeout aguardando ${method}`));
+          }, timeoutMs);
+          esperasEvento.push(espera);
         });
+      },
+      aguardarCarga(sessionId, loaderId, timeoutMs = 20000) {
+        if (!loaderId) throw new Error('Navegação sem loaderId');
+        const chave = `${sessionId}:${loaderId}`;
+        if (cargasConcluidas.has(chave)) return Promise.resolve();
+        return this.aguardarEvento('Page.lifecycleEvent', timeoutMs,
+          (p, sessao) => sessao === sessionId && p.name === 'load' && p.loaderId === loaderId);
       },
       fechar: () => ws.close(),
     }));
     ws.addEventListener('message', (ev) => {
       const msg = JSON.parse(ev.data);
       if (msg.id && pendentes.has(msg.id)) {
-        const { res, rej, method } = pendentes.get(msg.id);
+        const { res, rej, method, origem } = pendentes.get(msg.id);
         pendentes.delete(msg.id);
-        if (msg.error) rej(new Error(`${method}: ${msg.error.message}`));
+        if (msg.error) rej(new Error(`${method}: ${msg.error.message}\nOrigem do comando:\n${origem}`));
         else res(msg.result);
         return;
       }
       if (msg.method) {
+        if (msg.method === 'Page.lifecycleEvent' && msg.params.name === 'load') {
+          cargasConcluidas.add(`${msg.sessionId}:${msg.params.loaderId}`);
+          if (cargasConcluidas.size > 64) cargasConcluidas.delete(cargasConcluidas.values().next().value);
+        }
         for (let i = esperasEvento.length - 1; i >= 0; i--) {
-          if (esperasEvento[i].method === msg.method) {
+          if (esperasEvento[i].method === msg.method && esperasEvento[i].filtro(msg.params, msg.sessionId)) {
             esperasEvento.splice(i, 1)[0].res(msg.params);
           }
         }
@@ -354,9 +371,14 @@ try {
   const { sessionId } = await cdp.enviar('Target.attachToTarget', { targetId, flatten: true });
   await cdp.enviar('Page.enable', {}, sessionId);
   await cdp.enviar('Runtime.enable', {}, sessionId);
-  const carregou = cdp.aguardarEvento('Page.loadEventFired');
-  await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-  await carregou;
+  await cdp.enviar('Page.setLifecycleEventsEnabled', { enabled: true }, sessionId);
+  const navegar = async (timeoutMs = 20000) => {
+    const nav = await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
+    if (nav.errorText) throw new Error(`Navegação falhou: ${nav.errorText}`);
+    await cdp.aguardarCarga(sessionId, nav.loaderId, timeoutMs);
+  };
+  await navegar();
+  console.log('Smoke: fluxo principal');
 
   const avaliacao = await cdp.enviar('Runtime.evaluate', {
     expression: ROTEIRO,
@@ -379,6 +401,7 @@ try {
   // de semear a próxima. O close é assíncrono e também grava a versão vista;
   // sem esta barreira pode sobrescrever a semente da próxima navegação.
   const testarNovidades = async (nome, modo, deveAbrir) => {
+    console.log('Smoke: novidades — ' + modo);
     const semente = await cdp.enviar('Runtime.evaluate', {
       expression: `(() => {
         const d = document.getElementById('dialogNovidades');
@@ -395,9 +418,7 @@ try {
       returnByValue: true,
     }, sessionId);
     if (semente.exceptionDetails || typeof semente.result.value !== 'string') throw new Error('Não foi possível preparar o cenário de novidades');
-    const carregou = cdp.aguardarEvento('Page.loadEventFired');
-    await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-    await carregou;
+    await navegar();
     const observado = await cdp.enviar('Runtime.evaluate', {
       expression: `(async () => {
         const espera = ms => new Promise(r => setTimeout(r, ms));
@@ -464,9 +485,7 @@ try {
     expression: `localStorage.setItem('pmgoEscalas', localStorage.getItem('__smokeTresEscalas')); localStorage.removeItem('__smokeTresEscalas');
       localStorage.removeItem('pmgoUltimoBackup'); localStorage.removeItem('pmgoLembreteBackup');`,
   }, sessionId);
-  const abriuBackup = cdp.aguardarEvento('Page.loadEventFired');
-  await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-  await abriuBackup;
+  await navegar();
   const lembrete = await cdp.enviar('Runtime.evaluate', {
     expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));let t=null;
       for(let i=0;i<80&&!t;i++){t=[...document.querySelectorAll('#toastRegion .toast')].find((x)=>x.querySelector('.toast-action')?.textContent==='Fazer backup');if(!t)await sl(100);}
@@ -481,9 +500,7 @@ try {
   await cdp.enviar('Runtime.evaluate', {
     expression: `localStorage.setItem('pmgoEscalas','{lixo-nao-json['); localStorage.removeItem('pmgoErros');`,
   }, sessionId);
-  const recarregou = cdp.aguardarEvento('Page.loadEventFired');
-  await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-  await recarregou;
+  await navegar();
   const resiliencia = await cdp.enviar('Runtime.evaluate', {
     expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<50&&!document.getElementById('formEscala');i++)await sl(100);
       const formOk=!!document.getElementById('formEscala');
@@ -514,9 +531,7 @@ try {
   await cdp.enviar('Runtime.evaluate', {
     expression: `localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(muitasEscalas))}); localStorage.removeItem('pmgoUltimoBackup'); localStorage.setItem('pmgoLembreteBackup', String(Date.now()));`,
   }, sessionId);
-  const abriuPdf = cdp.aguardarEvento('Page.loadEventFired');
-  await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-  await abriuPdf;
+  await navegar();
   const gerouPdf = await cdp.enviar('Runtime.evaluate', {
     expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<50&&!document.getElementById('formEscala');i++)await sl(100);
       window.print=()=>{window.__imprimiu=true;};document.getElementById('btnPrint').click();
@@ -605,18 +620,20 @@ try {
     ok: fp.msg.includes('Atualize o aplicativo') && fp.imprimiu === false, detalhe: JSON.stringify(fp) });
   await cdp.enviar('Runtime.evaluate', { expression: `localStorage.removeItem('pmgoEscalas');` }, sessionId);
 
+  console.log('Smoke: recuperação de carregamento');
   // 8. Aviso de carregamento (v87): um arquivo do app falha ao baixar (atualização interrompida pela
   //    rede). Em vez de tela parada, aparece o aviso; "Recarregar" traz o app de volta sem perder dados.
   await cdp.enviar('Runtime.evaluate', {
     expression: `localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(muitasEscalas.slice(0, 2)))});`,
   }, sessionId);
   await cdp.enviar('Fetch.enable', { patterns: [{ urlPattern: '*relatorio.mjs*' }] }, sessionId);
-  const pausado = cdp.aguardarEvento('Fetch.requestPaused', 20000);
-  const abriuQuebrado = cdp.aguardarEvento('Page.loadEventFired', 20000);
-  await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
+  const pausado = cdp.aguardarEvento('Fetch.requestPaused', 20000,
+    (p, sessao) => sessao === sessionId && p.request.url.includes('relatorio.mjs'));
+  const navQuebrado = cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
   const reqPausada = await pausado;
   await cdp.enviar('Fetch.failRequest', { requestId: reqPausada.requestId, errorReason: 'Failed' }, sessionId);
-  await abriuQuebrado.catch(() => {});
+  const nav = await navQuebrado;
+  await cdp.aguardarCarga(sessionId, nav.loaderId);
   await cdp.enviar('Fetch.disable', {}, sessionId);
   const quebrado = await cdp.enviar('Runtime.evaluate', {
     expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));const a=document.getElementById('avisoCarregamento');
@@ -627,7 +644,8 @@ try {
   const qb = JSON.parse(quebrado.result.value);
   passos.push({ nome: 'Carregamento interrompido: aparece o aviso com "Recarregar" (sem tela parada)',
     ok: qb.visivel && qb.pendente && qb.texto.includes('Seus dados continuam salvos'), detalhe: JSON.stringify(qb) });
-  const recarregouAviso = cdp.aguardarEvento('Page.loadEventFired', 20000);
+  const recarregouAviso = cdp.aguardarEvento('Page.frameNavigated', 20000,
+    (p, sessao) => sessao === sessionId && !p.frame.parentId && p.frame.loaderId !== nav.loaderId);
   /* O clique chama location.reload(). Executá-lo dentro do evaluate pode
      destruir o contexto antes de o CDP devolver a resposta (falha
      intermitente "Inspected target navigated or closed"). Agenda o clique
@@ -641,7 +659,8 @@ try {
     })()`, returnByValue: true,
   }, sessionId);
   if (clique.exceptionDetails || clique.result.value !== true) throw new Error('Botão Recarregar não encontrado');
-  await recarregouAviso;
+  const recarga = await recarregouAviso;
+  await cdp.aguardarCarga(sessionId, recarga.frame.loaderId);
   const voltou = await cdp.enviar('Runtime.evaluate', {
     expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));
       for(let i=0;i<80&&document.documentElement.classList.contains('app-pending');i++)await sl(100);
@@ -662,6 +681,7 @@ try {
   passos.push({ nome: 'Carregamento normal: o aviso nunca aparece (nem depois do limite de 10 s)',
     ok: avisoNormal.result.value === true, detalhe: String(avisoNormal.result.value) });
 
+  console.log('Smoke: Meu dinheiro e cenários mobile');
   // 9. Meu dinheiro e Já passou? (v89): o painel divide o total em Recebido · A receber · Previsto
   //    e o cartão marca de uma vez as escalas encerradas que ficaram como planejadas (com Desfazer).
   const dinEscalas = [
@@ -674,9 +694,7 @@ try {
     expression: `localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(dinEscalas))}); localStorage.removeItem('pmgoJaPassouDispensadas');`,
   }, sessionId);
   const abrirDin = async () => {
-    const carregou = cdp.aguardarEvento('Page.loadEventFired', 20000);
-    await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
-    await carregou;
+    await navegar();
   };
   const avaliarDin = async (expr) => JSON.parse((await cdp.enviar('Runtime.evaluate', {
     expression: `(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));
