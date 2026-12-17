@@ -8,6 +8,7 @@
    ========================================================================== */
 import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, gerarEscalasLote, situacaoDoDia, validarLote } from '../lote.mjs';
 import { parseDateTimeLocal } from '../formato.mjs';
+import { prepararDetectorConflitos } from '../persistencia.mjs';
 import { mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs';
 
 const MESES_NAVEGACAO = 3;
@@ -50,8 +51,8 @@ export function criarAgendaDias(ctx) {
   const horarioAtual = (data) => marcados.get(data) || { hora: base.inicio.slice(11, 16), duracaoMin: duracaoMinutos(base) };
 
   /** Problemas do lote por data (validarLote) — recalculado a cada mudança. */
-  function problemasPorData() {
-    const { ok, problemas } = validarLote(estado.escalas, base, diasDoLote());
+  function problemasPorData(detectar) {
+    const { ok, problemas } = validarLote(estado.escalas, base, diasDoLote(), detectar);
     return { ok, mapa: new Map(problemas.filter((p) => p.data).map((p) => [p.data, p.motivo])) };
   }
 
@@ -63,7 +64,7 @@ export function criarAgendaDias(ctx) {
     return `${rotuloDia(data)} · ${inicio.slice(11, 16)} → ${fimTexto}`;
   }
 
-  function renderGrade(mapa) {
+  function renderGrade(mapa, detectar) {
     const grade = $('loteGrade');
     if (!grade || !base) return;
     const ano = Math.floor(mesAtual / 12);
@@ -85,7 +86,7 @@ export function criarAgendaDias(ctx) {
     for (let d = 1; d <= diasNoMes; d++) {
       const data = chaveData(ano, mes, d);
       const marcado = marcados.has(data);
-      const s = situacaoDoDia(estado.escalas, base, data);
+      const s = situacaoDoDia(estado.escalas, base, data, undefined, detectar);
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'lote-dia';
@@ -142,8 +143,9 @@ export function criarAgendaDias(ctx) {
 
   function renderTudo() {
     if (!base) return;
-    const { ok, mapa } = problemasPorData();
-    renderGrade(mapa);
+    const detectar = prepararDetectorConflitos(estado.escalas);
+    const { ok, mapa } = problemasPorData(detectar);
+    renderGrade(mapa, detectar);
     renderPainel(mapa);
     if ($('loteContador')) $('loteContador').textContent = textoContador(marcados.size);
     const lancar = $('loteLancar');
@@ -204,7 +206,9 @@ export function criarAgendaDias(ctx) {
     const btn = $('loteLancar');
     if (!base || !dlg?.open || btn?.disabled) return;
     if (btn) btn.disabled = true;
-    const ocupados = diasDoLote().filter(({ data, horario }) => situacaoDoDia(estado.escalas, base, data, horario).estado !== 'livre');
+    const dias = diasDoLote();
+    const detectar = prepararDetectorConflitos(estado.escalas);
+    const ocupados = dias.filter(({ data, horario }) => situacaoDoDia(estado.escalas, base, data, horario, detectar).estado !== 'livre');
     if (ocupados.length) {
       ocupados.forEach(({ data }) => marcados.delete(data));
       if (ocupados.some(({ data }) => data === selecionado)) selecionado = null;
@@ -212,8 +216,7 @@ export function criarAgendaDias(ctx) {
       renderTudo();
       return;
     }
-    const dias = diasDoLote();
-    if (!validarLote(estado.escalas, base, dias).ok) { renderTudo(); return; }
+    if (!validarLote(estado.escalas, base, dias, detectar).ok) { renderTudo(); return; }
     const novas = gerarEscalasLote(base, dias);
     /* v98: mesmo aviso do formulário antes de o mês passar do limite de horas. */
     const acima = mesesAcimaDoLimite(estado.escalas, novas, calcularEscala);
