@@ -1407,7 +1407,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await navegar();
   ok('Rascunho sobrevive à recarga após limpar histórico', (await ler()).rascunho === pendente.rascunho);
   // Restaurar um backup sintético pelo mesmo input utilizado no aplicativo.
-  await avaliar(`(() => {const dt=new DataTransfer();dt.items.add(new File([${JSON.stringify_PLACEHOLDER}], 'backup.json',{type:'application/json'}));const i=document.getElementById('restoreInput');i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  await avaliar(`(() => {const dt=new DataTransfer();dt.items.add(new File([${JSON.stringify(pendente.historico)}], 'backup.json',{type:'application/json'}));const i=document.getElementById('restoreInput');i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
   await toque('#dialogOk');
   await toque('#mobileAdd');
   atual = await ler();
