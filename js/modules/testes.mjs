@@ -216,8 +216,8 @@ export function instalarTestes(ctx) {
           const url = new URL(gerarLinkOutlookAgenda(casos[0], false));
           return url.origin === 'https://outlook.live.com'
             && url.searchParams.get('rru') === 'addevent'
-            && url.searchParams.get('startdt') === new Date(casos[0].inicio).toISOString()
-            && url.searchParams.get('enddt') === new Date(casos[0].fim).toISOString()
+            && url.searchParams.get('startdt') === '2027-08-03T21:00:00.000Z'
+            && url.searchParams.get('enddt') === '2027-08-04T11:00:00.000Z'
             && url.searchParams.get('subject') === casos[0].descricao;
         })(),
       },

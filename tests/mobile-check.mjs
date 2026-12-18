@@ -1343,6 +1343,23 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await navegar();
   await env('Page.removeScriptToEvaluateOnNewDocument', {identifier});
   const antes = (await ler()).historico;
+  const mensal = await avaliar(`(() => {
+    const $=id=>document.getElementById(id);
+    $('agendaMensal').querySelector('summary').click();
+    $('agendaHoje').click();
+    const hoje=$('agendaMes').textContent;
+    $('agendaProximo').click();
+    const outro=$('agendaMes').textContent;
+    $('agendaAnterior').click();
+    const botoes=$('agendaGrade').querySelectorAll('button');
+    botoes[0].click();
+    const ok=hoje!==outro && $('agendaMes').textContent===hoje && botoes.length>=28 && botoes.length<=31 &&
+      $('agendaDetalhe').textContent.includes('Sem escala') && $('agendaGrade').scrollWidth<=$('agendaGrade').clientWidth+1 &&
+      $('agendaGrade').querySelector('button').getBoundingClientRect().height>=44;
+    $('agendaMensal').open=false;
+    return ok;
+  })()`);
+  ok('Calendário mensal acessível sem lançamentos e sem alterar histórico', mensal && (await ler()).historico===antes);
   await toque('#mobileAdd');
   await avaliar(`(() => {const $=id=>document.getElementById(id);$('escalaInicio').value='2027-01-08T18:00';$('escalaInicio').dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
   await toque('#durChips [data-horas="14"]', true);
