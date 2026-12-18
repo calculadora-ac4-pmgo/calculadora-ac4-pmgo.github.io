@@ -1409,8 +1409,11 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   // Restaurar um backup sintético pelo mesmo input utilizado no aplicativo.
   await avaliar(`(() => {const dt=new DataTransfer();dt.items.add(new File([${JSON.stringify(pendente.historico)}], 'backup.json',{type:'application/json'}));const i=document.getElementById('restoreInput');i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
   await toque('#dialogOk');
+  const aposRestaurar = await ler();
   await toque('#mobileAdd');
   atual = await ler();
+  const diffBackup = Object.fromEntries(Object.keys(pendente).filter(k=>k!=='historico' && pendente[k]!==atual[k]).map(k=>[k,{antes:pendente[k],depois:atual[k]}]));
+  console.log('Diagnóstico backup sintético:', JSON.stringify({historicoAntes:JSON.parse(pendente.historico).map(e=>e.id),historicoDepois:JSON.parse(atual.historico).map(e=>e.id),rascunhoPreservadoAntesDeAbrir:aposRestaurar.rascunho===pendente.rascunho,diffBackup}));
   ok('Restaurar backup preserva todos os campos e ID do rascunho', JSON.parse(atual.historico).length === 1 && JSON.stringify({...atual,historico:pendente.historico}) === JSON.stringify(pendente));
   await toque('#mobileLaunchClose', true);
   await navegar();
