@@ -375,8 +375,8 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
 
   /* -------------------------------------------------------------- init */
   function init() {
-    renderCalendario = criarCalendario({ $, estado });
     initObservabilidade();
+    renderCalendario = criarCalendario({ $, estado });
     initTema();
     carregar();
     pwa.initPWA();
