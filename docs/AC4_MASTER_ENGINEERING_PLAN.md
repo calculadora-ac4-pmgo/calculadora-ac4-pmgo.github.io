@@ -164,3 +164,7 @@ AC4-014 publicada no PR #142, commit ea3e654, execução 50242891816. AC4-015 co
 ### AC4-016 — v125
 
 AC4-015 publicada no PR #143, commit 259c984, Pages 50246867279. Calendário de consulta recolhível sobre a lista, com todos os registros, sem afetar filtros, totais ou editor. Intervalo aberto no término. Horários civis convertidos com America/Sao_Paulo para exportação. Ainda validar com calendários nativos e dispositivos físicos. Próximo: AC4-017.
+
+### Decisão do gestor após AC4-017 e avanço parcial de AC4-020
+
+Preservar integralmente cálculos e regras de horas por decisão expressa do gestor. Os apontamentos do PR #145 são documentais. Não implementar mudanças financeiras nem alterar os limites ou o arredondamento. A v126 trata apenas da consulta por data de início e termos combinados na lista. O calendário continua independente dos filtros.

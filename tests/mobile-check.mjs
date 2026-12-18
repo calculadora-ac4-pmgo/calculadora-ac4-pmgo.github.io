@@ -288,6 +288,13 @@ const ROTEIRO_MOBILE = `(async () => {
 
   // 8d. busca, repetição e modelos locais da v61
   const busca = document.getElementById('filtroBusca');
+  const inicioBusca = JSON.parse(localStorage.getItem('pmgoEscalas'))[0].inicio;
+  busca.value = inicioBusca.slice(0, 10).split('-').reverse().join('/');
+  busca.dispatchEvent(new Event('input', { bubbles: true }));
+  ok('Busca encontra a data de início', document.querySelectorAll('.escala-card').length === 1);
+  busca.value = '31/02';
+  busca.dispatchEvent(new Event('input', { bubbles: true }));
+  ok('Busca por dia inexistente esvazia a lista', document.querySelectorAll('.escala-card').length === 0);
   busca.value = 'unidade inexistente';
   busca.dispatchEvent(new Event('input', { bubbles: true }));
   ok('Busca filtra a lista em tempo real', document.querySelectorAll('.escala-card').length === 0);

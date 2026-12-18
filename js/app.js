@@ -1,8 +1,9 @@
 /* ==========================================================================
-   Calculadora AC4 — v125
+   Calculadora AC4 — v126
    Módulo principal: estado, ligação dos módulos de interface (js/modules/ui/),
    render() e init(). Regras de negócio, formatação e agenda vivem em js/modules/.
    ========================================================================== */
+import { prepararBusca } from './modules/busca.mjs';
 import {
   fmtMoeda, fmtHoras, fmtData, fmtDiaSemana, fmtHora,
   parseDateTimeLocal,
@@ -49,7 +50,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   /* Versão da aplicação (sincronizada pelo tools/bump-version.mjs). Serve para
      carimbar o log de erros e detectar clientes presos em cache antigo:
      se __ac4Version no console divergir do rodapé/CHANGELOG, o SW não atualizou. */
-  const APP_VERSION = '125';
+  const APP_VERSION = '126';
 
   const STORAGE = {
     escalas:   'pmgoEscalas',
@@ -220,9 +221,8 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
       lista = lista.filter((e) => situacoes.includes(statusEscala(e)));
     }
     if (filtroBusca) {
-      const termo = filtroBusca.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR');
-      lista = lista.filter((e) => `${e.descricao || ''} ${labelOrigem(e.origem || 'AC4')}`
-        .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('pt-BR').includes(termo));
+      const corresponde = prepararBusca(filtroBusca);
+      lista = lista.filter((e) => corresponde(e.inicio, `${e.descricao || ''} ${labelOrigem(e.origem || 'AC4')}`));
     }
     return lista
       .map((e) => [parseDateTimeLocal(e.inicio) || new Date(e.inicio), e])

@@ -1,5 +1,10 @@
 # Changelog
 
+## v126 — Busca de escalas por data e texto (AC4-020)
+
+- Busca pela data de início com ou sem ano, combinada com unidade e origem em qualquer ordem.
+- Mantém os filtros existentes. Sem alterações em cálculos, horas, tarifas ou dados salvos.
+
 ## v125 — Calendário de escalas (AC4-016)
 
 - Consulta mensal independente dos filtros, com horários e indicação de plantões que seguem no dia seguinte. Sem gravação ao consultar.

@@ -1,6 +1,7 @@
 /* Runner de testes para CI — executa os testes de regressão de cálculo
    (window.__ac4Testes e __ac4TestesAgendamento) em Node, sem navegador.
    O app.js só toca o DOM dentro de funções; no carregamento bastam stubs. */
+import { prepararBusca } from '../js/modules/busca.mjs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
@@ -74,6 +75,18 @@ const rodar = (nome, fn) => {
     falhou = true;
   }
 };
+
+rodar('AC4-020 — busca por início, unidade e origem', () => {
+  const casos = [
+    ['8/1', true], ['08/01/2027', true], ['08/01/2026', false], ['09/01', false],
+    ['18/01', false], ['08/11', false], ['DETRAN 8/1 caldas', true],
+    ['  CALDAS   08/01/2027   batalhao  ', true], ['8/1 goinfra', false],
+    ['36º BPM', true], ['31/02', false], ['', true],
+  ];
+  const erros = casos.filter(([busca, esperado]) =>
+    prepararBusca(busca)('2027-01-08T18:00', '36º BPM Batalhão Caldas DETRAN') !== esperado);
+  return erros.length ? erros : '12 cenários';
+});
 
 rodar('AC4-013 — leitura defensiva de rascunho', () => {
   const campos = Object.fromEntries(['escalaInicio','escalaFim','escalaDuracao','escalaInicioData','escalaInicioHora',
