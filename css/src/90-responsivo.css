@@ -794,3 +794,73 @@
     background: var(--surface);
   }
 }
+
+/* AC4-014: recolher a nova escala com o polegar, mantendo a edição intacta. */
+#mobileLaunchMinimize { display: none; }
+@media (max-width: 760px) {
+  #formEscala .launch-full:has(> #btnCancelEdit.hidden) {
+    display: grid;
+    grid-template-columns: 48px minmax(0, 1fr);
+    column-gap: 10px;
+    align-items: stretch;
+  }
+  .quick-confirmacao { grid-column: 1 / -1; }
+  #mobileLaunchMinimize:has(~ #btnCancelEdit.hidden) {
+    display: grid;
+    place-items: center;
+    min-height: 48px;
+    padding: 0;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+    color: var(--text);
+    touch-action: manipulation;
+    cursor: pointer;
+  }
+  #mobileLaunchMinimize:active { background: var(--surface-3); }
+  #mobileLaunchMinimize:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+  #mobileLaunchMinimize + #btnSubmit {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    padding-inline: 8px;
+    white-space: normal;
+  }
+  #btnSubmit .submit-result[aria-hidden="false"] {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+  }
+  #btnSubmit .submit-result[aria-hidden="true"] { display: none; }
+}
+
+/* Ação principal com contraste nos dois temas e retorno imediato ao toque. */
+#btnSubmit {
+  background: #0755bf;
+  border-color: #06449a;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: 0 3px 8px rgb(7 64 148 / 22%);
+}
+#btnSubmit .icon { width: 20px; height: 20px; flex: none; }
+#btnSubmit .submit-result { color: inherit; font-variant-numeric: tabular-nums; }
+[data-theme="dark"] #btnSubmit { background: #86c5ff; color: #071c36; border-color: #acd8ff; }
+#btnSubmit:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+#btnSubmit:active { filter: brightness(.88); box-shadow: none; }
+@media (max-width: 760px) {
+  #btnSubmit { min-height: 56px; }
+  #btnSubmit .submit-result { font-size: 0.94rem; }
+  #btnSubmit .submit-result[aria-hidden="false"]::before { content: none; }
+  #mobileLaunchMinimize + #btnSubmit { column-gap: 8px; }
+}
+@media (max-width: 374px) {
+  #btnSubmit:has(.submit-result[aria-hidden="false"]) .icon { display: none; }
+}
+@media (forced-colors: active) {
+  #btnSubmit { border: 2px solid ButtonText; box-shadow: none; }
+}

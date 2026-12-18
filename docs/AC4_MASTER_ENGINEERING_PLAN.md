@@ -149,3 +149,8 @@ Relato com captura após a v120: HTML/CSS v120 + `agenda-dias.mjs` v118 no iPhon
 ## AC4-013 — recuperação de nova escala (v122, em homologação)
 
 v121 incorporada no PR #140, commit `29ca1a7`, deploy Pages `50172053338` concluído com sucesso; gestor confirmou funcionamento do calendário no celular. A recuperação usa chave local separada e allowlist de campos; não insere no histórico, não exporta, não envia dados para fora do aparelho. A escala nova reutiliza o ID do rascunho para evitar restauração de registro já lançado; o descarte explícito não remove escalas gravadas. A comparação da cópia local evita substituir um rascunho de outra aba em condições não concorrentes, mas não é um bloqueio transacional. Mudança de versão preserva rascunho quando armazenado, sem alterar gates da PWA. Um rascunho de nova escala por aparelho/origem; edição de escala existente e calendário em lote continuam fora desta primeira entrega. Sem mudanças normativas. Testes: cinco casos de leitura defensiva, jornada de toque/recarga/descarte/lançamento em 360×640 e 393×852 CPU4×, demais gates intactos. Ambiente local não contém binário Chromium; exigida homologação do CI, revisão visual e validação do cliente antes do merge. AC4-013 parcial até validar as interrupções em aparelho físico e decidir extensão a edição/lote. Próximos: AC4-014 ergonomia e AC4-015 legibilidade.
+
+
+### AC4-014 — v123 em validação
+
+AC4-013 v122 publicada pelo PR #141, commit a91ee6b, Pages 50239445351. Na v123, Adicionar recebe destaque e a nova escala pode ser recolhida pelo rodapé. Validar foco, alcance, separação e valor em 360×640 e 393×852. Ensaio físico com uma mão e teste com leitor de tela ainda pendentes. Próximo item: AC4-015.

@@ -779,6 +779,9 @@ export function criarFormulario(ctx) {
       $('escalaInicio').focus();
     });
     on('mobileLaunchClose', 'click', () => fecharPainelLancamentoMobile());
+    on('mobileLaunchMinimize', 'click', () => {
+      if (estado.editandoId === null && !estado.submetendo) fecharPainelLancamentoMobile();
+    });
     on('mobileLaunchBackdrop', 'click', () => fecharPainelLancamentoMobile());
     /* Sair da faixa mobile com o sheet aberto: destrava a rolagem do fundo */
     window.matchMedia('(max-width: 760px)').addEventListener('change', (e) => {
