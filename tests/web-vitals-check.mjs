@@ -254,12 +254,14 @@ const INTERACOES_CTA = `(async () => {
   const chip = [...document.querySelectorAll('#durChips .dur-chip')].find((el) => el.dataset.horas === '14');
   const duracao = await medir(() => chip.click());
   const antes = JSON.parse(localStorage.getItem('pmgoEscalas') || '[]').length;
+  const intervalo = { inicio: document.getElementById('escalaInicio').value, fim: document.getElementById('escalaFim').value, duracao: document.getElementById('escalaDuracao').value };
   const enviar = await medir(() => document.getElementById('btnSubmit').click());
   await espera(120);
   const depois = JSON.parse(localStorage.getItem('pmgoEscalas') || '[]').length;
   return JSON.stringify({
     abrir, duracao, enviar,
-    adicionou: depois === antes + 1,
+    adicionou: depois === antes + 1 && intervalo.inicio === '2026-08-20T08:00' && intervalo.fim === '2026-08-20T22:00' && intervalo.duracao === '14',
+    diagnosticoEnvio: { antes, depois, ...intervalo },
     toastUnico: document.querySelectorAll('#toastRegion > .toast').length <= 1,
   });
 })()`;
@@ -363,7 +365,7 @@ try {
     checkInteracao('Abrir lançamento mobile', i4.abrir),
     checkInteracao('Selecionar duração rápida', i4.duracao),
     checkInteracao('Adicionar escala', i4.enviar),
-    { nome: 'Envio persiste exatamente uma escala', ok: i4.adicionou, detalhe: '' },
+    { nome: 'Envio persiste exatamente uma escala', ok: i4.adicionou, detalhe: JSON.stringify(i4.diagnosticoEnvio) },
     { nome: 'Fila mantém no máximo um toast visível', ok: i4.toastUnico, detalhe: '' },
   ]);
 
@@ -769,7 +771,9 @@ try {
   /* Cenário 7 — histórico longo: 300 escalas de 24h, mobile 390×844.
      Mede a carga e os mesmos CTAs do cenário 4 com o armazenamento cheio. */
   await viewportMobile();
-  await avaliar(SEMEAR_HISTORICO);
+  // O cenário 11 deixa intencionalmente um rascunho de 14h ao fechar.
+  // O cenário 7 mede um novo lançamento, não a recuperação desse rascunho.
+  await avaliar(`${SEMEAR_HISTORICO}; localStorage.removeItem('pmgoRascunhoNovaEscala'); 'ok'`);
   await navegar();
   const m7 = await avaliar(MEDICAO_CARGA);
   const t0Carga = await avaliar(`performance.getEntriesByType('navigation')[0]?.domContentLoadedEventEnd || 0`);
@@ -805,7 +809,7 @@ try {
     checkHistorico('Abrir lançamento mobile', i7.abrir, i4.abrir),
     checkHistorico('Selecionar duração rápida', i7.duracao, i4.duracao),
     checkHistorico('Adicionar escala', i7.enviar, i4.enviar),
-    { nome: 'Envio persiste exatamente uma escala', ok: i7.adicionou, detalhe: '' },
+    { nome: 'Envio persiste exatamente uma escala', ok: i7.adicionou, detalhe: JSON.stringify(i7.diagnosticoEnvio) },
   ]);
 
   /* AC4-006: primeira carga sem cache HTTP, rede lenta e CPU 4×. Dados já
