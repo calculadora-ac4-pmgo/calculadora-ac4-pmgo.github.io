@@ -20,8 +20,13 @@ const alvos = [
   /* CSS: a versão vai no fonte; css/styles.css é montado no fim (v76). */
   { arquivo: 'css/src/00-base.css', regras: [[/Calculadora AC4 — v\d+/g, `Calculadora AC4 — v${nova}`]] },
   { arquivo: 'package.json',   regras: [[/"version": "\d+\.0\.0"/g, `"version": "${nova}.0.0"`]] },
-  { arquivo: 'package-lock.json', regras: [[/"version": "\d+\.0\.0"/g, `"version": "${nova}.0.0"`]] },
 ];
+
+// O lock inclui versões de dependências. Atualizar exclusivamente a raiz.
+const lockPath = join(raiz, 'package-lock.json');
+const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
+lock.version = lock.packages[''].version = `${nova}.0.0`;
+writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n');
 
 alvos.forEach(({ arquivo, regras }) => {
   const caminho = join(raiz, arquivo);

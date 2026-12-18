@@ -203,13 +203,17 @@ export function gerarPdfRelatorio({ dados, emitidoEm, filtrosTexto = '', titulo 
     const xm = lm.map((_, i) => MARGEM + lm.slice(0, i).reduce((a, w) => a + w, 0));
     const hCab = 15;
     const hLin = 14;
-    if (!cabe(hCab + hLin * dados.meses.length + 14)) novaPagina();
-    COLUNAS_MESES.forEach((c, i) => {
-      retangulo(xm[i], y, lm[i], hCab, { fundo: CINZA_FUNDO, borda: CINZA_BORDA });
-      textoAlinhado(xm[i] + PAD, lm[i] - 2 * PAD, y + 10.3, c.titulo, 7.5, 'centro', { negrito: true });
-    });
-    y += hCab;
+    const cabecalhoMensal = () => {
+      COLUNAS_MESES.forEach((c, i) => {
+        retangulo(xm[i], y, lm[i], hCab, { fundo: CINZA_FUNDO, borda: CINZA_BORDA });
+        textoAlinhado(xm[i] + PAD, lm[i] - 2 * PAD, y + 10.3, c.titulo, 7.5, 'centro', { negrito: true });
+      });
+      y += hCab;
+    };
+    if (!cabe(hCab + hLin)) novaPagina();
+    cabecalhoMensal();
     dados.meses.forEach((m) => {
+      if (!cabe(hLin)) { novaPagina(); cabecalhoMensal(); }
       m.forEach((v, i) => {
         retangulo(xm[i], y, lm[i], hLin, { borda: CINZA_BORDA });
         textoAlinhado(xm[i] + PAD + 1, lm[i] - 2 * PAD - 2, y + 9.8, v, 8, COLUNAS_MESES[i].alinhar, { negrito: i === m.length - 1 });
@@ -278,6 +282,7 @@ export function gerarPdfRelatorio({ dados, emitidoEm, filtrosTexto = '', titulo 
   paginas.forEach((p, i) => {
     ops = p;
     const base = PAG_A - MARGEM_BAIXO + 22;
+    textoAlinhado(MARGEM, UTIL, base, filtrosTexto ? 'AC4 · Seleção filtrada' : 'AC4 · Todas as escalas', 7.5, 'centro', { cinza: CINZA_TEXTO });
     texto(MARGEM, base, 'Simulação sem efeito financeiro oficial', 7.5, { cinza: CINZA_TEXTO });
     textoAlinhado(MARGEM, UTIL, base, `Página ${i + 1} de ${total}`, 7.5, 'direita', { cinza: CINZA_TEXTO });
   });

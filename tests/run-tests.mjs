@@ -88,6 +88,14 @@ rodar('AC4-020 — busca por início, unidade e origem', () => {
   return erros.length ? erros : '12 cenários';
 });
 
+rodar('AC4-020 — duração e valor total por lançamento', () => {
+  const casos = [['8/1 DETRAN 14h R$ 595', 1, true], ['14h01', 1, false], ['14h00', 1, true],
+    ['R$1.190,00', 2, true], ['R$595', 2, false], ['R$595,01', 1, false], ['R$0', 1, false]];
+  const erros = casos.filter(([termo, qtd, esperado]) =>
+    prepararBusca(termo)('2027-01-08T18:00', 'DETRAN', () => ({ mins: 840, valorCentavos: 59500 }), qtd) !== esperado);
+  return erros.length ? erros : '7 cenários';
+});
+
 rodar('AC4-013 — leitura defensiva de rascunho', () => {
   const campos = Object.fromEntries(['escalaInicio','escalaFim','escalaDuracao','escalaInicioData','escalaInicioHora',
     'escalaFimData','escalaFimHora','escalaQtdPm','escalaDescricao','escalaOrigem','escalaTexto'].map(id => [id, '']));
@@ -617,6 +625,14 @@ const validarPdfIphone = () => {
   const falhas = checks.filter(([ok]) => !ok).map(([, nome]) => nome);
   return falhas.length ? falhas : 'PDF DO IPHONE OK';
 };
+rodar('AC4-023 — paginação de 120 meses', () => {
+  const dados = dadosRelatorio([]);
+  dados.meses = Array.from({ length: 120 }, (_, i) => ['Mes' + String(i).padStart(3, '0'), '1', '1h', '1h', '0h', '30']);
+  const pdf = new TextDecoder().decode(gerarPdfRelatorio({ dados, emitidoEm: '18/12/2026' }));
+  const linhas = [...pdf.matchAll(/([\d.-]+) Td \(Mes(\d{3})\) Tj/g)];
+  return linhas.length === 120 && linhas.every((m, i) => Number(m[1]) > 40 && Number(m[2]) === i)
+    ? '120 linhas dentro da área útil' : ['paginação incorreta', linhas.length];
+});
 rodar('PDF do iPhone (arquivo gerado no aparelho)', validarPdfIphone);
 
 const validarTotalPorMes = () => {
@@ -1131,6 +1147,43 @@ const resultadoRestaurar = await (async () => {
     return falhas.length ? falhas : 'RESTAURAR GRAVA NO ESTADO OK';
   } catch (e) { return [`dados: ${e.message}`]; }
 })();
+const testeFalhasBackup = await (async () => {
+  const { criarDados } = await import('../js/modules/ui/dados.mjs');
+  const anterior = globalThis.localStorage;
+  const falhas = [];
+  try {
+    for (const caso of ['duplicada', 'vazia', 'inválida', 'versão', 'cancelar', 'cota', 'concorrência']) {
+      const original = { id: 'a', inicio: '2027-01-08T08:00', fim: '2027-01-08T12:00' };
+      const nova = { ...original, id: 'b' };
+      const estado = { escalas: [original], modelos: [], metasMensais: {} };
+      const STORAGE = { escalas: 'e', modelos: 'm', metas: 't', schema: 'v' };
+      const local = storageStub();
+      local.setItem('e', 'anterior');
+      local.setItem('m', 'modelo');
+      let confirmou = false, sucesso = false;
+      globalThis.localStorage = { ...local, setItem(k, v) {
+        if (caso === 'cota' && k === 'e') throw new Error('sem espaço');
+        local.setItem(k, v);
+      } };
+      const dados = criarDados({ estado, STORAGE, toast: (msg) => { if (msg.includes('sucesso')) sucesso = true; },
+        dialogConfirmar: async () => {
+          confirmou = true;
+          if (caso === 'concorrência') local.setItem('e', 'outra aba');
+          return caso !== 'cancelar';
+        }, render: () => {}, renderModelos: () => {}, cancelarEdicao: () => {} });
+      const escalas = ({ duplicada: [nova, nova], vazia: [], inválida: [nova, {}] })[caso] || [nova];
+      const json = JSON.stringify({ escalas, modelos: [], metasMensais: {}, schemaVersion: caso === 'versão' ? '999' : '2' });
+      await dados.restaurarBackup({ size: json.length, text: async () => json });
+      if (sucesso || confirmou !== ['cancelar', 'cota', 'concorrência'].includes(caso)
+        || estado.escalas[0] !== original || local.getItem('m') !== 'modelo'
+        || local.getItem('e') !== (caso === 'concorrência' ? 'outra aba' : 'anterior')
+        || local.getItem('v') !== null || local.getItem('t') !== null) falhas.push(caso);
+    }
+  } finally { globalThis.localStorage = anterior; }
+  return falhas.length ? falhas : '7 cenários';
+})();
+rodar('AC4-021 — falhas de restauração', () => testeFalhasBackup);
+
 rodar('Restaurar backup grava no estado (ui/dados)', () => resultadoRestaurar);
 
 /* Textos preservados em refatoração (v75): o multiconjunto de literais de

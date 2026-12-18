@@ -1,5 +1,12 @@
 # Changelog
 
+## v127 — Consulta, restauração e relatórios
+
+- Consulta combinada por duração exata e valor total da escala, resumo acessível e limpeza dos filtros sem excluir registros.
+- Restauração com prévia das quantidades, validação de IDs e tentativa de reversão em falha de armazenamento.
+- PDF local com cabeçalho mensal repetido, paginação de históricos longos e indicação de seleção no rodapé.
+- Regras de horas, limites, tarifas e cálculo preservadas.
+
 ## v126 — Busca de escalas por data e texto (AC4-020)
 
 - Busca pela data de início com ou sem ano, combinada com unidade e origem em qualquer ordem.
