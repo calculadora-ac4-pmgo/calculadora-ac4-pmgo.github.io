@@ -154,3 +154,8 @@ v121 incorporada no PR #140, commit `29ca1a7`, deploy Pages `50172053338` conclu
 ### AC4-014 — v123 em validação
 
 AC4-013 v122 publicada pelo PR #141, commit a91ee6b, Pages 50239445351. Na v123, Adicionar recebe destaque e a nova escala pode ser recolhida pelo rodapé. Validar foco, alcance, separação e valor em 360×640 e 393×852. Ensaio físico com uma mão e teste com leitor de tela ainda pendentes. Próximo item: AC4-015.
+
+
+### AC4-015 — v124
+
+AC4-014 publicada no PR #142, commit ea3e654, execução 50242891816. AC4-015 cobre contraste do formulário em temas claro e escuro, nomes acessíveis e erros dos horários. Alvos de 4,5:1 para textos e 3:1 para bordas medidas. Verificação física sob sol e à noite, VoiceOver e TalkBack ainda pendentes. Não representa certificação WCAG do aplicativo.

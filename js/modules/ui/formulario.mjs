@@ -341,24 +341,25 @@ export function criarFormulario(ctx) {
     return Number.isFinite(val) && val >= 1 ? Math.min(999, val) : 1;
   }
 
+  function marcarErroHorario(fieldId, invalido) {
+    $(fieldId).classList.toggle('invalid', invalido);
+    for (const ctrl of $(fieldId).querySelectorAll('.control')) {
+      ctrl.setAttribute('aria-invalid', invalido ? 'true' : 'false');
+    }
+  }
+
   function validarFormulario() {
     const inicio = $('escalaInicio').value;
     const fim    = $('escalaFim').value;
     const intervalo = validarIntervaloEscala(inicio, fim);
     const semNormaConhecida = intervalo.ok && !regraNormativaParaData(inicio);
-    let ok = true;
+    const ok = intervalo.ok && !semNormaConhecida;
 
-    const marca = (fieldId, invalido) => {
-      $(fieldId).classList.toggle('invalid', invalido);
-      const ctrl = $(fieldId).querySelector('.control');
-      if (ctrl) ctrl.setAttribute('aria-invalid', invalido ? 'true' : 'false');
-      if (invalido) ok = false;
-    };
     $('inicioErro').textContent = semNormaConhecida
       ? `A base normativa atual só é aplicável a partir de ${TABELA_OFICIAL.vigenciaInicio.split('-').reverse().join('/')}.`
       : 'Informe a data e hora de início.';
-    marca('fieldInicio', (!intervalo.ok && intervalo.campo === 'inicio') || semNormaConhecida);
-    marca('fieldFim', !intervalo.ok && intervalo.campo === 'fim');
+    marcarErroHorario('fieldInicio', (!intervalo.ok && intervalo.campo === 'inicio') || semNormaConhecida);
+    marcarErroHorario('fieldFim', !intervalo.ok && intervalo.campo === 'fim');
 
     if (!ok) {
       toast(semNormaConhecida ? $('inicioErro').textContent : (intervalo.mensagem || 'Confira os campos obrigatórios da escala.'), { erro: true });
@@ -529,6 +530,11 @@ export function criarFormulario(ctx) {
     const inicio = $('escalaInicio')?.value || '';
     const fim = $('escalaFim')?.value || '';
     const intervalo = validarIntervaloEscala(inicio, fim);
+    if (intervalo.ok && regraNormativaParaData(inicio)) {
+      for (const campo of ['fieldInicio', 'fieldFim']) {
+        if ($(campo).classList.contains('invalid')) marcarErroHorario(campo, false);
+      }
+    }
     $('btnSaveTemplate')?.classList.toggle('hidden', !intervalo.ok);
     if (!intervalo.ok) {
       el.classList.add('is-empty');
@@ -630,7 +636,7 @@ export function criarFormulario(ctx) {
     $('escalaFim').value = fim;
     ['fieldInicio', 'fieldFim'].forEach((f) => {
       $(f).classList.remove('invalid');
-      $(f).querySelector('.control')?.removeAttribute('aria-invalid');
+      $(f).querySelectorAll('.control').forEach(ctrl => ctrl.removeAttribute('aria-invalid'));
     });
     sincronizarTodosControlesDataHora();
     atualizarResumoFim();
@@ -655,7 +661,7 @@ export function criarFormulario(ctx) {
     setDetalhesAvancados(false);
     ['fieldInicio', 'fieldFim'].forEach((f) => {
       $(f).classList.remove('invalid');
-      $(f).querySelector('.control')?.removeAttribute('aria-invalid');
+      $(f).querySelectorAll('.control').forEach(ctrl => ctrl.removeAttribute('aria-invalid'));
     });
     atualizarResumoLancamento();
     if (eraEdicao) {
@@ -798,7 +804,7 @@ export function criarFormulario(ctx) {
       $('escalaFim').value = fim;
       sincronizarControlesDataHora('escalaFim');
       $('fieldFim').classList.remove('invalid');
-      $('fieldFim').querySelector('.control')?.removeAttribute('aria-invalid');
+      $('fieldFim').querySelectorAll('.control').forEach(ctrl => ctrl.removeAttribute('aria-invalid'));
       atualizarResumoFim();
       atualizarChipsDuracao();
       atualizarResumoLancamento();

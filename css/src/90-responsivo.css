@@ -864,3 +864,20 @@
 @media (forced-colors: active) {
   #btnSubmit { border: 2px solid ButtonText; box-shadow: none; }
 }
+
+/* AC4-015: leitura e foco do lançamento em ambos os temas. */
+#formEscala .field .control { border-color: var(--field-edge); }
+#formEscala .field.invalid .control { border-color: var(--danger); }
+#formEscala .field-error { font-weight: 700; }
+#formEscala .mobile-datetime-part span { font-size: var(--fs-leitura); }
+#formEscala .fim-auto { color: var(--time-summary); }
+#formEscala .field.invalid .fim-auto { display: none; }
+#formEscala .launch-result-value { color: var(--time-summary); }
+#formEscala .quick-confirmacao { color: var(--text); }
+#formEscala :is(button, input, select):focus-visible {
+  outline: 3px solid var(--field-focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  #formEscala :is(button, input, select):focus-visible { outline-color: Highlight; }
+}
