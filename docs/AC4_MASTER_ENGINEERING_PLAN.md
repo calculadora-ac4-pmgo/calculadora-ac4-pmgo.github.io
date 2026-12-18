@@ -159,3 +159,8 @@ AC4-013 v122 publicada pelo PR #141, commit a91ee6b, Pages 50239445351. Na v123,
 ### AC4-015 — v124
 
 AC4-014 publicada no PR #142, commit ea3e654, execução 50242891816. AC4-015 cobre contraste do formulário em temas claro e escuro, nomes acessíveis e erros dos horários. Alvos de 4,5:1 para textos e 3:1 para bordas medidas. Verificação física sob sol e à noite, VoiceOver e TalkBack ainda pendentes. Não representa certificação WCAG do aplicativo.
+
+
+### AC4-016 — v125
+
+AC4-015 publicada no PR #143, commit 259c984, Pages 50246867279. Calendário de consulta recolhível sobre a lista, com todos os registros, sem afetar filtros, totais ou editor. Intervalo aberto no término. Horários civis convertidos com America/Sao_Paulo para exportação. Ainda validar com calendários nativos e dispositivos físicos. Próximo: AC4-017.

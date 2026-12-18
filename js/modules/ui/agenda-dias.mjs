@@ -9,6 +9,7 @@
    vigência, geração) fica em ../lote.mjs; aqui só a interface.
    Estado só via `estado`.
    ========================================================================== */
+import { hojeGoias } from '../goias.mjs';
 import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, gerarEscalasLote, situacaoDoDia, validarLote } from '../lote.mjs';
 import { parseDateTimeLocal } from '../formato.mjs';
 import { prepararDetectorConflitos } from '../persistencia.mjs';
@@ -76,8 +77,7 @@ export function criarAgendaDias(ctx) {
     $('loteMes').textContent = fmtMes.format(primeiro);
     $('lotePrev').disabled = mesAtual <= mesBase - MESES_NAVEGACAO;
     $('loteNext').disabled = mesAtual >= mesBase + MESES_NAVEGACAO;
-    const hoje = new Date();
-    const chaveHoje = chaveData(hoje.getFullYear(), hoje.getMonth(), hoje.getDate());
+    const chaveHoje = hojeGoias();
     const fragmento = document.createDocumentFragment();
     const vazios = (primeiro.getDay() + 6) % 7;
     for (let i = 0; i < vazios; i++) {

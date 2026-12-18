@@ -1372,6 +1372,32 @@ const resultadoLembreteICS = await (async () => {
   return erros.length ? erros : 'LEMBRETE 2 H NO .ICS OK';
 })();
 rodar('Lembrete na agenda (.ics)', () => resultadoLembreteICS);
+const resultadoAgendaGoias = await (async () => {
+  const { hojeGoias, diasDoMes, escalasPorDia, instanteGoias } = await import('../js/modules/goias.mjs');
+  const { dataICS, gerarLinkGoogleAgenda, gerarLinkOutlookAgenda } = await import('../js/modules/agenda.mjs');
+  const erros = [];
+  const sexta = { inicio:'2027-01-08T18:00', fim:'2027-01-09T08:00', origem:'AC4', qtdPm:1 };
+  const sabado = { inicio:'2027-01-09T08:00', fim:'2027-01-10T08:00' };
+  const dias = diasDoMes('2027-01');
+  const mapa = escalasPorDia([sexta,sabado,{inicio:'2026-12-31T20:00',fim:'2027-01-01T00:00'}],dias);
+  if (mapa.get('2027-01-01').length || mapa.get('2027-01-09').length !== 2 || mapa.get('2027-01-10').length !== 1) erros.push('virada do dia');
+  if (diasDoMes('2028-02').length !== 29 || diasDoMes('2027-02').length !== 28 || Number.isFinite(instanteGoias('2027-02-29T12:00').getTime())) erros.push('datas reais');
+  const original = process.env.TZ;
+  try {
+    for (const zona of ['UTC','America/Sao_Paulo','America/New_York','Asia/Tokyo']) {
+      process.env.TZ = zona;
+      if (hojeGoias(new Date('2027-01-01T02:59:00Z')) !== '2026-12-31' ||
+        dataICS(sexta.inicio) !== '20270108T210000Z' ||
+        new URL(gerarLinkGoogleAgenda(sexta)).searchParams.get('dates') !== '20270108T210000Z/20270109T110000Z' ||
+        new URL(gerarLinkOutlookAgenda(sexta)).searchParams.get('enddt') !== '2027-01-09T11:00:00.000Z') erros.push(zona);
+    }
+  } finally {
+    if (original === undefined) delete process.env.TZ; else process.env.TZ = original;
+  }
+  return erros.length ? erros : 'AGENDA GOIÁS OK';
+})();
+rodar('Agenda mensal, virada e quatro fusos', () => resultadoAgendaGoias);
+
 
 /* v104: guarda de escopo. A Calculadora AC4 trata só do Serviço Extraordinário AC4
    (escalas, horas, valores, planejamento e conferência). Imposto de renda,

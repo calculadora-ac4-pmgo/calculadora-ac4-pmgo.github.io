@@ -5,8 +5,9 @@
    ========================================================================== */
 import {
   fmtDataHora, fmtMoeda, fmtHoras,
-  parseDateTimeLocal, dataLocalValida,
+  dataLocalValida,
 } from './formato.mjs';
+import { instanteGoias } from './goias.mjs';
 import { calcularEscala, TABELA_OFICIAL } from './calculo.mjs';
 
 export const ICS_DOMAIN = 'calculadora-ac4-pmgo.github.io';
@@ -33,7 +34,7 @@ export const escaparTextoICS = (v) =>
   String(v || '').replace(/\\/g, '\\\\').replace(/\r\n|\r|\n/g, '\\n').replace(/;/g, '\\;').replace(/,/g, '\\,');
 
 export function dataICS(valor) {
-  const d = new Date(valor);
+  const d = instanteGoias(valor);
   if (!Number.isFinite(d.getTime())) return '';
   return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
 }
@@ -51,7 +52,7 @@ export function uidEscalaICS(e) {
 }
 
 export const escalaAgendaValida = (e) => {
-  const i = parseDateTimeLocal(e.inicio), f = parseDateTimeLocal(e.fim);
+  const i = instanteGoias(e.inicio), f = instanteGoias(e.fim);
   return dataLocalValida(i) && dataLocalValida(f) && f > i;
 };
 
@@ -199,7 +200,7 @@ export function gerarLinkGoogleAgenda(e, tabelaVigente = TABELA_OFICIAL) {
 export function gerarLinkOutlookAgenda(e, tabelaVigente = TABELA_OFICIAL, corporativo = false) {
   const { titulo, corpo } = detalhesEventoAgenda(e, tabelaVigente);
   const iso = (v) => {
-    const d = new Date(v);
+    const d = instanteGoias(v);
     return Number.isFinite(d.getTime()) ? d.toISOString() : '';
   };
   const params = new URLSearchParams({

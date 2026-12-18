@@ -1,5 +1,10 @@
 # Changelog
 
+## v125 — Calendário de escalas (AC4-016)
+
+- Consulta mensal independente dos filtros, com horários e indicação de plantões que seguem no dia seguinte. Sem gravação ao consultar.
+- Hoje no calendário mensal e em lote, ICS, Google Agenda e Outlook com referência de Goiás. Sem alteração no motor financeiro.
+
 ## v124 — Contraste e acessibilidade do lançamento (AC4-015)
 
 - Contraste reforçado em rótulos, campos, resumo do término e valor nos dois temas. Mantida a cor de Adicionar.
