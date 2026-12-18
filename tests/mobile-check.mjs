@@ -1350,7 +1350,17 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await avaliar(`(() => {const $=id=>document.getElementById(id);for(const [id,valor] of [['escalaDescricao','Unidade sintética'],['escalaOrigem','DETRAN'],['escalaQtdPm','2'],['escalaTexto','sexta 18h']]){$(id).value=valor;$(id).dispatchEvent(new Event('input',{bubbles:true}));}return true;})()`);
   const original = await ler();
   ok('Rascunho guardado; histórico intacto', !!original.rascunho && original.historico === antes && original.fim === '2027-01-09T08:00');
-  await toque('#mobileLaunchClose', true);
+  const ergonomia = await avaliar(`(() => {
+    const botao = document.getElementById('btnSubmit'), seta = document.getElementById('mobileLaunchMinimize');
+    const b = botao.getBoundingClientRect(), s = seta.getBoundingClientRect();
+    const valor = document.getElementById('btnSubmitResult').getBoundingClientRect();
+    return {alvos:s.width>=48 && s.height>=48 && b.height>=56 && b.left-s.right>=8 && b.bottom<=innerHeight+1,
+      legivel:parseFloat(getComputedStyle(botao).fontSize)>=16 && botao.scrollWidth<=botao.clientWidth+1 && valor.width>0 && valor.right<=b.right+1 && valor.bottom<=b.bottom+1};
+  })()`);
+  ok('Rodapé: recolher e adicionar separados e ao alcance', ergonomia.alvos);
+  ok('Adicionar em destaque com valor visível', ergonomia.legivel);
+  await toque('#mobileLaunchMinimize');
+  ok('Recolher mantém histórico e devolve foco', (await ler()).historico === antes && await avaliar("document.activeElement === document.getElementById('mobileAdd')"));
   await toque('#mobileAdd');
   let atual = await ler();
   ok('Fechar e reabrir mantém todos os campos', JSON.stringify(atual) === JSON.stringify(original));
@@ -1383,6 +1393,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await toque('#mobileLaunchClose', true);
   await avaliar(`(() => {const e=document.querySelector('[data-acao="editar"][data-id="' + JSON.parse(localStorage.getItem('pmgoEscalas'))[0].id + '"]');if(!e)throw Error('Editar escala não encontrado');e.click();return true;})()`);
   await espera(400);
+  ok('Recolher nova escala fica oculto durante edição', await avaliar("document.getElementById('mobileLaunchMinimize').getClientRects().length === 0"));
   ok('Edição existente aberta', (await ler()).titulo === 'Editar escala');
   await avaliar(`(() => {document.getElementById('btnCancelEdit').click();return true;})()`);
   await espera(400);

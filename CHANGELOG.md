@@ -1,5 +1,11 @@
 # Changelog
 
+## v123 — Adicionar em destaque e acesso com uma mão (AC4-014)
+
+- Botão de confirmação azul, com texto maior, contraste para os dois temas e valor flexível.
+- Nova escala no celular pode ser recolhida pela seta do rodapé sem lançar nem descartar o rascunho. A edição mantém seus próprios controles.
+- Testes com toque em 360×640 e 393×852 para tamanho, separação, valor, foco e retomada. Sem alteração de cálculo ou calendário.
+
 ## v122 — Rascunho local de nova escala (AC4-013)
 
 - Rascunho único, separado do histórico, recuperado ao reabrir o app; preserva início, término, duração, quantidade, unidade, origem e texto. Descarte explícito e recuperação sem criar escala automaticamente.
