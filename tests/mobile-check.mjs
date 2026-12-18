@@ -1087,7 +1087,8 @@ const ROTEIRO_LOTE = `(async () => {
     await espera(100);
   }
   ok('falha ao gravar não anuncia "Escala adicionada."', vistos.length > 0 && !vistos.includes('Escala adicionada.') &&
-     vistos[0].startsWith('Não foi possível salvar'), vistos.join(' | '));
+     vistos.some(t => t.startsWith('Não foi possível salvar')) &&
+     vistos.some(t => t.startsWith('Não foi possível guardar o rascunho')), vistos.join(' | '));
 
   // v81: 1ª escala de outro mês abre a agenda naquele mês
   await lancar('2026-12-05T07:00', { duracao: '12' });
@@ -1373,6 +1374,24 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   ok('Somente confirmar cria uma escala, com ID do rascunho', JSON.parse(atual.historico).length === 1 && JSON.parse(atual.historico)[0].id === id && atual.rascunho === null);
   await navegar();
   ok('Rascunho lançado não reaparece após recarregar', (await ler()).rascunho === null && JSON.parse((await ler()).historico).length === 1);
+  // O intervalo manual pode coincidir exatamente com uma escala existente.
+  // Cancelar a edição dessa escala não pode redefinir a referência limpa.
+  await toque('#mobileAdd');
+  await avaliar(`(() => {const $=id=>document.getElementById(id);$('escalaInicio').value='2027-01-08T18:00';$('escalaInicio').dispatchEvent(new Event('change',{bubbles:true}));$('escalaFim').value='2027-01-09T08:00';$('escalaFim').dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  const coincidente = await ler();
+  ok('Rascunho manual coincidente tem ID independente', !!coincidente.rascunho && JSON.parse(coincidente.rascunho).id !== id && coincidente.dur === '');
+  await toque('#mobileLaunchClose', true);
+  await avaliar(`(() => {const e=document.querySelector('[data-acao="editar"][data-id="' + JSON.parse(localStorage.getItem('pmgoEscalas'))[0].id + '"]');if(!e)throw Error('Editar escala não encontrado');e.click();return true;})()`);
+  await espera(400);
+  ok('Edição existente aberta', (await ler()).titulo === 'Editar escala');
+  await avaliar(`(() => {document.getElementById('btnCancelEdit').click();return true;})()`);
+  await espera(400);
+  await toque('#mobileAdd');
+  atual = await ler();
+  ok('Cancelar edição preserva rascunho coincidente e histórico', atual.rascunho === coincidente.rascunho && atual.historico === coincidente.historico && atual.inicio === coincidente.inicio && atual.fim === coincidente.fim);
+  await toque('#mobileLaunchClose', true);
+  await navegar();
+  ok('Rascunho coincidente sobrevive à recarga', (await ler()).rascunho === coincidente.rascunho);
   console.log(`\n=== AC4-013 rascunho — ${largura}×${altura} ===`);
   console.table(passos);
   if (passos.some(p=>!p.ok)) falhou=true;
