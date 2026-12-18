@@ -66,7 +66,7 @@
  "'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" width=\"22\" height=\"22\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"17\" rx=\"2\"/><path d=\"M3 9h18M8 2v4M16 2v4\"/><path d=\"M9.5 17v-4.5h2.2a1.4 1.4 0 0 1 0 2.8H9.5\"/></svg>'": 1,
  "'<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" width=\"22\" height=\"22\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"17\" rx=\"2\"/><path d=\"M3 9h18M8 2v4M16 2v4\"/><path d=\"m9.5 14.5 2-2v5\"/></svg>'": 1,
  "'A receber'": 1,
- "'AC4'": 11,
+ "'AC4'": 10,
  "'AbortError'": 2,
  "'Abre com o evento pronto'": 1,
  "'Abrindo seu aplicativo de e-mail…'": 1,

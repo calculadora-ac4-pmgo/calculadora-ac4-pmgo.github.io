@@ -158,7 +158,8 @@ export function criarFormulario(ctx) {
     }
     idRascunho = r.id;
     CAMPOS_RASCUNHO.forEach(id => { if ($(id)) $(id).value = r.campos[id]; });
-    setDetalhesAvancados(r.detalhes || !!r.campos.escalaDescricao || r.campos.escalaOrigem !== 'AC4');
+    // Campos preenchidos também podem pertencer a um painel recolhido pelo usuário.
+    setDetalhesAvancados(r.detalhes);
     atualizarDiasRapidos();
     atualizarResumoFim();
     atualizarChipsDuracao();

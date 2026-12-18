@@ -1396,7 +1396,9 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await toque('#mobileAdd');
   await toque('#toggleAdvanced', true);
   await avaliar(`(() => {const $=id=>document.getElementById(id);for(const [id,valor] of [['escalaDescricao','Rascunho independente'],['escalaOrigem','DETRAN'],['escalaQtdPm','2'],['escalaTexto','sexta 18h']]){$(id).value=valor;$(id).dispatchEvent(new Event('input',{bubbles:true}));}return true;})()`);
+  if (await avaliar("document.getElementById('toggleAdvanced').getAttribute('aria-expanded') === 'true'")) await toque('#toggleAdvanced', true);
   const pendente = await ler();
+  ok('Detalhes recolhidos com dados preenchidos', JSON.parse(pendente.rascunho).detalhes === false && pendente.descricao === 'Rascunho independente');
   await toque('#mobileLaunchClose', true);
   await avaliar(`document.getElementById('btnClearAll').click(); true`);
   await toque('#dialogOk');
@@ -1412,8 +1414,8 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   const aposRestaurar = await ler();
   await toque('#mobileAdd');
   atual = await ler();
-  const diffBackup = Object.fromEntries(Object.keys(pendente).filter(k=>k!=='historico' && pendente[k]!==atual[k]).map(k=>[k,{antes:pendente[k],depois:atual[k]}]));
-  console.log('Diagnóstico backup sintético:', JSON.stringify({historicoAntes:JSON.parse(pendente.historico).map(e=>e.id),historicoDepois:JSON.parse(atual.historico).map(e=>e.id),rascunhoPreservadoAntesDeAbrir:aposRestaurar.rascunho===pendente.rascunho,diffBackup}));
+  ok('Backup restaura a escala original sem alterar o rascunho antes da abertura', aposRestaurar.rascunho === pendente.rascunho && JSON.parse(aposRestaurar.historico)[0]?.id === id);
+  ok('Detalhes continuam recolhidos após restaurar e reabrir', await avaliar("document.getElementById('toggleAdvanced').getAttribute('aria-expanded') === 'false'"));
   ok('Restaurar backup preserva todos os campos e ID do rascunho', JSON.parse(atual.historico).length === 1 && JSON.stringify({...atual,historico:pendente.historico}) === JSON.stringify(pendente));
   await toque('#mobileLaunchClose', true);
   await navegar();
