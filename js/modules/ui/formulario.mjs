@@ -654,11 +654,14 @@ export function criarFormulario(ctx) {
       $(f).querySelector('.control')?.removeAttribute('aria-invalid');
     });
     atualizarResumoLancamento();
-    marcarRascunhoLimpo();
     if (eraEdicao) {
       idRascunho = null;
       rascunhoEmMemoria = false;
-      restaurarRascunho();
+      // Preservar a referência da nova escala enquanto existir um rascunho.
+      // O intervalo da escala editada não é a referência do rascunho.
+      if (!restaurarRascunho()) marcarRascunhoLimpo();
+    } else {
+      marcarRascunhoLimpo();
     }
   }
 
