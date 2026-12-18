@@ -298,6 +298,13 @@ const ROTEIRO_MOBILE = `(async () => {
   busca.value = 'unidade inexistente';
   busca.dispatchEvent(new Event('input', { bubbles: true }));
   ok('Busca filtra a lista em tempo real', document.querySelectorAll('.escala-card').length === 0);
+  const limparConsulta = document.getElementById('limparFiltros');
+  ok('Lista filtrada separa consulta e exclusão', limparConsulta.getBoundingClientRect().height >= 44 &&
+    document.getElementById('btnClearAll').getBoundingClientRect().height === 0 &&
+    document.getElementById('resultadoFiltros').textContent.startsWith('0 de 1'));
+  const antesDeLimpar = localStorage.getItem('pmgoEscalas');
+  limparConsulta.click();
+  ok('Limpar filtros preserva lançamentos', !busca.value && localStorage.getItem('pmgoEscalas') === antesDeLimpar);
   busca.value = '';
   busca.dispatchEvent(new Event('input', { bubbles: true }));
   ok('Limpar busca restaura a lista', document.querySelectorAll('.escala-card').length === 1);

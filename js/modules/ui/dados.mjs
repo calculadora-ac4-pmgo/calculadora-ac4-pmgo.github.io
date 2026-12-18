@@ -13,14 +13,14 @@ import { normaAtual } from '../portarias.mjs';
  * Cria a camada de dados da interface.
  * @param {Object} ctx Dependências de app.js: estado (escalas, modelos, metasMensais,
  *   sheetAberto), STORAGE, APP_VERSION, lerLocal, toast, dialogConfirmar, registrarErro,
- *   render, renderModelos, cancelarEdicao e clonarEscalas.
+ *   render, renderModelos, cancelarEdicao.
  * @returns {Object} salvar, carregar, salvarModelos, salvarMetas, normalizarModelos,
  *   normalizarMetas, exportarBackup, restaurarBackup, pedirArmazenamentoPersistente,
  *   textoStatusBackup, lembrarBackup, ehIOS e rodandoInstalado.
  */
 export function criarDados(ctx) {
   const { estado, STORAGE, APP_VERSION, lerLocal, toast, dialogConfirmar, registrarErro,
-    render, renderModelos, cancelarEdicao, clonarEscalas } = ctx;
+    render, renderModelos, cancelarEdicao } = ctx;
 
   /* Valores somente leitura, vindos de portarias.mjs (fonte única, v73).
      Escalas gravam a tabela da norma vigente na data de início. */
@@ -186,36 +186,77 @@ export function criarDados(ctx) {
       const documento = JSON.parse(await file.text());
       const fonte = Array.isArray(documento) ? documento : documento?.escalas;
       if (!Array.isArray(fonte)) throw new Error('formato');
+      const pacote = !Array.isArray(documento);
+      if (pacote && ((documento.produto != null && documento.produto !== 'Calculadora AC4')
+        || (documento.schemaVersion != null && !['1', STORAGE_SCHEMA_VERSION].includes(String(documento.schemaVersion)))
+        || ('modelos' in documento && !Array.isArray(documento.modelos))
+        || ('metasMensais' in documento && (!documento.metasMensais || typeof documento.metasMensais !== 'object' || Array.isArray(documento.metasMensais))))) {
+        throw new Error('formato');
+      }
       const resultado = desserializarEscalas(JSON.stringify(fonte));
+      if (resultado.rejeitadas || !resultado.escalas.length && estado.escalas.length) {
+        toast('Backup vazio ou com escalas inválidas. Os dados atuais foram mantidos.', { erro: true });
+        return;
+      }
+      if (new Set(resultado.escalas.map((e) => e.id)).size !== resultado.escalas.length) {
+        toast('Há identificadores de escala repetidos no backup. Nenhum dado foi substituído.', { erro: true });
+        return;
+      }
       const modelosBackup = !Array.isArray(documento) && Array.isArray(documento?.modelos)
         ? normalizarModelos(documento.modelos)
         : null;
       const metasBackup = !Array.isArray(documento) && documento?.metasMensais
         ? normalizarMetas(documento.metasMensais)
         : null;
-      if (!resultado.escalas.length && fonte.length) throw new Error('sem-registros-validos');
-      const detalhe = resultado.rejeitadas ? ` ${resultado.rejeitadas} registro(s) inválido(s) serão ignorados.` : '';
-      const detalheModelos = modelosBackup ? ` O backup contém ${modelosBackup.length} modelo(s).` : '';
-      const ok = await dialogConfirmar(
-        `Restaurar ${resultado.escalas.length} escala${resultado.escalas.length === 1 ? '' : 's'} e substituir os dados atuais?${detalhe}${detalheModelos}`,
-        { textoOk: 'Restaurar', perigoso: false }
-      );
-      if (!ok) return;
-      const anteriores = clonarEscalas();
+      if ((modelosBackup && modelosBackup.length !== documento.modelos.length)
+        || (metasBackup && Object.keys(metasBackup).length !== Object.keys(documento.metasMensais).length)) {
+        throw new Error('itens-invalidos');
+      }
+      const gravacoes = [[STORAGE.schema, STORAGE_SCHEMA_VERSION]];
+      if (modelosBackup) gravacoes.push([STORAGE.modelos, JSON.stringify(modelosBackup)]);
+      if (metasBackup) gravacoes.push([STORAGE.metas, JSON.stringify(metasBackup)]);
+      gravacoes.push([STORAGE.escalas, JSON.stringify(resultado.escalas)]);
+      const antes = gravacoes.map(([chave]) => localStorage.getItem(chave));
+      const detalhe = [
+        `Escalas no aparelho: ${estado.escalas.length}. No backup: ${resultado.escalas.length}.`,
+        modelosBackup && `Modelos: ${estado.modelos.length} → ${modelosBackup.length}.`,
+        metasBackup && `Metas: ${Object.keys(estado.metasMensais).length} → ${Object.keys(metasBackup).length}.`,
+        resultado.recalculadas > 0 && `Escalas com alteração de tarifa na leitura: ${resultado.recalculadas}.`,
+        'Substituir esses dados pelos do backup?',
+      ].filter(Boolean).join(' ');
+      if (!await dialogConfirmar(detalhe, { textoOk: 'Restaurar', perigoso: true })) return;
+      if (gravacoes.some(([chave], i) => localStorage.getItem(chave) !== antes[i])) {
+        toast('Os dados mudaram durante a confirmação. Confira a lista e tente novamente.', { erro: true });
+        return;
+      }
+      // Reverte somente as chaves já gravadas se o navegador recusar uma escrita.
+      const alteradas = [];
+      try {
+        gravacoes.forEach(([chave, valor], i) => {
+          if (valor === antes[i]) return;
+          localStorage.setItem(chave, valor);
+          alteradas.push(i);
+        });
+        sessionStorage.removeItem(STORAGE.escalas);
+      } catch {
+        let revertido = true;
+        for (const i of alteradas.reverse()) {
+          const [chave] = gravacoes[i];
+          try {
+            if (antes[i] === null) localStorage.removeItem(chave);
+            else localStorage.setItem(chave, antes[i]);
+          } catch { revertido = false; }
+        }
+        toast(revertido ? 'Falha ao restaurar. Dados anteriores mantidos. Confira o espaço disponível.'
+          : 'Falha na recuperação. Confira os dados do aparelho antes de continuar.', { erro: true });
+        return;
+      }
       estado.escalas = resultado.escalas;
+      if (modelosBackup) estado.modelos = modelosBackup;
+      if (metasBackup) estado.metasMensais = metasBackup;
+      estado.ultimaExcluida = null;
       cancelarEdicao();
-      if (!salvar()) { estado.escalas = anteriores; render(); return; }
-      if (modelosBackup) {
-        const modelosAnteriores = estado.modelos;
-        estado.modelos = modelosBackup;
-        if (!salvarModelos()) estado.modelos = modelosAnteriores;
-        renderModelos();
-      }
-      if (metasBackup) {
-        const metasAnteriores = estado.metasMensais;
-        estado.metasMensais = metasBackup;
-        if (!salvarMetas()) estado.metasMensais = metasAnteriores;
-      }
+      if (modelosBackup) renderModelos();
       render();
       toast('Backup restaurado com sucesso.');
       avisarRecalculadas(resultado.recalculadas);

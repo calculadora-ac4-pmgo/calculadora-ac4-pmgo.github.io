@@ -168,3 +168,11 @@ AC4-015 publicada no PR #143, commit 259c984, Pages 50246867279. Calendário de 
 ### Decisão do gestor após AC4-017 e avanço parcial de AC4-020
 
 Preservar integralmente cálculos e regras de horas por decisão expressa do gestor. Os apontamentos do PR #145 são documentais. Não implementar mudanças financeiras nem alterar os limites ou o arredondamento. A v126 trata apenas da consulta por data de início e termos combinados na lista. O calendário continua independente dos filtros.
+
+### v127 — fechamento do escopo de interface e confiabilidade
+
+- v126 publicada no PR #146, commit 0769808, execução 50286126200. AC4-017 permanece documental por decisão do gestor. AC4-018 limitado à transparência antes de restaurar. Cálculo, competência, taxas, limites e arredondamento preservados. Pagamentos avançados (019) e orçamento (024) adiados.
+- AC4-020 e 022. Campo único com termos combináveis por início, unidade, origem, duração exata e valor total da escala com quantitativo. Resumo de resultados, botão de 44 px e exclusão global oculta durante consulta. Mantém o fluxo individual como padrão, sem criar perfis.
+- AC4-021. Prévia das quantidades e aviso de diferenças de tabela antes da confirmação. Rejeição de IDs repetidos, pacotes incompatíveis e escalas inválidas. Reversão em falha de gravação é uma tentativa síncrona, sem atomicidade entre abas ou em fechamento forçado. Não substitui o backup externo.
+- AC4-023. PDF gerado no aparelho distingue seleção filtrada e lista completa. Repetição do cabeçalho por mês em históricos longos. Teste com 120 meses.
+- AC4-027 a 030. Verificar CI, comparação com v126, atualização e produção. Permanecem ensaios físicos de toque, leitores de tela, sol/noite, integração nativa e baixo desempenho. Métricas sintéticas não representam usuários reais. AC4-025/026 dependem de acesso às métricas, sem contratação de serviço.

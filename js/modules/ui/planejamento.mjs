@@ -289,6 +289,14 @@ export function criarPlanejamento(ctx) {
       render();
       document.querySelector('.feed')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+    on('limparFiltros', 'click', () => {
+      for (const id of ['filtroBusca', 'filtroMes', 'filtroOrigem', 'filtroStatus']) {
+        estado[id] = '';
+        if ($(id)) $(id).value = '';
+      }
+      render();
+      $('filtroMes')?.focus({ preventScroll: true });
+    });
     on('filtroMes', 'change', () => { estado.filtroMes = $('filtroMes')?.value || ''; render(); });
     on('filtroOrigem', 'change', () => { estado.filtroOrigem = $('filtroOrigem')?.value || ''; render(); });
     on('filtroStatus', 'change', () => { estado.filtroStatus = $('filtroStatus')?.value || ''; render(); });

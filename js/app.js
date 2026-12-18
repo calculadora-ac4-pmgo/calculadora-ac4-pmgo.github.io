@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v126
+   Calculadora AC4 — v127
    Módulo principal: estado, ligação dos módulos de interface (js/modules/ui/),
    render() e init(). Regras de negócio, formatação e agenda vivem em js/modules/.
    ========================================================================== */
@@ -50,7 +50,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   /* Versão da aplicação (sincronizada pelo tools/bump-version.mjs). Serve para
      carimbar o log de erros e detectar clientes presos em cache antigo:
      se __ac4Version no console divergir do rodapé/CHANGELOG, o SW não atualizou. */
-  const APP_VERSION = '126';
+  const APP_VERSION = '127';
 
   const STORAGE = {
     escalas:   'pmgoEscalas',
@@ -222,7 +222,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     }
     if (filtroBusca) {
       const corresponde = prepararBusca(filtroBusca);
-      lista = lista.filter((e) => corresponde(e.inicio, `${e.descricao || ''} ${labelOrigem(e.origem || 'AC4')}`));
+      lista = lista.filter((e) => corresponde(e.inicio, `${e.descricao || ''} ${labelOrigem(e.origem || 'AC4')}`, () => calcularEscala(e), e.qtdPm || 1));
     }
     return lista
       .map((e) => [parseDateTimeLocal(e.inicio) || new Date(e.inicio), e])
@@ -268,7 +268,10 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     if ($('metricResumoMobile')) {
       $('metricResumoMobile').textContent = `${fmtHoras(totMins)} · ${lista.length} escala${lista.length === 1 ? '' : 's'}`;
     }
-    $('btnClearAll').classList.toggle('hidden', escalas.length === 0);
+    $('btnClearAll').classList.toggle('hidden', filtrosAtivos || escalas.length === 0);
+    $('painelFiltros')?.classList.toggle('hidden', !filtrosAtivos);
+    if ($('resultadoFiltros')) $('resultadoFiltros').textContent = filtrosAtivos
+      ? `${lista.length} de ${escalas.length} · ${fmtHoras(totMins)} · ${fmtMoeda(totValor)}` : '';
     $('btnRepeatLast')?.classList.toggle('hidden', escalas.length === 0);
     renderPlanejamento(grupos);
     renderCalendario?.();
@@ -292,7 +295,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
             <rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>
           </svg>
-          <h3>Nenhuma escala lançada</h3>
+          <h3>${filtrosAtivos ? 'Nenhum resultado' : 'Nenhuma escala lançada'}</h3>
           <p>${escapeHTML(msg)}</p>
           ${botaoNova}
         </div>`;
