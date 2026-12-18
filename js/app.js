@@ -172,7 +172,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     lerQtdPm: formulario.lerQtdPm,
   });
   const { renderModelos } = modelosFavoritos;
-  const renderCalendario = criarCalendario({ $, estado });
+  let renderCalendario;
   const agendaDias = criarAgendaDias({
     $, on, estado, toast, dialogConfirmar, salvar, haptic, clonarEscalas, aposProximoPaint, cancelarEdicao, agendarEscalas,
     calcularEscala: (e) => calcularEscala(e), render: () => render(),
@@ -271,7 +271,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     $('btnClearAll').classList.toggle('hidden', escalas.length === 0);
     $('btnRepeatLast')?.classList.toggle('hidden', escalas.length === 0);
     renderPlanejamento(grupos);
-    renderCalendario();
+    renderCalendario?.();
     dinheiro.renderDinheiro(resultados);
     dinheiro.renderJaPassou();
     proxima.renderProximaEscala();
@@ -375,6 +375,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
 
   /* -------------------------------------------------------------- init */
   function init() {
+    renderCalendario = criarCalendario({ $, estado });
     initObservabilidade();
     initTema();
     carregar();
