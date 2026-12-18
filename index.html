@@ -15,11 +15,11 @@
   <!-- Preload da fonte principal — reduz reflow/CLS do font-swap da Inter -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <link rel="stylesheet" href="css/styles.css?v=125">
+  <link rel="stylesheet" href="css/styles.css?v=126">
   <!-- v102: baixa todos os módulos de uma vez, em vez de descobrir um nível de
        import por vez (cada nível custava uma ida e volta na rede do celular).
        Lista igual aos módulos do SHELL do sw.js (teste "Módulos pré-carregados"). -->
-  <link rel="modulepreload" href="js/app.js?v=125">
+  <link rel="modulepreload" href="js/app.js?v=126">
   <link rel="modulepreload" href="js/modules/formato.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/calculo.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/portarias.mjs" fetchpriority="low">
@@ -50,8 +50,8 @@
   <link rel="modulepreload" href="js/modules/ui/formulario.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/modelos.mjs" fetchpriority="low">
   <link rel="modulepreload" href="js/modules/ui/agenda-dias.mjs" fetchpriority="low">
-  <script src="js/theme.js?v=125"></script>
-  <script src="js/inicio-seguro.js?v=125" defer></script>
+  <script src="js/theme.js?v=126"></script>
+  <script src="js/inicio-seguro.js?v=126" defer></script>
 </head>
 <body>
 
@@ -555,8 +555,8 @@
         <h2>Escalas lançadas</h2>
         <div class="feed-tools">
           <label class="feed-filter" for="filtroBusca">
-            <span class="sr-only">Buscar por unidade</span>
-            <input class="control" id="filtroBusca" type="search" placeholder="Buscar unidade" autocomplete="off">
+            <span class="sr-only">Buscar por unidade, origem ou data de início, com ou sem ano</span>
+            <input class="control" id="filtroBusca" type="search" placeholder="Unidade ou data" enterkeyhint="search" autocomplete="off">
           </label>
           <label class="feed-filter" for="filtroMes">
             <span class="sr-only">Filtrar por mês</span>
@@ -631,7 +631,7 @@
         &copy; <span class="footer-year"></span> Weliton Pinheiro &mdash; Todos os direitos reservados.
       </p>
       <p class="site-footer-meta">
-        Calculadora AC4 &middot; PMGO &middot; v125 &middot;
+        Calculadora AC4 &middot; PMGO &middot; v126 &middot;
         <a href="#" id="footerNovidades" class="footer-link">Novidades</a> &middot;
         <a href="#" id="footerPrivacidade" class="footer-link">Privacidade</a> &middot;
         <a href="#" id="footerFeedback" class="footer-link">Feedback</a> &middot;
@@ -667,10 +667,10 @@
 
   <!-- Novidades: exibido uma única vez após cada atualização e sempre
        disponível pelo rodapé. A confirmação fica somente neste aparelho. -->
-  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="125" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
+  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="126" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
     <div class="whats-new-body">
       <div class="whats-new-topbar">
-        <span class="whats-new-badge">Nova versão <strong>v125</strong></span>
+        <span class="whats-new-badge">Nova versão <strong>v126</strong></span>
         <button class="btn-icon whats-new-close" id="novidadesFechar" type="button" aria-label="Fechar novidades">
           <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -680,8 +680,8 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.7 4.3L6 9l4.3 1.7L12 15l1.7-4.3L18 9l-4.3-1.7L12 3Z"/><path d="m19 15-.8 2.2L16 18l2.2.8L19 21l.8-2.2L22 18l-2.2-.8L19 15Z"/></svg>
         </span>
         <div>
-          <h2 id="novidadesTitle">Calendário de escalas</h2>
-          <p id="novidadesIntro">Consulte sua agenda sem iniciar um lançamento.</p>
+          <h2 id="novidadesTitle">Busca de escalas</h2>
+          <p id="novidadesIntro">Encontre uma escala pela data, unidade ou origem.</p>
         </div>
       </div>
       <ul class="whats-new-list">
@@ -689,19 +689,19 @@
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg>
           </span>
-          <div><strong>Consulte qualquer mês</strong><span>Abra Calendário de escalas acima da lista e toque em um dia para ver os horários.</span></div>
+          <div><strong>Busque pelo dia</strong><span>Digite 8/1 ou 08/01/2027 para buscar pela data de início.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
           </span>
-          <div><strong>Veja a virada do dia</strong><span>O calendário marca os dias em que a escala está em andamento, sem duplicar lançamentos.</span></div>
+          <div><strong>Combine data e origem</strong><span>Digite 08/01 DETRAN para ver só as escalas dessa origem que começaram no dia.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </span>
-          <div><strong>Leve os horários para a agenda</strong><span>Os convites usam o fuso de Goiás e o calendário do aparelho pode exibir o horário local equivalente.</span></div>
+          <div><strong>Use as palavras que lembrar</strong><span>Digite a unidade e a origem em qualquer ordem, mesmo sem acentos.</span></div>
         </li>
       </ul>
       <p class="whats-new-privacy">
@@ -1031,7 +1031,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=125"></script>
+  <script type="module" src="js/app.js?v=126"></script>
 
   <!-- Relatório profissional de impressão — populado pelo JS antes de window.print() -->
   <section id="printReport">
