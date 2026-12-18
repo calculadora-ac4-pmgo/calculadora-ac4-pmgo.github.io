@@ -1392,6 +1392,29 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await toque('#mobileLaunchClose', true);
   await navegar();
   ok('Rascunho coincidente sobrevive à recarga', (await ler()).rascunho === coincidente.rascunho);
+  // Operações do histórico não podem descartar nem modificar a nova escala.
+  await toque('#mobileAdd');
+  await toque('#toggleAdvanced', true);
+  await avaliar(`(() => {const $=id=>document.getElementById(id);for(const [id,valor] of [['escalaDescricao','Rascunho independente'],['escalaOrigem','DETRAN'],['escalaQtdPm','2'],['escalaTexto','sexta 18h']]){$(id).value=valor;$(id).dispatchEvent(new Event('input',{bubbles:true}));}return true;})()`);
+  const pendente = await ler();
+  await toque('#mobileLaunchClose', true);
+  await avaliar(`document.getElementById('btnClearAll').click(); true`);
+  await toque('#dialogOk');
+  await toque('#mobileAdd');
+  atual = await ler();
+  ok('Limpar histórico preserva todos os campos e ID do rascunho', JSON.parse(atual.historico).length === 0 && JSON.stringify({...atual,historico:pendente.historico}) === JSON.stringify(pendente));
+  await toque('#mobileLaunchClose', true);
+  await navegar();
+  ok('Rascunho sobrevive à recarga após limpar histórico', (await ler()).rascunho === pendente.rascunho);
+  // Restaurar um backup sintético pelo mesmo input utilizado no aplicativo.
+  await avaliar(`(() => {const dt=new DataTransfer();dt.items.add(new File([${JSON.stringify_PLACEHOLDER}], 'backup.json',{type:'application/json'}));const i=document.getElementById('restoreInput');i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  await toque('#dialogOk');
+  await toque('#mobileAdd');
+  atual = await ler();
+  ok('Restaurar backup preserva todos os campos e ID do rascunho', JSON.parse(atual.historico).length === 1 && JSON.stringify({...atual,historico:pendente.historico}) === JSON.stringify(pendente));
+  await toque('#mobileLaunchClose', true);
+  await navegar();
+  ok('Rascunho sobrevive à recarga após restaurar backup', (await ler()).rascunho === pendente.rascunho);
   console.log(`\n=== AC4-013 rascunho — ${largura}×${altura} ===`);
   console.table(passos);
   if (passos.some(p=>!p.ok)) falhou=true;
