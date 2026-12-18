@@ -1,5 +1,11 @@
 # Changelog
 
+## v124 — Contraste e acessibilidade do lançamento (AC4-015)
+
+- Contraste reforçado em rótulos, campos, resumo do término e valor nos dois temas. Mantida a cor de Adicionar.
+- Data e hora identificadas por início e término, com estado de erro também nos controles móveis. Foco visível por teclado.
+- Testes de contraste e atributos acessíveis nas duas larguras móveis. Sem mudança de valores ou dados.
+
 ## v123 — Adicionar em destaque e acesso com uma mão (AC4-014)
 
 - Botão de confirmação azul, com texto maior, contraste para os dois temas e valor flexível.

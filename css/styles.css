@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v123
+   Calculadora AC4 — v124
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -47,9 +47,12 @@
   --glass-border: #e3e9f1;
   --border: #dde4ee;
   --border-strong: #c3cfdd;
+  --field-edge: #75859b;
+  --time-summary: #056046;
+  --field-focus: #0755bf;
   --text: #122033;
-  --text-muted: #627286; /* AA: 4.54:1 sobre --bg (era #66778c, 4.23:1) */
-  --text-faint: #64707c; /* AA: 4.53:1 sobre --surface-3 (era #93a4b7, 2.55:1) */
+  --text-muted: #42546b;
+  --text-faint: #485a70;
   --primary: var(--navy-900);
   --primary-hover: var(--navy-800);
   --primary-soft: #e8eef7;
@@ -112,9 +115,12 @@
   --glass-border: #1d304a;
   --border: #20334d;
   --border-strong: #38506e;
+  --field-edge: #829bb9;
+  --time-summary: #6ee7b7;
+  --field-focus: #86c5ff;
   --text: #e8eef7;
-  --text-muted: #a5b4c7;
-  --text-faint: #73859d; /* AA: 4.59:1 sobre --surface escuro (era #71829a, 4.42:1) */
+  --text-muted: #bdcce0;
+  --text-faint: #b3c4da;
   --primary: #d6ad55;
   --primary-hover: #f2dd9b;
   --primary-soft: rgba(214, 173, 85, 0.14);
@@ -2669,6 +2675,23 @@ textarea.control { min-height: 74px; resize: vertical; }
 }
 @media (forced-colors: active) {
   #btnSubmit { border: 2px solid ButtonText; box-shadow: none; }
+}
+
+/* AC4-015: leitura e foco do lançamento em ambos os temas. */
+#formEscala .field .control { border-color: var(--field-edge); }
+#formEscala .field.invalid .control { border-color: var(--danger); }
+#formEscala .field-error { font-weight: 700; }
+#formEscala .mobile-datetime-part span { font-size: var(--fs-leitura); }
+#formEscala .fim-auto { color: var(--time-summary); }
+#formEscala .field.invalid .fim-auto { display: none; }
+#formEscala .launch-result-value { color: var(--time-summary); }
+#formEscala .quick-confirmacao { color: var(--text); }
+#formEscala :is(button, input, select):focus-visible {
+  outline: 3px solid var(--field-focus);
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  #formEscala :is(button, input, select):focus-visible { outline-color: Highlight; }
 }
 /* ===== SITE FOOTER ===== */
 .site-footer {

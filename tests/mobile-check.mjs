@@ -1348,6 +1348,44 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await toque('#durChips [data-horas="14"]', true);
   await toque('#toggleAdvanced', true);
   await avaliar(`(() => {const $=id=>document.getElementById(id);for(const [id,valor] of [['escalaDescricao','Unidade sintética'],['escalaOrigem','DETRAN'],['escalaQtdPm','2'],['escalaTexto','sexta 18h']]){$(id).value=valor;$(id).dispatchEvent(new Event('input',{bubbles:true}));}return true;})()`);
+  // AC4-015: medir as cores renderizadas, incluindo a borda contra o campo.
+  const leitura = await avaliar(`(async () => {
+    const $ = id => document.getElementById(id);
+    const lum = cor => cor.match(/[0-9.]+/g).slice(0,3).reduce((s,n,i) => {
+      const x = Number(n)/255;
+      return s + [0.2126,0.7152,0.0722][i]*(x<=0.04045?x/12.92:((x+0.055)/1.055)**2.4);
+    },0);
+    const contraste = (a,b) => (Math.max(lum(a),lum(b))+0.05)/(Math.min(lum(a),lum(b))+0.05);
+    const raiz = document.documentElement, anterior = raiz.getAttribute('data-theme');
+    const resultados = [];
+    try {
+      for (const tema of ['light','dark']) {
+        raiz.setAttribute('data-theme',tema);
+        await new Promise(r=>setTimeout(r,350));
+        const fundo = getComputedStyle($('launchPanel')).getPropertyValue('--surface').trim();
+        const amostra = document.createElement('span');
+        amostra.style.color = fundo;
+        document.body.append(amostra);
+        const base = getComputedStyle(amostra).color;
+        amostra.remove();
+        const campo = getComputedStyle($('escalaInicioHora'));
+        const botao = getComputedStyle($('btnSubmit'));
+        const rotulo = getComputedStyle(document.querySelector('.mobile-datetime-part span'));
+        resultados.push({tema,rotulo:contraste(rotulo.color,base),fim:contraste(getComputedStyle($('fimResumo')).color,base),
+          campo:contraste(campo.color,campo.backgroundColor),borda:contraste(campo.borderTopColor,campo.backgroundColor),
+          acao:contraste(botao.color,botao.backgroundColor),erro:contraste(getComputedStyle($('fimErro')).color,base)});
+      }
+    } finally {
+      if(anterior===null) raiz.removeAttribute('data-theme'); else raiz.setAttribute('data-theme',anterior);
+    }
+    return resultados;
+  })()`);
+  console.table(leitura);
+  for (const r of leitura) ok('Contraste de texto e borda no tema ' + r.tema, Math.min(r.rotulo,r.fim,r.campo,r.acao,r.erro)>=4.5 && r.borda>=3);
+  ok('Datas e horas têm nomes distintos e mensagens associadas', await avaliar(`['Inicio','Fim'].every(p=>['Data','Hora'].every(s=>{
+    const e=document.getElementById('escala'+p+s);
+    return e.getAttribute('aria-label')===s+' de '+(p==='Inicio'?'início':'término') && e.getAttribute('aria-errormessage')===(p==='Inicio'?'inicioErro':'fimErro');
+  }))`));
   const original = await ler();
   ok('Rascunho guardado; histórico intacto', !!original.rascunho && original.historico === antes && original.fim === '2027-01-09T08:00');
   const ergonomia = await avaliar(`(() => {
@@ -1431,6 +1469,12 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await toque('#mobileLaunchClose', true);
   await navegar();
   ok('Rascunho sobrevive à recarga após restaurar backup', (await ler()).rascunho === pendente.rascunho);
+  await toque('#mobileAdd');
+  await avaliar(`(() => {const f=document.getElementById('escalaFim');f.value='2027-01-08T17:00';f.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('btnSubmit').click();return true;})()`);
+  await espera(500);
+  ok('Término inválido sinalizado na data e hora', await avaliar(`['Data','Hora'].every(s=>document.getElementById('escalaFim'+s).getAttribute('aria-invalid')==='true') && document.getElementById('fimErro').getClientRects().length>0`));
+  await avaliar(`(() => {const f=document.getElementById('escalaFim');f.value='2027-01-09T08:00';f.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  ok('Correção manual remove o estado de erro', await avaliar(`['Data','Hora'].every(s=>document.getElementById('escalaFim'+s).getAttribute('aria-invalid')!=='true') && !document.getElementById('fimErro').getClientRects().length`));
   console.log(`\n=== AC4-013 rascunho — ${largura}×${altura} ===`);
   console.table(passos);
   if (passos.some(p=>!p.ok)) falhou=true;
