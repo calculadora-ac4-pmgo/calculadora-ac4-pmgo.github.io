@@ -640,6 +640,9 @@ export function criarFormulario(ctx) {
 
   function cancelarEdicao() {
     const eraEdicao = estado.editandoId !== null;
+    // Limpar ou restaurar o histórico sem edição ativa não é descartar um rascunho.
+    // Preservar tanto os campos atuais quanto a referência limpa original.
+    if (!eraEdicao && (idRascunho || rascunhoEmMemoria)) return;
     estado.editandoId = null;
     limparTextoEscala();
     setTituloSheet('Nova escala AC4');
