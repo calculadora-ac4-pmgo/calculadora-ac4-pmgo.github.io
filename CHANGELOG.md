@@ -1,5 +1,11 @@
 # Changelog
 
+## v122 — Rascunho local de nova escala (AC4-013)
+
+- Rascunho único, separado do histórico, recuperado ao reabrir o app; preserva início, término, duração, quantidade, unidade, origem e texto. Descarte explícito e recuperação sem criar escala automaticamente.
+- Proteção de armazenamento e identificação do rascunho para não reapresentar lançamento já salvo; sem serviços externos, sem mudança do calendário ou cálculo.
+- Escopo inicial: nova escala; edição de registros e seleção de lote não recebem persistência de rascunho nesta versão.
+
 ## v121 — Atualização sem mistura de versões (calendário no iPhone)
 
 - **Relato de campo (17/12, iPhone, após a v120):** ao tocar no dia 19 o horário não mudava. A captura mostrava o HTML/CSS da v120 (botão Desmarcar vermelho, dock) com o texto e o comportamento do `agenda-dias.mjs` da **v118** ("o horário de cada dia pode ser trocado logo abaixo", título do editor vazio, contador parado em "0 dias marcados"). O JavaScript antigo procurava elementos que não existem mais (`loteDiaTexto`), parava com erro a cada toque e nada era atualizado.

@@ -435,7 +435,7 @@ const ROTEIRO_MOBILE = `(async () => {
   ok('Stepper não passa de 1 (mínimo)', qtd.value === '1', qtd.value);
 
   // 13. título do sheet e ícones dos campos
-  ok('Título do sheet "Nova escala AC4"', document.getElementById('mobileLaunchTitle').textContent.trim() === 'Nova escala AC4');
+  ok('Título do sheet indica rascunho após preencher', document.getElementById('mobileLaunchTitle').textContent.trim() === 'Rascunho AC4');
   ok('Ícones dos campos visíveis no mobile', getComputedStyle(document.querySelector('#fieldInicio .field-ico')).display !== 'none');
 
   const pequenosSheet = menoresQue12();
@@ -1087,7 +1087,8 @@ const ROTEIRO_LOTE = `(async () => {
     await espera(100);
   }
   ok('falha ao gravar não anuncia "Escala adicionada."', vistos.length > 0 && !vistos.includes('Escala adicionada.') &&
-     vistos[0].startsWith('Não foi possível salvar'), vistos.join(' | '));
+     vistos.some(t => t.startsWith('Não foi possível salvar')) &&
+     vistos.some(t => t.startsWith('Não foi possível guardar o rascunho')), vistos.join(' | '));
 
   // v81: 1ª escala de outro mês abre a agenda naquele mês
   await lancar('2026-12-05T07:00', { duracao: '12' });
@@ -1166,9 +1167,12 @@ async function rodarViewport(cdp, sessionId, porta, largura, altura, roteiro, ti
     width: largura, height: altura, deviceScaleFactor: 2, mobile: true,
   }, sessionId);
   await cdp.enviar('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);
+  /* Roteiros independentes não herdam rascunho sintético do anterior. */
+  const { identifier } = await cdp.enviar('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.removeItem('pmgoRascunhoNovaEscala');" }, sessionId);
   const carregou = cdp.aguardarEvento('Page.loadEventFired');
   await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
   await carregou;
+  await cdp.enviar('Page.removeScriptToEvaluateOnNewDocument', { identifier }, sessionId);
   const avaliacao = await cdp.enviar('Runtime.evaluate', {
     expression: roteiro, awaitPromise: true, returnByValue: true,
   }, sessionId);
@@ -1195,9 +1199,11 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   await env('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 2, mobile: true });
   await env('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await env('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: escuro ? 'dark' : 'light' }] });
+  const { identifier } = await env('Page.addScriptToEvaluateOnNewDocument', {source:"localStorage.removeItem('pmgoRascunhoNovaEscala');"});
   const carregou = cdp.aguardarEvento('Page.loadEventFired');
   await env('Page.navigate', { url: `http://127.0.0.1:${porta}/` });
   await carregou;
+  await env('Page.removeScriptToEvaluateOnNewDocument', {identifier});
   await avaliar(`(async () => { for (let i = 0; i < 100 && !document.documentElement.classList.contains('app-ready'); i++) await new Promise((r) => setTimeout(r, 50));
     document.querySelectorAll('dialog[open]').forEach((d) => d.close()); localStorage.removeItem('pmgoEscalas'); return 1; })()`);
   const medir = (sel) => avaliar(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return null;
@@ -1289,6 +1295,136 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   if (passos.some((p) => !p.ok)) falhou = true;
 }
 
+
+/* AC4-013: toque por coordenadas, recarga real e histórico isolado. Os campos
+   nativos recebem valores sintéticos: o picker do dispositivo não é emulado. */
+async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
+  const env = (m, p = {}) => cdp.enviar(m, p, sessionId);
+  const espera = ms => new Promise(r => setTimeout(r, ms));
+  const avaliar = async expression => {
+    const r = await env('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  };
+  const passos = [];
+  const ok = (nome, cond) => passos.push({ nome, ok: !!cond });
+  const navegar = async () => {
+    const carregou = cdp.aguardarEvento('Page.loadEventFired');
+    await env('Page.navigate', { url: `http://127.0.0.1:${porta}/` });
+    await carregou;
+    await avaliar(`(async () => { for (let i=0;i<100&&!document.documentElement.classList.contains('app-ready');i++) await new Promise(r=>setTimeout(r,50)); document.querySelectorAll('dialog[open]').forEach(d=>d.close()); return true; })()`);
+  };
+  const toque = async (sel, rolar = false) => {
+    const medir = () => avaliar(`(() => {const el=document.querySelector(${JSON.stringify(sel)}); const r=el.getBoundingClientRect();const x=r.x+r.width/2,y=r.y+r.height/2;return {x,y,ok:r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&(document.elementFromPoint(x,y)===el||el.contains(document.elementFromPoint(x,y)))};})()`);
+    await espera(250);
+    let m = await medir();
+    for (let i=0;rolar&&!m.ok&&i<8;i++) {
+      const area=await avaliar(`(() => {const r=document.getElementById('launchPanel').getBoundingClientRect();const b=document.getElementById('btnSubmit').getBoundingClientRect();return {x:r.left+r.width/2,top:r.top+20,bottom:Math.min(r.bottom-100,b.top-10)};})()`);
+      const meio=(area.top+area.bottom)/2, delta=Math.min(110,(area.bottom-area.top)/3);
+      const de=meio+(m.y>meio?delta:-delta), ate=meio-(m.y>meio?delta:-delta);
+      await env('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:area.x,y:de}]});
+      for(let k=1;k<=10;k++){await env('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:area.x,y:de+(ate-de)*k/10}]});await espera(20);}
+      await env('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      await espera(300);
+      m=await medir();
+    }
+    ok(sel + ' tocável ≥44px', m.ok);
+    if (m.ok) {
+      await env('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:[{x:m.x,y:m.y}]});
+      await espera(50);
+      await env('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]});
+      await espera(350);
+    }
+  };
+  const ler = () => avaliar(`(() => {const $=id=>document.getElementById(id);return {inicio:$('escalaInicio').value,fim:$('escalaFim').value,dur:$('escalaDuracao').value,qtd:$('escalaQtdPm').value,origem:$('escalaOrigem').value,texto:$('escalaTexto').value,descricao:$('escalaDescricao').value,historico:localStorage.getItem('pmgoEscalas'),rascunho:localStorage.getItem('pmgoRascunhoNovaEscala'),titulo:$('mobileLaunchTitle').textContent};})()`);
+  await env('Emulation.setDeviceMetricsOverride', {width:largura,height:altura,deviceScaleFactor:2,mobile:true});
+  await env('Emulation.setTouchEmulationEnabled', {enabled:true,maxTouchPoints:5});
+  const {identifier} = await env('Page.addScriptToEvaluateOnNewDocument', {source:"localStorage.removeItem('pmgoRascunhoNovaEscala');localStorage.removeItem('pmgoEscalas');"});
+  await navegar();
+  await env('Page.removeScriptToEvaluateOnNewDocument', {identifier});
+  const antes = (await ler()).historico;
+  await toque('#mobileAdd');
+  await avaliar(`(() => {const $=id=>document.getElementById(id);$('escalaInicio').value='2027-01-08T18:00';$('escalaInicio').dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  await toque('#durChips [data-horas="14"]', true);
+  await toque('#toggleAdvanced', true);
+  await avaliar(`(() => {const $=id=>document.getElementById(id);for(const [id,valor] of [['escalaDescricao','Unidade sintética'],['escalaOrigem','DETRAN'],['escalaQtdPm','2'],['escalaTexto','sexta 18h']]){$(id).value=valor;$(id).dispatchEvent(new Event('input',{bubbles:true}));}return true;})()`);
+  const original = await ler();
+  ok('Rascunho guardado; histórico intacto', !!original.rascunho && original.historico === antes && original.fim === '2027-01-09T08:00');
+  await toque('#mobileLaunchClose', true);
+  await toque('#mobileAdd');
+  let atual = await ler();
+  ok('Fechar e reabrir mantém todos os campos', JSON.stringify(atual) === JSON.stringify(original));
+  await navegar();
+  await toque('#mobileAdd');
+  atual = await ler();
+  ok('Recarga mantém início, término, duração, unidade, quantidade, origem e texto', JSON.stringify(atual) === JSON.stringify(original));
+  await toque('#btnDescartarRascunho', true);
+  await toque('#dialogCancel');
+  ok('Cancelar descarte preserva rascunho', (await ler()).rascunho === original.rascunho);
+  await toque('#btnDescartarRascunho', true);
+  await toque('#dialogOk');
+  atual = await ler();
+  ok('Descarte explícito limpa rascunho e mantém histórico', atual.rascunho === null && atual.historico === antes && atual.fim === '' && atual.descricao === '' && atual.qtd === '1');
+  await avaliar(`(() => {const i=document.getElementById('escalaInicio');i.value='2027-01-08T18:00';i.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  await toque('#durChips [data-horas="14"]', true);
+  const id = JSON.parse((await ler()).rascunho).id;
+  await toque('#btnSubmit', true);
+  await espera(400);
+  atual = await ler();
+  ok('Somente confirmar cria uma escala, com ID do rascunho', JSON.parse(atual.historico).length === 1 && JSON.parse(atual.historico)[0].id === id && atual.rascunho === null);
+  await navegar();
+  ok('Rascunho lançado não reaparece após recarregar', (await ler()).rascunho === null && JSON.parse((await ler()).historico).length === 1);
+  // O intervalo manual pode coincidir exatamente com uma escala existente.
+  // Cancelar a edição dessa escala não pode redefinir a referência limpa.
+  await toque('#mobileAdd');
+  await avaliar(`(() => {const $=id=>document.getElementById(id);$('escalaInicio').value='2027-01-08T18:00';$('escalaInicio').dispatchEvent(new Event('change',{bubbles:true}));$('escalaFim').value='2027-01-09T08:00';$('escalaFim').dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  const coincidente = await ler();
+  ok('Rascunho manual coincidente tem ID independente', !!coincidente.rascunho && JSON.parse(coincidente.rascunho).id !== id && coincidente.dur === '');
+  await toque('#mobileLaunchClose', true);
+  await avaliar(`(() => {const e=document.querySelector('[data-acao="editar"][data-id="' + JSON.parse(localStorage.getItem('pmgoEscalas'))[0].id + '"]');if(!e)throw Error('Editar escala não encontrado');e.click();return true;})()`);
+  await espera(400);
+  ok('Edição existente aberta', (await ler()).titulo === 'Editar escala');
+  await avaliar(`(() => {document.getElementById('btnCancelEdit').click();return true;})()`);
+  await espera(400);
+  await toque('#mobileAdd');
+  atual = await ler();
+  ok('Cancelar edição preserva rascunho coincidente e histórico', atual.rascunho === coincidente.rascunho && atual.historico === coincidente.historico && atual.inicio === coincidente.inicio && atual.fim === coincidente.fim);
+  await toque('#mobileLaunchClose', true);
+  await navegar();
+  ok('Rascunho coincidente sobrevive à recarga', (await ler()).rascunho === coincidente.rascunho);
+  // Operações do histórico não podem descartar nem modificar a nova escala.
+  await toque('#mobileAdd');
+  await toque('#toggleAdvanced', true);
+  await avaliar(`(() => {const $=id=>document.getElementById(id);for(const [id,valor] of [['escalaDescricao','Rascunho independente'],['escalaOrigem','DETRAN'],['escalaQtdPm','2'],['escalaTexto','sexta 18h']]){$(id).value=valor;$(id).dispatchEvent(new Event('input',{bubbles:true}));}return true;})()`);
+  if (await avaliar("document.getElementById('toggleAdvanced').getAttribute('aria-expanded') === 'true'")) await toque('#toggleAdvanced', true);
+  const pendente = await ler();
+  ok('Detalhes recolhidos com dados preenchidos', JSON.parse(pendente.rascunho).detalhes === false && pendente.descricao === 'Rascunho independente');
+  await toque('#mobileLaunchClose', true);
+  await avaliar(`document.getElementById('btnClearAll').click(); true`);
+  await toque('#dialogOk');
+  await toque('#mobileAdd');
+  atual = await ler();
+  ok('Limpar histórico preserva todos os campos e ID do rascunho', JSON.parse(atual.historico).length === 0 && JSON.stringify({...atual,historico:pendente.historico}) === JSON.stringify(pendente));
+  await toque('#mobileLaunchClose', true);
+  await navegar();
+  ok('Rascunho sobrevive à recarga após limpar histórico', (await ler()).rascunho === pendente.rascunho);
+  // Restaurar um backup sintético pelo mesmo input utilizado no aplicativo.
+  await avaliar(`(() => {const dt=new DataTransfer();dt.items.add(new File([${JSON.stringify(pendente.historico)}], 'backup.json',{type:'application/json'}));const i=document.getElementById('restoreInput');i.files=dt.files;i.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
+  await toque('#dialogOk');
+  const aposRestaurar = await ler();
+  await toque('#mobileAdd');
+  atual = await ler();
+  ok('Backup restaura a escala original sem alterar o rascunho antes da abertura', aposRestaurar.rascunho === pendente.rascunho && JSON.parse(aposRestaurar.historico)[0]?.id === id);
+  ok('Detalhes continuam recolhidos após restaurar e reabrir', await avaliar("document.getElementById('toggleAdvanced').getAttribute('aria-expanded') === 'false'"));
+  ok('Restaurar backup preserva todos os campos e ID do rascunho', JSON.parse(atual.historico).length === 1 && JSON.stringify({...atual,historico:pendente.historico}) === JSON.stringify(pendente));
+  await toque('#mobileLaunchClose', true);
+  await navegar();
+  ok('Rascunho sobrevive à recarga após restaurar backup', (await ler()).rascunho === pendente.rascunho);
+  console.log(`\n=== AC4-013 rascunho — ${largura}×${altura} ===`);
+  console.table(passos);
+  if (passos.some(p=>!p.ok)) falhou=true;
+}
+
 try {
   chrome = await lancarChrome(acharChrome(), perfil);
   const cdp = await conectarCDP(chrome.wsUrl);
@@ -1341,6 +1477,10 @@ try {
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1',
   }, sessionId);
   await rodarViewport(cdp, sessionId, porta, 390, 844, ROTEIRO_IOS, 'iPhone (instalação PWA)');
+
+  await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
+  await rodarRascunho(cdp, sessionId, porta, 360, 640);
+  await rodarRascunho(cdp, sessionId, porta, 393, 852);
 
   console.log(falhou ? '\nVALIDAÇÃO MOBILE FALHOU.' : '\nVALIDAÇÃO MOBILE OK — todos os critérios atendidos.');
   process.exitCode = falhou ? 1 : 0;

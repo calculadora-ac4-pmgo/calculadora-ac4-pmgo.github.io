@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { calcularEscala, regraNormativaParaData, TABELA_OFICIAL, tabelaParaData } from '../js/modules/calculo.mjs';
+import { lerRascunhoNovaEscala } from '../js/modules/ui/formulario.mjs';
 import { NORMAS, normaParaData, normaAtual, citacaoNorma } from '../js/modules/portarias.mjs';
 import { aplicarNorma, desserializarEscalas, detectarConflitos, prepararDetectorConflitos, normalizarEscala, STORAGE_SCHEMA_VERSION } from '../js/modules/persistencia.mjs';
 
@@ -73,6 +74,22 @@ const rodar = (nome, fn) => {
     falhou = true;
   }
 };
+
+rodar('AC4-013 — leitura defensiva de rascunho', () => {
+  const campos = Object.fromEntries(['escalaInicio','escalaFim','escalaDuracao','escalaInicioData','escalaInicioHora',
+    'escalaFimData','escalaFimHora','escalaQtdPm','escalaDescricao','escalaOrigem','escalaTexto'].map(id => [id, '']));
+  Object.assign(campos, { escalaInicio: '2027-01-08T18:00', escalaDescricao: 'Unidade sintética', outroCampo: 'ignorar' });
+  const r = {versao:1,id:'rascunho-sintetico',campos,detalhes:true};
+  const valido = lerRascunhoNovaEscala(JSON.stringify(r));
+  const falhas = [
+    [valido?.id === r.id && valido.campos.escalaInicio === campos.escalaInicio && !('outroCampo' in valido.campos), 'allowlist e dados parciais'],
+    [lerRascunhoNovaEscala('{') === null && lerRascunhoNovaEscala(null) === null, 'JSON inválido'],
+    [lerRascunhoNovaEscala(JSON.stringify({...r, versao:2})) === null, 'versão desconhecida'],
+    [lerRascunhoNovaEscala(JSON.stringify({...r, campos:{...campos, escalaTexto: 'x'.repeat(81)}})) === null, 'limite de tamanho'],
+    [lerRascunhoNovaEscala(JSON.stringify({...r, campos:{...campos, escalaQtdPm: 2}})) === null, 'tipo errado'],
+  ].filter(([ok])=>!ok).map(([,nome])=>nome);
+  return falhas.length ? falhas : 'RASCUNHO OK (5 casos)';
+});
 
 rodar('__ac4Testes (regras de cálculo AC4)', globalThis.__ac4Testes);
 rodar('__ac4TestesExtras (CSV injection + invariantes)', globalThis.__ac4TestesExtras);

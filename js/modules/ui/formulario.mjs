@@ -64,6 +64,20 @@ export function intervaloDiaRapido(inicio, fim, duracao, dia, horaPadrao = '07:0
   return { inicio: novo, fim: horas > 0 ? calcularTerminoPorDuracao(novo, horas) : '' };
 }
 
+/* Rascunho de nova escala: campos permitidos, nunca parte do histórico ou backup. */
+const CAMPOS_RASCUNHO = ['escalaInicio', 'escalaFim', 'escalaDuracao', 'escalaInicioData', 'escalaInicioHora',
+  'escalaFimData', 'escalaFimHora', 'escalaQtdPm', 'escalaDescricao', 'escalaOrigem', 'escalaTexto'];
+const CHAVE_RASCUNHO = 'pmgoRascunhoNovaEscala';
+
+export function lerRascunhoNovaEscala(bruto) {
+  try {
+    const r = JSON.parse(bruto);
+    if (r?.versao !== 1 || typeof r.id !== 'string' || !r.id || r.id.length > 120 ||
+        !r.campos || !CAMPOS_RASCUNHO.every((id) => typeof r.campos[id] === 'string' && r.campos[id].length <= 80)) return null;
+    return { id: r.id, campos: Object.fromEntries(CAMPOS_RASCUNHO.map((id) => [id, r.campos[id]])), detalhes: r.detalhes === true };
+  } catch { return null; }
+}
+
 export function criarFormulario(ctx) {
   const { $, on, estado, toast, dialogConfirmar, haptic, salvar, render, calcularEscala, clonarEscalas,
     aposProximoPaint, esperarProximoPaint, pedirArmazenamentoPersistente, mostrarInstalacaoAposConversao,
@@ -75,8 +89,99 @@ export function criarFormulario(ctx) {
   const rascunhoAtual = () => JSON.stringify([...document.querySelectorAll('#launchPanel input, #launchPanel select, #launchPanel textarea')]
     .map(el => [el.id, el.value]));
   let rascunhoLimpo = null;
-  const marcarRascunhoLimpo = () => { rascunhoLimpo = rascunhoAtual(); };
+  const camposRascunho = () => Object.fromEntries(CAMPOS_RASCUNHO.map(id => [id, $(id)?.value || '']));
+  let camposLimpos = null;
+  let brutoRascunho = null;
+  let idRascunho = null;
+  let avisoStorage = false;
+  let rascunhoEmMemoria = false;
+  const marcarRascunhoLimpo = () => {
+    rascunhoLimpo = rascunhoAtual();
+    camposLimpos = JSON.stringify(camposRascunho());
+  };
   const rascunhoAlterado = () => rascunhoLimpo !== null && rascunhoAtual() !== rascunhoLimpo;
+
+  function sinalizarRascunho(ativo) {
+    $('btnDescartarRascunho')?.classList.toggle('hidden', !ativo);
+    if (estado.editandoId === null) setTituloSheet(ativo ? 'Rascunho AC4' : 'Nova escala AC4');
+  }
+
+  /* Escrita pequena e síncrona após a ação: não depende do unload no iOS.
+     Não substituir a versão de outra aba; falhas não impedem o lançamento. */
+  function persistirRascunho() {
+    if (estado.editandoId !== null || estado.submetendo || camposLimpos === null) return false;
+    const campos = camposRascunho();
+    if (JSON.stringify(campos) === camposLimpos) {
+      if (idRascunho) limparRascunho();
+      rascunhoEmMemoria = false;
+      return false;
+    }
+    rascunhoEmMemoria = true;
+    try {
+      if (localStorage.getItem(CHAVE_RASCUNHO) !== brutoRascunho) throw new Error('Rascunho alterado em outra aba');
+      const id = idRascunho || gerarIdEscala();
+      const novo = JSON.stringify({ versao: 1, id, campos, detalhes: $('toggleAdvanced')?.getAttribute('aria-expanded') === 'true' });
+      if (novo !== brutoRascunho) localStorage.setItem(CHAVE_RASCUNHO, novo);
+      brutoRascunho = novo;
+      idRascunho = id;
+      avisoStorage = false;
+      sinalizarRascunho(true);
+      return true;
+    } catch {
+      if (!avisoStorage) toast('Não foi possível guardar o rascunho neste aparelho. Confira antes de fechar.', { erro: true });
+      avisoStorage = true;
+      return false;
+    }
+  }
+
+  function limparRascunho({ exigirRemocao = false } = {}) {
+    try {
+      if (localStorage.getItem(CHAVE_RASCUNHO) === brutoRascunho) localStorage.removeItem(CHAVE_RASCUNHO);
+    } catch {
+      if (exigirRemocao) { toast('Não foi possível descartar o rascunho. Tente novamente.', { erro: true }); return false; }
+      /* O ID da escala salva impede restauração caso a remoção falhe. */
+    }
+    idRascunho = null;
+    brutoRascunho = null;
+    rascunhoEmMemoria = false;
+    sinalizarRascunho(false);
+    return true;
+  }
+
+  function restaurarRascunho() {
+    if (estado.editandoId !== null) return false;
+    try { brutoRascunho = localStorage.getItem(CHAVE_RASCUNHO); } catch { return false; }
+    const r = lerRascunhoNovaEscala(brutoRascunho);
+    if (!r || estado.escalas.some(e => e.id === r.id)) {
+      if (brutoRascunho) limparRascunho();
+      return false;
+    }
+    idRascunho = r.id;
+    CAMPOS_RASCUNHO.forEach(id => { if ($(id)) $(id).value = r.campos[id]; });
+    // Campos preenchidos também podem pertencer a um painel recolhido pelo usuário.
+    setDetalhesAvancados(r.detalhes);
+    atualizarDiasRapidos();
+    atualizarResumoFim();
+    atualizarChipsDuracao();
+    atualizarResumoLancamento();
+    sinalizarRascunho(true);
+    return true;
+  }
+
+  async function descartarRascunho() {
+    const ok = await dialogConfirmar('Descartar os campos desta nova escala? Nenhum lançamento gravado será removido.', { textoOk: 'Descartar' });
+    if (!ok) return;
+    if (!limparRascunho({ exigirRemocao: true })) return;
+    cancelarEdicao();
+    $('escalaInicio').value = inicioPadrao(estado.escalas);
+    $('escalaFim').value = '';
+    $('escalaDuracao').value = '';
+    sincronizarTodosControlesDataHora();
+    atualizarResumoFim();
+    atualizarChipsDuracao();
+    atualizarResumoLancamento();
+    marcarRascunhoLimpo();
+  }
 
   function setDetalhesAvancados(aberto) {
     document.querySelectorAll('.advanced-field').forEach((el) => el.classList.toggle('hidden', !aberto));
@@ -223,6 +328,7 @@ export function criarFormulario(ctx) {
 
   function fecharPainelLancamentoMobile({ devolverFoco = true } = {}) {
     if (!estado.sheetAberto) return;
+    persistirRascunho();
     setMobileSheetOpen(false);
     /* O botão fica ativo de novo junto com o fundo, no frame seguinte (v102). */
     if (devolverFoco) aposProximoPaint(() => { if (!estado.sheetAberto) $('mobileAdd')?.focus(); });
@@ -270,6 +376,7 @@ export function criarFormulario(ctx) {
     /* Reentrância: duplo toque/Ctrl+Enter repetido não deve processar duas vezes.
        O botão é desabilitado no clique e reabilitado no finally. */
     if (estado.submetendo) return;
+    persistirRascunho();
     estado.submetendo = true;
     const btn = $('btnSubmit');
     if (btn) btn.disabled = true;
@@ -317,7 +424,12 @@ export function criarFormulario(ctx) {
         /* v83: sai da edição só depois de gravar (falha de gravação não perde o que foi digitado). */
         aviso = () => { cancelarEdicao(); toast('Escala atualizada.'); };
       } else {
-        const idNovo = gerarIdEscala();
+        const idNovo = idRascunho || gerarIdEscala();
+        if (estado.escalas.some(e => e.id === idNovo)) {
+          toast('Este rascunho já foi lançado. Confira o histórico.', { erro: true });
+          limparRascunho();
+          return;
+        }
         estado.escalas.push({ id: idNovo, ...dados, status: 'planejada', tabela: tabelaParaData(dados.inicio) || TABELA_OFICIAL });
         /* v83: limpa os campos só depois de gravar. v79: atalho para lançar em outros dias. */
         aviso = () => {
@@ -331,7 +443,7 @@ export function criarFormulario(ctx) {
       if (!salvar()) { estado.escalas = escalasAntes; render(); return; }
       /* O aviso só sai depois de gravar de verdade (v80). */
       aviso();
-      marcarRascunhoLimpo();
+      if (novoRegistro) { limparRascunho(); marcarRascunhoLimpo(); }
       render();
       /* v81: a 1ª escala do mês abre a agenda para marcar os outros dias. */
       if (novoRegistro && primeiraDoMes(estado.escalas, estado.escalas[estado.escalas.length - 1])) {
@@ -350,7 +462,9 @@ export function criarFormulario(ctx) {
   function editarEscala(id) {
     const e = estado.escalas.find((x) => x.id === id);
     if (!e) return;
+    persistirRascunho();
     estado.editandoId = id;
+    sinalizarRascunho(false);
     $('escalaInicio').value = e.inicio;
     $('escalaFim').value   = e.fim;
     if ($('escalaDuracao')) $('escalaDuracao').value = '';
@@ -526,6 +640,10 @@ export function criarFormulario(ctx) {
   }
 
   function cancelarEdicao() {
+    const eraEdicao = estado.editandoId !== null;
+    // Limpar ou restaurar o histórico sem edição ativa não é descartar um rascunho.
+    // Preservar tanto os campos atuais quanto a referência limpa original.
+    if (!eraEdicao && (idRascunho || rascunhoEmMemoria)) return;
     estado.editandoId = null;
     limparTextoEscala();
     setTituloSheet('Nova escala AC4');
@@ -540,7 +658,15 @@ export function criarFormulario(ctx) {
       $(f).querySelector('.control')?.removeAttribute('aria-invalid');
     });
     atualizarResumoLancamento();
-    marcarRascunhoLimpo();
+    if (eraEdicao) {
+      idRascunho = null;
+      rascunhoEmMemoria = false;
+      // Preservar a referência da nova escala enquanto existir um rascunho.
+      // O intervalo da escala editada não é a referência do rascunho.
+      if (!restaurarRascunho()) marcarRascunhoLimpo();
+    } else {
+      marcarRascunhoLimpo();
+    }
   }
 
   function duplicarEscala(id) {
@@ -607,6 +733,14 @@ export function criarFormulario(ctx) {
   }
 
   function ligarEventos() {
+    on('btnDescartarRascunho', 'click', descartarRascunho);
+    for (const tipo of ['input', 'change', 'click']) {
+      on('launchPanel', tipo, () => { if (!isMobileViewport() || estado.sheetAberto) persistirRascunho(); });
+    }
+    window.addEventListener('pagehide', () => { if (!isMobileViewport() || estado.sheetAberto) persistirRascunho(); });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && (!isMobileViewport() || estado.sheetAberto)) persistirRascunho();
+    });
     on('formEscala', 'submit', (ev) => { ev.preventDefault(); submeterFormulario(); });
     on('btnCancelEdit', 'click', () => {
       cancelarEdicao();
@@ -622,10 +756,11 @@ export function criarFormulario(ctx) {
            primeiro frame já contém os dados corretos e não existe callback
            tardio que possa sobrescrever um horário informado pelo usuário.
            A operação cara de tornar o fundo inerte continua pós-paint. */
-        if (estado.editandoId === null) {
+        if (estado.editandoId === null && (idRascunho || rascunhoEmMemoria || restaurarRascunho())) {
+          persistirRascunho();
+          atualizarResumoLancamento();
+        } else if (estado.editandoId === null) {
           setTituloSheet('Nova escala AC4');
-          /* Se houver detalhes de um preenchimento anterior, não os esconde.
-             Recuperação integral de rascunhos fica no AC4-013. */
           setDetalhesAvancados(!!$('escalaDescricao')?.value.trim() || $('escalaOrigem')?.value !== 'AC4');
           $('escalaInicio').value = inicioPadrao(estado.escalas);
           sincronizarControlesDataHora('escalaInicio');
@@ -633,6 +768,7 @@ export function criarFormulario(ctx) {
             sincronizarControlesDataHora('escalaFim');
             atualizarResumoLancamento();
           }
+          marcarRascunhoLimpo();
         } else {
           atualizarResumoLancamento();
         }
@@ -790,6 +926,6 @@ export function criarFormulario(ctx) {
     validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento,
     sincronizarTodosControlesDataHora, aplicarPartesDataHora, atualizarChipsDuracao, duplicarEscala,
     removerEscala, limparTudo, atualizarStatusEscala, atualizarResumoFim, lerQtdPm, preencherHorarios, ligarEventos,
-    rascunhoAtual, rascunhoAlterado, marcarRascunhoLimpo,
+    rascunhoAtual, rascunhoAlterado, marcarRascunhoLimpo, restaurarRascunho, persistirRascunho,
   };
 }
