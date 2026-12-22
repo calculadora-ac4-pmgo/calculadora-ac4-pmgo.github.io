@@ -65,7 +65,7 @@
 .planning-total strong { color: var(--text); font-size: var(--fs-leitura); font-weight: 850; }
 .planning-total small { color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 700; }
 .planning-comparison { padding: 8px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 750; white-space: nowrap; }
-.planning-comparison.is-up { background: color-mix(in srgb, var(--green-600) 13%, var(--surface)); color: var(--green-700); }
+.planning-comparison.is-up { background: color-mix(in srgb, var(--green-600) 13%, var(--surface)); color: var(--valor-texto); }
 .planning-comparison.is-down { background: var(--info-soft); color: var(--info-text); }
 .planning-toggle { display: none; }
 .planning-progress { margin-top: 16px; }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v127
+   Calculadora AC4 — v128
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -34,6 +34,7 @@
   --gold-300: #f2dd9b;
   --green-600: #059669;
   --green-700: #047857;
+  --valor-texto: var(--green-700); /* verde de texto: ≥ 4,5:1 nas superfícies (v128) */
   --blue-600: #2563eb;
   --red-600: #dc2626;
 
@@ -59,6 +60,7 @@
   --primary-text: #12335d;
   --danger: var(--red-600);
   --danger-soft: #fee2e2;
+  --danger-forte: #b91c1c; /* vermelho de texto sobre --danger-soft (v128) */
   --warn-soft: #fff8e6;
   --warn-text: #7a4f08;
   --info-soft: #eaf2ff;
@@ -105,6 +107,7 @@
 }
 
 [data-theme="dark"] {
+  --valor-texto: #34d399;
   --bg: #07111f;
   --surface: #0d1b2e;
   --surface-2: #111f34;
@@ -127,6 +130,7 @@
   --primary-text: #f2dd9b;
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.15);
+  --danger-forte: var(--danger);
   --warn-soft: rgba(214, 173, 85, 0.15);
   --warn-text: #f2dd9b;
   --info-soft: rgba(37, 99, 235, 0.18);
@@ -567,7 +571,7 @@ textarea.control { min-height: 74px; resize: vertical; }
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  color: var(--green-600);
+  color: var(--valor-texto);
   font-size: var(--fs-leitura);
   font-weight: 700;
 }
@@ -654,7 +658,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 .launch-result:not(.is-empty) .launch-result-empty { display: none; }
 .launch-result-value {
   max-width: 100%;
-  color: var(--green-700);
+  color: var(--valor-texto);
   font-size: clamp(2.15rem, 11vw, 3.15rem);
   font-weight: 900;
   line-height: 1;
@@ -720,7 +724,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 }
 .texto-escala-msg {
   margin-top: 6px;
-  color: var(--green-600);
+  color: var(--valor-texto);
   font-size: var(--fs-leitura);
   font-weight: 700;
 }
@@ -794,7 +798,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 .planning-total strong { color: var(--text); font-size: var(--fs-leitura); font-weight: 850; }
 .planning-total small { color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 700; }
 .planning-comparison { padding: 8px 10px; border-radius: 999px; background: var(--surface-2); color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 750; white-space: nowrap; }
-.planning-comparison.is-up { background: color-mix(in srgb, var(--green-600) 13%, var(--surface)); color: var(--green-700); }
+.planning-comparison.is-up { background: color-mix(in srgb, var(--green-600) 13%, var(--surface)); color: var(--valor-texto); }
 .planning-comparison.is-down { background: var(--info-soft); color: var(--info-text); }
 .planning-toggle { display: none; }
 .planning-progress { margin-top: 16px; }
@@ -1083,10 +1087,10 @@ textarea.control { min-height: 74px; resize: vertical; }
   display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px;
   border-radius: var(--radius-md); background: var(--info-soft); color: var(--info-text);
 }
-.proxima-escala.is-andamento .proxima-icone { background: color-mix(in srgb, var(--green-600) 15%, var(--surface)); color: var(--green-700); }
+.proxima-escala.is-andamento .proxima-icone { background: color-mix(in srgb, var(--green-600) 15%, var(--surface)); color: var(--valor-texto); }
 .proxima-textos { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
 .proxima-rotulo { color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-.proxima-escala.is-andamento .proxima-rotulo { color: var(--green-700); }
+.proxima-escala.is-andamento .proxima-rotulo { color: var(--valor-texto); }
 .proxima-quando { font-size: 1rem; font-weight: 850; color: var(--text); }
 .proxima-detalhe { color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .proxima-seta { flex-shrink: 0; color: var(--text-muted); }
@@ -1187,7 +1191,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 .table-total-row td { background: var(--surface-2); font-weight: 700; border-top: 2px solid var(--border); font-size: var(--fs-leitura); }
 .escala-table strong { display: block; font-size: 0.9rem; overflow-wrap: anywhere; }
 .table-note { display: block; margin-top: 3px; color: var(--text-faint); font-size: var(--fs-leitura); }
-.value-cell { color: var(--green-600) !important; font-weight: 800; white-space: nowrap; }
+.value-cell { color: var(--valor-texto) !important; font-weight: 800; white-space: nowrap; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip {
   display: inline-flex;
@@ -1201,7 +1205,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 }
 .chip-blue    { background: #e8f0ff; color: var(--blue-600); }
 .chip-green   { background: #dcfce7; color: var(--green-700); }
-.chip-red     { background: var(--danger-soft); color: var(--danger); }
+.chip-red     { background: var(--danger-soft); color: var(--danger-forte); }
 .chip-night   { background: var(--info-soft); color: var(--info-text); }
 .chip-day     { background: var(--surface-3); color: var(--text-muted); }
 .chip-neutral { background: var(--surface-3); color: var(--text-muted); border: 1px solid var(--border); }
@@ -1261,7 +1265,7 @@ textarea.control { min-height: 74px; resize: vertical; }
   text-transform: uppercase;
 }
 .mobile-bar-total .value {
-  color: var(--green-600);
+  color: var(--valor-texto);
   font-size: 1.12rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
@@ -1418,7 +1422,7 @@ textarea.control { min-height: 74px; resize: vertical; }
   font-size: var(--fs-leitura);
   line-height: 1.4;
 }
-.whats-new-privacy .icon { flex: 0 0 auto; margin-top: 1px; color: var(--green-700); }
+.whats-new-privacy .icon { flex: 0 0 auto; margin-top: 1px; color: var(--valor-texto); }
 .whats-new-actions { justify-content: flex-end; gap: 10px; margin-top: 20px; }
 .whats-new-actions .btn { min-height: 44px; }
 
@@ -1521,7 +1525,7 @@ textarea.control { min-height: 74px; resize: vertical; }
   display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
   margin: 12px 0 0; color: var(--text); font-size: var(--fs-leitura); font-weight: 800;
 }
-.valor-total-linha strong { color: var(--green-600); font-size: 1.25rem; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.valor-total-linha strong { color: var(--valor-texto); font-size: 1.25rem; font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .valor-nota { margin: 10px 0 18px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 600; line-height: 1.4; }
 /* ===== REPETIR A SEMANA (v95): conferência com marcar/desmarcar ===== */
 .repetir-lista { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--border); max-height: 46vh; overflow-y: auto; }
@@ -1603,7 +1607,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 }
 .agenda-item:hover { background: var(--surface-3); border-color: var(--border-strong); }
 .agenda-item.aberta { opacity: 0.55; }
-.agenda-item.aberta::after { content: '✓'; color: var(--green-700); font-weight: 800; }
+.agenda-item.aberta::after { content: '✓'; color: var(--valor-texto); font-weight: 800; }
 
 /* ===== AVISO DE PRIVACIDADE ===== */
 .privacidade-texto { display: grid; gap: 10px; margin-bottom: 18px; }
@@ -2329,7 +2333,7 @@ textarea.control { min-height: 74px; resize: vertical; }
   }
   .ec-money,
   .ec-total {
-    color: var(--green-700);
+    color: var(--valor-texto);
     font-size: 1.16rem;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -2337,8 +2341,6 @@ textarea.control { min-height: 74px; resize: vertical; }
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  [data-theme="dark"] .ec-money,
-  [data-theme="dark"] .ec-total { color: #34d399; }
   .ec-qtd { margin-top: 4px; color: var(--text); font-size: var(--fs-leitura); font-weight: 750; }
   .ec-per-pm { margin-top: 1px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 600; white-space: nowrap; }
   .ec-card-actions {
