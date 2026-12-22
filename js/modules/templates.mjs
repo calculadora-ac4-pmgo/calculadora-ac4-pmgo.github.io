@@ -125,7 +125,7 @@ export const cardEscalaHTML = (e, r) => {
               <div class="ec-duration">${escapeHTML(duracaoLinha)}${unidade ? ` <span class="ec-unit">· ${escapeHTML(unidade)}</span>` : ''}</div>
             </div>
           </div>
-          <button type="button" class="ec-card-amount ec-valor-btn" data-acao="explicar" data-id="${escapeHTML(String(e.id))}" aria-label="${escapeHTML(fmtMoedaLinha(valorTotal))}. Ver como o valor foi calculado">
+          <button type="button" class="ec-card-amount ec-valor-btn" data-acao="explicar" data-id="${escapeHTML(String(e.id))}">
             ${qtd === 1
               ? `<span class="ec-money">${fmtMoedaLinha(r.valorCentavos)}</span>`
               : `<span class="ec-total">${fmtMoedaLinha(valorTotal)}</span>

@@ -1257,6 +1257,38 @@ const resultadoPisoFonte = await (async () => {
 })();
 rodar('Piso de fonte (R6)', () => resultadoPisoFonte);
 
+/* v128: o verde #059669 em letra dava 3,76:1 no tema claro (auditoria AC4-030). */
+rodar('Contraste do verde e do vermelho de texto (v128)', () => {
+  const pasta = new URL('../css/src/', import.meta.url);
+  const base = readFileSync(new URL('00-base.css', pasta), 'utf8');
+  const claro = base.match(/:root \{([\s\S]*?)\n\}/)[1];
+  const escuro = base.match(/\[data-theme="dark"\] \{([\s\S]*?)\n\}/)[1];
+  const cor = (bloco, nome) => {
+    const achar = (b) => b.match(new RegExp(`${nome}:\\s*([^;]+);`))?.[1].trim();
+    const valor = achar(bloco) ?? achar(claro);
+    const ref = /^var\((--[\w-]+)\)$/.exec(valor);
+    return ref ? cor(bloco, ref[1]) : valor;
+  };
+  const luz = (hex) => [1, 3, 5].reduce((s, i, k) => {
+    const x = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return s + [0.2126, 0.7152, 0.0722][k] * (x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4);
+  }, 0);
+  const razao = (a, b) => (Math.max(luz(a), luz(b)) + 0.05) / (Math.min(luz(a), luz(b)) + 0.05);
+  const falhas = [];
+  const medir = (tema, bloco, texto, fundo) => {
+    const r = razao(cor(bloco, texto), cor(bloco, fundo));
+    if (!(r >= 4.5)) falhas.push(`${tema}: ${texto} sobre ${fundo} = ${r.toFixed(2)}`);
+  };
+  for (const [tema, bloco] of [['claro', claro], ['escuro', escuro]]) {
+    for (const fundo of ['--surface', '--surface-2', '--surface-3']) medir(tema, bloco, '--valor-texto', fundo);
+  }
+  medir('claro', claro, '--danger-forte', '--danger-soft'); // no escuro o fundo é translúcido
+  for (const arquivo of readdirSync(pasta)) {
+    if (/(?<![-\w])color:\s*var\(--green-600\)/.test(readFileSync(new URL(arquivo, pasta), 'utf8'))) falhas.push(`${arquivo}: --green-600 em texto`);
+  }
+  return falhas.length ? falhas : 'CONTRASTE DE TEXTO OK';
+});
+
 /* v77 (revisão): o verificador precisa pegar regra de leitura escrita de outro jeito
    (seletor composto, em grupo, com pseudo-classe) e acusar item obsoleto da lista. */
 const resultadoPisoBorda = await (async () => {

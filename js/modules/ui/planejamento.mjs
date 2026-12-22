@@ -146,8 +146,8 @@ export function criarPlanejamento(ctx) {
     const contagens = Object.fromEntries(STATUS_ESCALA.map((status) => [status, 0]));
     listaMes.forEach((e) => { contagens[statusEscala(e)] += 1; });
     $('planningStatusGrid').innerHTML = STATUS_ESCALA.map((status) => `
-      <button class="planning-status planning-status--${status}" type="button" data-status-filter="${status}" aria-label="Filtrar escalas ${STATUS_INFO[status].curto.toLocaleLowerCase('pt-BR')}">
-        <strong>${contagens[status]}</strong><span>${STATUS_INFO[status].curto}</span>
+      <button class="planning-status planning-status--${status}" type="button" data-status-filter="${status}">
+        <strong>${contagens[status]}</strong> <span>${STATUS_INFO[status].curto}</span><span class="sr-only">. Filtrar escalas</span>
       </button>`).join('');
 
     let metaPercentual = null;
@@ -181,10 +181,10 @@ export function criarPlanejamento(ctx) {
     });
     $('planningResumo').classList.toggle('hidden', !partes.length);
     $('planningResumo').classList.toggle('is-acima', limite.excedeu);
-    $('planningResumoTexto').replaceChildren(...partes.map((texto, i) => {
+    $('planningResumoTexto').replaceChildren(...partes.flatMap((texto, i) => {
       const el = document.createElement(i === 1 ? 'strong' : 'span');
       el.textContent = texto;
-      return el;
+      return i ? [' ', el] : [el];
     }));
 
     renderHistorico(mes, resumir);

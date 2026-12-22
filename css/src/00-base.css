@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v127
+   Calculadora AC4 — v128
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -34,6 +34,7 @@
   --gold-300: #f2dd9b;
   --green-600: #059669;
   --green-700: #047857;
+  --valor-texto: var(--green-700); /* verde de texto: ≥ 4,5:1 nas superfícies (v128) */
   --blue-600: #2563eb;
   --red-600: #dc2626;
 
@@ -59,6 +60,7 @@
   --primary-text: #12335d;
   --danger: var(--red-600);
   --danger-soft: #fee2e2;
+  --danger-forte: #b91c1c; /* vermelho de texto sobre --danger-soft (v128) */
   --warn-soft: #fff8e6;
   --warn-text: #7a4f08;
   --info-soft: #eaf2ff;
@@ -105,6 +107,7 @@
 }
 
 [data-theme="dark"] {
+  --valor-texto: #34d399;
   --bg: #07111f;
   --surface: #0d1b2e;
   --surface-2: #111f34;
@@ -127,6 +130,7 @@
   --primary-text: #f2dd9b;
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.15);
+  --danger-forte: var(--danger);
   --warn-soft: rgba(214, 173, 85, 0.15);
   --warn-text: #f2dd9b;
   --info-soft: rgba(37, 99, 235, 0.18);

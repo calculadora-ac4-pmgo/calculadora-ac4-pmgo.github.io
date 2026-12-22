@@ -1,5 +1,11 @@
 # Changelog
 
+## v128 — Auditoria final: contraste e leitor de tela (AC4-030)
+
+- Verde de texto por tema (`--valor-texto`): os valores da tabela, da barra do celular e da conta tinham contraste 3,76:1 no tema claro; passam a 4,5:1 ou mais nos dois temas. Etiqueta "Vermelha" do tema claro também corrigida (3,95:1).
+- Resumo do mês, situações do planejamento e valor da escala passam a ser lidos com o texto que aparece na tela, inclusive os números (WCAG 2.5.3).
+- Teste permanente de contraste do texto colorido; nomes cobertos pela fotografia de equivalência. Sem alteração de cálculo, horas, tarifas ou dados salvos.
+
 ## v127 — Consulta, restauração e relatórios
 
 - Consulta combinada por duração exata e valor total da escala, resumo acessível e limpeza dos filtros sem excluir registros.

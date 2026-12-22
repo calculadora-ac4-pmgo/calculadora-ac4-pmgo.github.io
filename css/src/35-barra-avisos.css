@@ -22,7 +22,7 @@
   text-transform: uppercase;
 }
 .mobile-bar-total .value {
-  color: var(--green-600);
+  color: var(--valor-texto);
   font-size: 1.12rem;
   font-weight: 800;
   font-variant-numeric: tabular-nums;

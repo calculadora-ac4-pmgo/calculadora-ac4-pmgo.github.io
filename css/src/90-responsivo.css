@@ -517,7 +517,7 @@
   }
   .ec-money,
   .ec-total {
-    color: var(--green-700);
+    color: var(--valor-texto);
     font-size: 1.16rem;
     font-weight: 800;
     letter-spacing: -0.02em;
@@ -525,8 +525,6 @@
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
-  [data-theme="dark"] .ec-money,
-  [data-theme="dark"] .ec-total { color: #34d399; }
   .ec-qtd { margin-top: 4px; color: var(--text); font-size: var(--fs-leitura); font-weight: 750; }
   .ec-per-pm { margin-top: 1px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 600; white-space: nowrap; }
   .ec-card-actions {

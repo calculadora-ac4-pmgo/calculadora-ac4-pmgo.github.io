@@ -47,7 +47,7 @@ textarea.control { min-height: 74px; resize: vertical; }
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  color: var(--green-600);
+  color: var(--valor-texto);
   font-size: var(--fs-leitura);
   font-weight: 700;
 }
@@ -134,7 +134,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 .launch-result:not(.is-empty) .launch-result-empty { display: none; }
 .launch-result-value {
   max-width: 100%;
-  color: var(--green-700);
+  color: var(--valor-texto);
   font-size: clamp(2.15rem, 11vw, 3.15rem);
   font-weight: 900;
   line-height: 1;
@@ -200,7 +200,7 @@ textarea.control { min-height: 74px; resize: vertical; }
 }
 .texto-escala-msg {
   margin-top: 6px;
-  color: var(--green-600);
+  color: var(--valor-texto);
   font-size: var(--fs-leitura);
   font-weight: 700;
 }
