@@ -1,5 +1,12 @@
 # Changelog
 
+## v129 — Recuperar edição e dias marcados (AC4-013)
+
+- Edição interrompida: se o app fechar antes de salvar, a escala reabre em edição com as mudanças digitadas. Se a escala tiver sido alterada ou excluída, o rascunho é descartado.
+- Calendário de lançar em outros dias: dias, horários, dia em edição e mês voltam ao reabrir o app. Fechar a janela ou lançar apaga o rascunho.
+- No celular, com o formulário aberto, os avisos rápidos aparecem no topo e não cobrem Adicionar ou Salvar.
+- Rascunhos ficam só no aparelho, em chaves separadas do histórico e do backup, e nada é gravado sem Salvar ou Lançar. Sem alteração de cálculo, horas ou tarifas.
+
 ## v128 — Auditoria final: contraste e leitor de tela (AC4-030)
 
 - Verde de texto por tema (`--valor-texto`): os valores da tabela, da barra do celular e da conta tinham contraste 3,76:1 no tema claro; passam a 4,5:1 ou mais nos dois temas. Etiqueta "Vermelha" do tema claro também corrigida (3,95:1).

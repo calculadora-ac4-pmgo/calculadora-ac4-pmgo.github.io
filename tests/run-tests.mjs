@@ -7,7 +7,8 @@ import { dirname, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { calcularEscala, regraNormativaParaData, TABELA_OFICIAL, tabelaParaData } from '../js/modules/calculo.mjs';
-import { lerRascunhoNovaEscala } from '../js/modules/ui/formulario.mjs';
+import { lerRascunhoNovaEscala, lerRascunhoEdicao } from '../js/modules/ui/formulario.mjs';
+import { lerRascunhoLote } from '../js/modules/lote.mjs';
 import { NORMAS, normaParaData, normaAtual, citacaoNorma } from '../js/modules/portarias.mjs';
 import { aplicarNorma, desserializarEscalas, detectarConflitos, prepararDetectorConflitos, normalizarEscala, STORAGE_SCHEMA_VERSION } from '../js/modules/persistencia.mjs';
 
@@ -110,6 +111,29 @@ rodar('AC4-013 — leitura defensiva de rascunho', () => {
     [lerRascunhoNovaEscala(JSON.stringify({...r, campos:{...campos, escalaQtdPm: 2}})) === null, 'tipo errado'],
   ].filter(([ok])=>!ok).map(([,nome])=>nome);
   return falhas.length ? falhas : 'RASCUNHO OK (5 casos)';
+});
+
+rodar('v129 — leitura defensiva de edição e calendário interrompidos', () => {
+  const escala = { id: 'e1', inicio: '2027-01-08T18:00', fim: '2027-01-09T08:00', descricao: 'A', origem: 'AC4', qtdPm: 1 };
+  const campos = Object.fromEntries(['escalaInicio','escalaFim','escalaDuracao','escalaInicioData','escalaInicioHora',
+    'escalaFimData','escalaFimHora','escalaQtdPm','escalaDescricao','escalaOrigem','escalaTexto'].map(id => [id, '']));
+  const original = JSON.stringify([escala.inicio, escala.fim, 'A', 'AC4', 1]);
+  const ed = JSON.stringify({ versao: 1, id: 'e1', original, campos, detalhes: true });
+  const lote = (extra = {}) => JSON.stringify({ versao: 1, base: escala, dias: [['2027-01-11', null], ['2027-01-13', { hora: '07:00', duracaoMin: 720, x: 1 }]], selecionado: '2027-01-13', mes: 24324, ...extra });
+  const bom = lerRascunhoLote(lote(), [escala]);
+  const recusa = (extra) => lerRascunhoLote(lote(extra), [escala]) === null;
+  const falhas = [
+    [lerRascunhoEdicao(ed, [escala])?.id === 'e1', 'edição válida'],
+    [lerRascunhoEdicao(ed, []) === null, 'edição de escala removida'],
+    [lerRascunhoEdicao(ed, [{ ...escala, fim: '2027-01-09T09:00' }]) === null, 'edição de escala alterada'],
+    [lerRascunhoEdicao('{', [escala]) === null && lerRascunhoEdicao(null, [escala]) === null, 'edição ilegível'],
+    [bom?.dias.length === 2 && bom.base === escala && !('x' in bom.dias[1][1]), 'calendário válido'],
+    [lerRascunhoLote(lote(), []) === null && lerRascunhoLote(lote(), [{ ...escala, inicio: '2027-01-08T17:00' }]) === null, 'origem removida ou alterada'],
+    [lerRascunhoLote('{', [escala]) === null && lerRascunhoLote(null, [escala]) === null && recusa({ versao: 2 }), 'calendário ilegível'],
+    [recusa({ dias: [] }) && recusa({ dias: [['2027-02-31', null]] }) && recusa({ dias: [['2027-01-11', null], ['2027-01-11', null]] }), 'dias inválidos'],
+    [recusa({ dias: [['2027-01-11', { hora: '25:00', duracaoMin: 60 }]] }) && recusa({ dias: [['2027-01-11', { hora: '07:00', duracaoMin: 1e9 }]] }), 'horário inválido'],
+  ].filter(([ok]) => !ok).map(([, nome]) => nome);
+  return falhas.length ? falhas : 'INTERRUPÇÕES OK (9 casos)';
 });
 
 rodar('__ac4Testes (regras de cálculo AC4)', globalThis.__ac4Testes);

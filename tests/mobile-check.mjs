@@ -1182,7 +1182,7 @@ async function rodarViewport(cdp, sessionId, porta, largura, altura, roteiro, ti
   }, sessionId);
   await cdp.enviar('Emulation.setTouchEmulationEnabled', { enabled: true }, sessionId);
   /* Roteiros independentes não herdam rascunho sintético do anterior. */
-  const { identifier } = await cdp.enviar('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.removeItem('pmgoRascunhoNovaEscala');" }, sessionId);
+  const { identifier } = await cdp.enviar('Page.addScriptToEvaluateOnNewDocument', { source: "localStorage.removeItem('pmgoRascunhoNovaEscala');localStorage.removeItem('pmgoRascunhoEdicao');localStorage.removeItem('pmgoRascunhoLote');" }, sessionId);
   const carregou = cdp.aguardarEvento('Page.loadEventFired');
   await cdp.enviar('Page.navigate', { url: `http://127.0.0.1:${porta}/` }, sessionId);
   await carregou;
@@ -1213,7 +1213,7 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   await env('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 2, mobile: true });
   await env('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   await env('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-color-scheme', value: escuro ? 'dark' : 'light' }] });
-  const { identifier } = await env('Page.addScriptToEvaluateOnNewDocument', {source:"localStorage.removeItem('pmgoRascunhoNovaEscala');"});
+  const { identifier } = await env('Page.addScriptToEvaluateOnNewDocument', {source:"localStorage.removeItem('pmgoRascunhoNovaEscala');localStorage.removeItem('pmgoRascunhoEdicao');localStorage.removeItem('pmgoRascunhoLote');"});
   const carregou = cdp.aguardarEvento('Page.loadEventFired');
   await env('Page.navigate', { url: `http://127.0.0.1:${porta}/` });
   await carregou;
@@ -1353,7 +1353,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   const ler = () => avaliar(`(() => {const $=id=>document.getElementById(id);return {inicio:$('escalaInicio').value,fim:$('escalaFim').value,dur:$('escalaDuracao').value,qtd:$('escalaQtdPm').value,origem:$('escalaOrigem').value,texto:$('escalaTexto').value,descricao:$('escalaDescricao').value,historico:localStorage.getItem('pmgoEscalas'),rascunho:localStorage.getItem('pmgoRascunhoNovaEscala'),titulo:$('mobileLaunchTitle').textContent};})()`);
   await env('Emulation.setDeviceMetricsOverride', {width:largura,height:altura,deviceScaleFactor:2,mobile:true});
   await env('Emulation.setTouchEmulationEnabled', {enabled:true,maxTouchPoints:5});
-  const {identifier} = await env('Page.addScriptToEvaluateOnNewDocument', {source:"localStorage.removeItem('pmgoRascunhoNovaEscala');localStorage.removeItem('pmgoEscalas');"});
+  const {identifier} = await env('Page.addScriptToEvaluateOnNewDocument', {source:"localStorage.removeItem('pmgoRascunhoNovaEscala');localStorage.removeItem('pmgoRascunhoEdicao');localStorage.removeItem('pmgoRascunhoLote');localStorage.removeItem('pmgoEscalas');"});
   await navegar();
   await env('Page.removeScriptToEvaluateOnNewDocument', {identifier});
   const antes = (await ler()).historico;
@@ -1511,6 +1511,132 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   if (passos.some(p=>!p.ok)) falhou=true;
 }
 
+/* v129: o app fecha no meio da edição ou do calendário e reabre no mesmo ponto.
+   Toque real por coordenadas; a "queda" é uma navegação sem fechar nada antes. */
+async function rodarInterrupcao(cdp, sessionId, porta, largura, altura) {
+  const env = (m, p = {}) => cdp.enviar(m, p, sessionId);
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const avaliar = async (expression) => {
+    const r = await env('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
+    return r.result.value;
+  };
+  const passos = [];
+  const ok = (nome, cond, detalhe = '') => passos.push({ nome, ok: !!cond, detalhe: cond ? '' : String(detalhe).slice(0, 300) });
+  const reabrir = async () => {
+    const carregou = cdp.aguardarEvento('Page.loadEventFired');
+    await env('Page.navigate', { url: `http://127.0.0.1:${porta}/` });
+    await carregou;
+    await avaliar(`(async () => { for (let i = 0; i < 100 && !document.documentElement.classList.contains('app-ready'); i++) await new Promise(r => setTimeout(r, 50)); return 1; })()`);
+    await espera(700);
+  };
+  const tocar = async (sel) => {
+    const m = await avaliar(`(() => { const el = document.querySelector(${JSON.stringify(sel)}); if (!el) return { ok: false };
+      const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, topo = document.elementFromPoint(x, y);
+      return { x, y, ok: r.width >= 44 && r.height >= 44 && (topo === el || el.contains(topo)) }; })()`);
+    ok(`${sel}: visível, livre e ≥ 44 px`, m.ok, JSON.stringify(m));
+    if (!m.ok) return;
+    await env('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: m.x, y: m.y }] });
+    await espera(50);
+    await env('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await espera(400);
+  };
+  const ler = () => avaliar(`(() => { const $ = (i) => document.getElementById(i); return {
+    historico: localStorage.getItem('pmgoEscalas'), lote: localStorage.getItem('pmgoRascunhoLote'), edicao: localStorage.getItem('pmgoRascunhoEdicao'),
+    nova: localStorage.getItem('pmgoRascunhoNovaEscala'),
+    janela: $('dialogLote').open, dias: [...document.querySelectorAll('#loteGrade .lote-dia[aria-pressed="true"]')].map(b => b.dataset.data.slice(8) + '=' + b.querySelector('.lote-dia-hora').textContent).join(' '),
+    titulo: $('loteDiaTitulo').textContent, conferencia: $('loteDiaConferencia').textContent, aviso: $('loteAviso').textContent, lancar: $('loteLancar').textContent,
+    sheet: $('launchPanel').classList.contains('is-open'), modo: $('mobileLaunchTitle').textContent, unidade: $('escalaDescricao').value, inicio: $('escalaInicio').value, fim: $('escalaFim').value }; })()`);
+  await env('Emulation.setDeviceMetricsOverride', { width: largura, height: altura, deviceScaleFactor: 2, mobile: true });
+  await env('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+  const base = [{ id: 'interrupcao', inicio: '2027-01-08T18:00', fim: '2027-01-09T08:00', descricao: 'Unidade A', origem: 'AC4', qtdPm: 1, status: 'planejada' }];
+  const { identifier } = await env('Page.addScriptToEvaluateOnNewDocument', { source:
+    `localStorage.clear(); localStorage.setItem('pmgoEscalas', ${JSON.stringify(JSON.stringify(base))}); localStorage.setItem('pmgoUltimoBackup', String(Date.now()));` });
+  await reabrir();
+  await env('Page.removeScriptToEvaluateOnNewDocument', { identifier });
+  const historico = (await ler()).historico;
+  const abrirPelaLista = (acao) => avaliar(`document.querySelector('.escala-cards [data-acao="${acao}"]').click(); true`);
+
+  /* Calendário */
+  await abrirPelaLista('lote');
+  await espera(400);
+  await tocar('#loteGrade [data-data="2027-01-13"]');
+  await tocar('#loteDiaPainel [data-inicio="07:00"]');
+  await tocar('#loteDiaPainel [data-horas="12"]');
+  await tocar('#loteGrade [data-data="2027-01-11"]');
+  const antes = await ler();
+  ok('Dias marcados guardados sem criar escala', antes.lote && antes.dias === '11=18h 13=07h' && antes.historico === historico, JSON.stringify(antes));
+  await reabrir();
+  let e = await ler();
+  ok('Calendário reabre com os mesmos dias, horários e dia em edição', e.janela && e.dias === antes.dias && e.titulo === antes.titulo && e.conferencia === antes.conferencia && e.aviso.startsWith('Dias recuperados') && e.historico === historico, JSON.stringify(e));
+  await reabrir();
+  e = await ler();
+  ok('Segunda queda também recupera', e.janela && e.dias === antes.dias);
+  await tocar('#loteLancar');
+  e = await ler();
+  const gravadas = JSON.parse(e.historico).map((x) => `${x.inicio}>${x.fim}`).sort().join(' ');
+  ok('Lançar grava só os dias conferidos e apaga o rascunho', gravadas === '2027-01-08T18:00>2027-01-09T08:00 2027-01-11T18:00>2027-01-12T08:00 2027-01-13T07:00>2027-01-13T19:00' && e.lote === null, JSON.stringify(e));
+  await reabrir();
+  e = await ler();
+  ok('Depois de lançar, o calendário não reabre', !e.janela && e.lote === null, JSON.stringify(e));
+
+  /* Fechar de propósito descarta */
+  await abrirPelaLista('lote');
+  await espera(400);
+  await tocar('#loteGrade [data-data="2027-01-20"]');
+  await tocar('#loteFechar');
+  ok('Fechar a janela descarta os dias', (await ler()).lote === null);
+  await reabrir();
+  ok('Janela fechada não reabre', !(await ler()).janela);
+
+  /* Origem alterada em outro lugar */
+  const historicoAtual = (await ler()).historico;
+  await avaliar(`localStorage.setItem('pmgoRascunhoLote', ${JSON.stringify(antes.lote.replace('2027-01-08T18:00', '2027-01-08T17:00'))}); true`);
+  await reabrir();
+  e = await ler();
+  ok('Rascunho de escala alterada é ignorado e apagado', !e.janela && e.lote === null && e.historico === historicoAtual, JSON.stringify(e));
+
+  /* Edição */
+  const editar = `document.querySelector('.escala-cards [data-acao="editar"][data-id="interrupcao"]').click(); true`;
+  await avaliar(editar);
+  await espera(500);
+  ok('Abrir edição sem mudar nada não guarda rascunho', (await ler()).edicao === null);
+  await avaliar(`(() => { const c = document.getElementById('escalaDescricao'); c.value = 'Unidade B'; c.dispatchEvent(new Event('input', { bubbles: true })); return 1; })()`);
+  ok('Edição guardada sem alterar a escala', (await ler()).edicao && (await ler()).historico === historicoAtual);
+  await reabrir();
+  e = await ler();
+  ok('Edição reabre com o que foi digitado', e.sheet && e.modo === 'Editar escala' && e.unidade === 'Unidade B' && e.inicio === '2027-01-08T18:00' && e.fim === '2027-01-09T08:00' && e.historico === historicoAtual && e.nova === null, JSON.stringify(e));
+  ok('Aviso de recuperação não cobre Fechar nem Salvar', await avaliar(`(() => { const t = document.querySelector('.toast')?.getBoundingClientRect(); return !!t && ['btnSubmit', 'mobileLaunchClose'].every((id) => { const b = document.getElementById(id).getBoundingClientRect(); return t.bottom <= b.top || t.top >= b.bottom; }); })()`));
+  await tocar('#btnSubmit');
+  await espera(500);
+  e = await ler();
+  const editada = JSON.parse(e.historico).find((x) => x.id === 'interrupcao');
+  ok('Salvar atualiza a mesma escala e apaga o rascunho', editada.descricao === 'Unidade B' && JSON.parse(e.historico).length === JSON.parse(historicoAtual).length && e.edicao === null && e.nova === null, JSON.stringify(e));
+  await reabrir();
+  ok('Depois de salvar, a edição não reabre', !(await ler()).sheet);
+  await avaliar(editar);
+  await espera(500);
+  await avaliar(`(() => { const c = document.getElementById('escalaDescricao'); c.value = 'Unidade C'; c.dispatchEvent(new Event('input', { bubbles: true })); document.getElementById('btnCancelEdit').click(); return 1; })()`);
+  await espera(400);
+  e = await ler();
+  ok('Cancelar descarta a edição e mantém a escala', e.edicao === null && JSON.parse(e.historico).find((x) => x.id === 'interrupcao').descricao === 'Unidade B', JSON.stringify(e));
+
+  /* Novidades pendente vem primeiro; o calendário reabre ao fechar */
+  await avaliar(`localStorage.setItem('pmgoRascunhoLote', JSON.stringify({ versao: 1, base: { id: 'interrupcao', inicio: '2027-01-08T18:00', fim: '2027-01-09T08:00' }, dias: [['2027-01-25', null]], selecionado: '2027-01-25', mes: 2027 * 12 }));
+    localStorage.setItem('pmgoVersion', '1'); localStorage.setItem('pmgoNovidadesVistas', '1'); true`);
+  await reabrir();
+  ok('Aviso de novidades aparece antes do calendário', await avaliar(`document.getElementById('dialogNovidades').open && !document.getElementById('dialogLote').open`));
+  await avaliar(`document.getElementById('novidadesFechar').click(); true`);
+  await espera(500);
+  e = await ler();
+  ok('Fechar novidades abre o calendário recuperado', e.janela && e.dias === '25=18h', JSON.stringify(e));
+
+  await avaliar('localStorage.clear(); true');
+  console.log(`\n=== Interrupção na edição e no calendário — ${largura}×${altura} ===`);
+  console.table(passos);
+  if (passos.some((p) => !p.ok)) falhou = true;
+}
+
 try {
   chrome = await lancarChrome(acharChrome(), perfil);
   const cdp = await conectarCDP(chrome.wsUrl);
@@ -1567,6 +1693,8 @@ try {
   await cdp.enviar('Emulation.setCPUThrottlingRate', { rate: 4 }, sessionId);
   await rodarRascunho(cdp, sessionId, porta, 360, 640);
   await rodarRascunho(cdp, sessionId, porta, 393, 852);
+  await rodarInterrupcao(cdp, sessionId, porta, 360, 640);
+  await rodarInterrupcao(cdp, sessionId, porta, 393, 852);
 
   console.log(falhou ? '\nVALIDAÇÃO MOBILE FALHOU.' : '\nVALIDAÇÃO MOBILE OK — todos os critérios atendidos.');
   process.exitCode = falhou ? 1 : 0;

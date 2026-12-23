@@ -184,3 +184,10 @@ Preservar integralmente cálculos e regras de horas por decisão expressa do ges
 - **AC4-030.** axe-core (WCAG 2.0 a 2.2, A e AA) em 320, 360, 390 e 1280 px, dois temas, e em nove janelas a 390 e 1280 px. Achados corrigidos na v128: contraste do verde de texto e da etiqueta "Vermelha", nomes acessíveis diferentes do texto visível. Sem erros de JavaScript, violações de CSP ou rolagem horizontal; único endereço externo: o medidor da Cloudflare. `npm audit` sem vulnerabilidades. Custo adicional zero.
 - **Aceito sem mudança.** Em 360×640 as durações rápidas começam atrás do botão Adicionar e aparecem ao rolar; início e término têm prioridade na abertura (decisão da v117). No calendário do lote, o dia da escala de origem é anunciado por extenso, diferente do texto curto da célula, e não é acionável.
 - **Permanecem abertos.** AC4-029: ensaio em Android e iPhone físicos, VoiceOver/TalkBack, sol e noite. AC4-025/026: dependem de acesso às métricas da Cloudflare. AC4-019 e AC4-024: adiados pelo gestor. AC4-017: documental, PR #145 aberto. AC4-013: rascunho em edição e lote ainda não coberto.
+
+### AC4-013 — edição e calendário em lote (v129)
+
+- v128 publicada no PR #149, commit bed10f1, execução 51200796295. O gestor testou e aprovou no iPhone físico; Android físico pendente.
+- Por decisão do gestor (22/12/2026), a recuperação passa a cobrir a edição (`pmgoRascunhoEdicao`) e os dias marcados no lote (`pmgoRascunhoLote`). O rascunho só vale se a escala de origem continuar igual; caso contrário é apagado. Salvar, cancelar, lançar ou fechar a janela apaga. Nada entra no histórico nem no backup.
+- Limites conhecidos: um rascunho de cada tipo por aparelho; com duas abas abertas vale o último gravado.
+- Testes: leitura defensiva (9 casos) e jornada de toque com reabertura em 360×640 e 393×852. Interrupção em aparelho físico ainda não ensaiada.
