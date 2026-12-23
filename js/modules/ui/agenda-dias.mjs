@@ -35,11 +35,11 @@ const duracaoTexto = (min) => `${Math.floor(min / 60)}h${min % 60 ? doisDigitos(
 /**
  * Cria a janela "Lançar em outros dias".
  * @param {Object} ctx Dependências de app.js: $, on, estado, toast, salvar, render, haptic,
- *   clonarEscalas, aposProximoPaint, cancelarEdicao, agendarEscalas.
+ *   clonarEscalas, aposProximoPaint, desfazerLancamento, agendarEscalas.
  * @returns {{abrir:Function, fechar:Function, recuperar:Function, ligarEventos:Function}}
  */
 export function criarAgendaDias(ctx) {
-  const { $, on, estado, toast, dialogConfirmar, salvar, render, haptic, clonarEscalas, cancelarEdicao, agendarEscalas, calcularEscala } = ctx;
+  const { $, on, estado, toast, dialogConfirmar, salvar, render, haptic, clonarEscalas, desfazerLancamento, agendarEscalas, calcularEscala } = ctx;
 
   let base = null;
   let mesBase = 0;            // índice ano*12+mês do mês da base
@@ -335,16 +335,7 @@ export function criarAgendaDias(ctx) {
     campoFimAberto = false;
     haptic([10, 30, 10]);
     render();
-    const desfazer = () => {
-      const restantes = estado.escalas.filter((e) => !ids.has(e.id));
-      if (restantes.length === estado.escalas.length) return;
-      const antesDesfazer = clonarEscalas();
-      estado.escalas = restantes;
-      if (!salvar()) { estado.escalas = antesDesfazer; render(); return; }
-      /* Escala removida não pode continuar em edição (v80, M1). */
-      if (estado.editandoId !== null && ids.has(estado.editandoId)) cancelarEdicao();
-      render();
-    };
+    const desfazer = () => desfazerLancamento(ids);
     const texto = `${textoEscalas(novas.length)} ${novas.length === 1 ? 'lançada' : 'lançadas'}.`;
     resultado = { escalas: novas, desfazer };
     $('loteResultadoTexto').textContent = texto;

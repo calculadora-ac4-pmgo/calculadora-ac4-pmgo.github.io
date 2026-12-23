@@ -38,11 +38,11 @@ export function textoItemRepetir(item) {
 /**
  * Cria o cartão e a janela "Repetir a semana".
  * @param {Object} ctx Dependências de app.js: $, on, estado, toast, salvar, render, haptic,
- *   clonarEscalas, cancelarEdicao, calcularEscala, lerLocal, STORAGE.
+ *   clonarEscalas, desfazerLancamento, calcularEscala, lerLocal, STORAGE.
  * @returns {{renderRepetirSemana:Function, ligarEventos:Function}}
  */
 export function criarRepetirSemana(ctx) {
-  const { $, on, estado, toast, dialogConfirmar, salvar, render, haptic, clonarEscalas, cancelarEdicao, calcularEscala, lerLocal, STORAGE } = ctx;
+  const { $, on, estado, toast, dialogConfirmar, salvar, render, haptic, clonarEscalas, desfazerLancamento, calcularEscala, lerLocal, STORAGE } = ctx;
   let sugestao = null;   // sugestão em conferência na janela
   let marcados = new Set();
   let confirmando = false; // pergunta do limite aberta
@@ -122,15 +122,7 @@ export function criarRepetirSemana(ctx) {
     toast(`${textoEscalas(novas.length)} ${novas.length === 1 ? 'lançada' : 'lançadas'}.`, {
       acao: {
         rotulo: 'Desfazer',
-        fn: () => {
-          const restantes = estado.escalas.filter((e) => !ids.has(e.id));
-          if (restantes.length === estado.escalas.length) return;
-          const antesDesfazer = clonarEscalas();
-          estado.escalas = restantes;
-          if (!salvar()) { estado.escalas = antesDesfazer; render(); return; }
-          if (estado.editandoId !== null && ids.has(estado.editandoId)) cancelarEdicao();
-          render();
-        },
+        fn: () => desfazerLancamento(ids),
       },
     });
   }

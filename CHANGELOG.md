@@ -1,5 +1,11 @@
 # Changelog
 
+## v130 — Refatoração do formulário e da lista
+
+- `ui/formulario.mjs` (1.004 linhas) dividido por responsabilidade: `ui/painel-lancamento.mjs` (painel do celular), `ui/rascunho.mjs` (escala nova e edição interrompidas) e `ui/lista-escalas.mjs` (lista e ações de cada escala). O desenho da lista também saiu do `app.js`.
+- "Desfazer" de lançar em outros dias e de repetir a semana passa a usar uma única função, com teste próprio; atualização do término, dos atalhos de duração e do valor reunida em um só ponto.
+- Sem mudança de tela, texto, cálculo, horas, limites, tarifas ou dados salvos: fotografia de equivalência e referência de textos intactas.
+
 ## v129 — Recuperar edição e dias marcados (AC4-013)
 
 - Edição interrompida: se o app fechar antes de salvar, a escala reabre em edição com as mudanças digitadas. Se a escala tiver sido alterada ou excluída, o rascunho é descartado.
