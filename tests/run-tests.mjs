@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { performance } from 'node:perf_hooks';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { calcularEscala, regraNormativaParaData, TABELA_OFICIAL, tabelaParaData } from '../js/modules/calculo.mjs';
-import { lerRascunhoNovaEscala, lerRascunhoEdicao } from '../js/modules/ui/formulario.mjs';
+import { lerRascunhoNovaEscala, lerRascunhoEdicao } from '../js/modules/ui/rascunho.mjs';
 import { lerRascunhoLote } from '../js/modules/lote.mjs';
 import { NORMAS, normaParaData, normaAtual, citacaoNorma } from '../js/modules/portarias.mjs';
 import { aplicarNorma, desserializarEscalas, detectarConflitos, prepararDetectorConflitos, normalizarEscala, STORAGE_SCHEMA_VERSION } from '../js/modules/persistencia.mjs';
@@ -1072,10 +1072,12 @@ const MODULOS_UI = {
     'restaurarBackup', 'pedirArmazenamentoPersistente', 'textoStatusBackup', 'lembrarBackup', 'ehIOS', 'rodandoInstalado'],
   exportacoes: ['exportarCSV', 'imprimirRelatorio', 'agendarEscalas', 'baixarArquivoAgenda', 'agendarEscalaItem'],
   compartilhar: ['abrirShareSheet', 'copiarResumo', 'compartilharWhatsApp', 'compartilharNativo', 'gerarTextoResumo', 'initFeedback'],
-  formulario: ['isMobileViewport', 'setDetalhesAvancados', 'abrirPainelLancamentoMobile', 'fecharPainelLancamentoMobile',
-    'validarFormulario', 'submeterFormulario', 'editarEscala', 'cancelarEdicao', 'atualizarResumoLancamento',
-    'sincronizarTodosControlesDataHora', 'aplicarPartesDataHora', 'atualizarChipsDuracao', 'duplicarEscala',
-    'removerEscala', 'limparTudo', 'atualizarStatusEscala', 'ligarEventos'],
+  'painel-lancamento': ['isMobileViewport', 'setTituloSheet', 'abrirPainelLancamentoMobile', 'fecharPainelLancamentoMobile', 'prenderFoco', 'ligarEventos'],
+  rascunho: ['rascunhoAtual', 'rascunhoAlterado', 'marcarRascunhoLimpo', 'persistirRascunho', 'limparRascunho', 'restaurarRascunho',
+    'recuperarEdicao', 'iniciarEdicao', 'encerrarEdicao', 'idNovaEscala', 'temRascunho'],
+  'lista-escalas': ['renderLista', 'duplicarEscala', 'removerEscala', 'limparTudo', 'atualizarStatusEscala', 'desfazerLancamento', 'ligarEventos'],
+  formulario: ['setDetalhesAvancados', 'validarFormulario', 'submeterFormulario', 'editarEscala', 'cancelarEdicao', 'atualizarResumoLancamento',
+    'sincronizarTodosControlesDataHora', 'aplicarPartesDataHora', 'atualizarChipsDuracao', 'ligarEventos'],
   modelos: ['renderModelos', 'preencherConfiguracaoRapida', 'repetirUltimaEscala', 'abrirSalvarModelo', 'salvarModeloAtual', 'excluirModeloSelecionado', 'ligarEventos'],
   'agenda-dias': ['abrir', 'fechar', 'ligarEventos'],
   planejamento: ['atualizarSelectMes', 'renderPlanejamento', 'renderHistorico', 'mesPainelAtual', 'abrirMetaMensal', 'salvarMetaMensal', 'removerMetaMensal', 'ligarEventos'],
@@ -1171,6 +1173,32 @@ const resultadoRestaurar = await (async () => {
     return falhas.length ? falhas : 'RESTAURAR GRAVA NO ESTADO OK';
   } catch (e) { return [`dados: ${e.message}`]; }
 })();
+/* v130: um só "Desfazer" para lançar em outros dias e repetir a semana. */
+const testeDesfazerLancamento = await (async () => {
+  const { criarListaEscalas } = await import('../js/modules/ui/lista-escalas.mjs');
+  const montar = ({ gravou = true, editandoId = null } = {}) => {
+    const reg = { salvou: 0, renderizou: 0, cancelou: 0 };
+    const estado = { escalas: [{ id: 'a' }, { id: 'b' }, { id: 'c' }], editandoId };
+    const lista = criarListaEscalas({ estado, clonarEscalas: () => [...estado.escalas],
+      salvar: () => { reg.salvou++; return gravou; }, render: () => { reg.renderizou++; }, cancelarEdicao: () => { reg.cancelou++; } });
+    return { reg, estado, lista, ids: () => estado.escalas.map((e) => e.id).join('') };
+  };
+  const normal = montar(); normal.lista.desfazerLancamento(new Set(['b', 'c']));
+  const semEfeito = montar(); semEfeito.lista.desfazerLancamento(new Set(['z']));
+  const falha = montar({ gravou: false, editandoId: 'b' }); falha.lista.desfazerLancamento(new Set(['b']));
+  const editando = montar({ editandoId: 'b' }); editando.lista.desfazerLancamento(new Set(['b']));
+  const outra = montar({ editandoId: 'a' }); outra.lista.desfazerLancamento(new Set(['b']));
+  const falhas = [
+    [normal.ids() === 'a' && normal.reg.salvou === 1 && normal.reg.renderizou === 1 && !normal.reg.cancelou, 'remove só as escalas lançadas'],
+    [semEfeito.ids() === 'abc' && !semEfeito.reg.salvou && !semEfeito.reg.renderizou, 'escalas já removidas: não grava'],
+    [falha.ids() === 'abc' && !falha.reg.cancelou, 'falha de gravação restaura a lista e mantém a edição'],
+    [editando.ids() === 'ac' && editando.reg.cancelou === 1, 'escala removida sai da edição'],
+    [outra.ids() === 'ac' && !outra.reg.cancelou, 'edição de outra escala continua'],
+  ].filter(([ok]) => !ok).map(([, nome]) => nome);
+  return falhas.length ? falhas : 'DESFAZER ÚNICO OK';
+})().catch((e) => [`lista-escalas: ${e.message}`]);
+rodar('Desfazer lançamento de várias escalas (ui/lista-escalas)', () => testeDesfazerLancamento);
+
 const testeFalhasBackup = await (async () => {
   const { criarDados } = await import('../js/modules/ui/dados.mjs');
   const anterior = globalThis.localStorage;

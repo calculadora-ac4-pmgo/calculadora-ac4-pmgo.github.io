@@ -1,14 +1,10 @@
 /* ==========================================================================
-   Calculadora AC4 — v129
+   Calculadora AC4 — v130
    Módulo principal: estado, ligação dos módulos de interface (js/modules/ui/),
    render() e init(). Regras de negócio, formatação e agenda vivem em js/modules/.
    ========================================================================== */
 import { prepararBusca } from './modules/busca.mjs';
-import {
-  fmtMoeda, fmtHoras, fmtData, fmtDiaSemana, fmtHora,
-  parseDateTimeLocal,
-  toInputMonth, fmtMesRef, escapeHTML,
-} from './modules/formato.mjs';
+import { fmtMoeda, fmtHoras, parseDateTimeLocal, toInputMonth, fmtMesRef } from './modules/formato.mjs';
 import {
   TABELA_OFICIAL, labelOrigem,
   calcularEscala as calcularEscalaBase, tabelaEscalaValida,
@@ -19,10 +15,7 @@ import {
   gerarLinkOutlookAgenda as gerarLinkOutlookAgendaBase,
 } from './modules/agenda.mjs';
 import { desserializarEscalas } from './modules/persistencia.mjs';
-import {
-  statusEscala,
-  botoesAcaoHTML, seletorStatusHTML, cardEscalaHTML,
-} from './modules/templates.mjs';
+import { statusEscala } from './modules/templates.mjs';
 import { criarPWA } from './modules/pwa.mjs';
 import { criarAvisos } from './modules/ui/avisos.mjs';
 import { criarObservabilidade } from './modules/ui/observabilidade.mjs';
@@ -36,7 +29,10 @@ import { criarProximaEscala } from './modules/ui/proxima-escala.mjs';
 import { criarExplicarValor } from './modules/ui/explicar-valor.mjs';
 import { criarRepetirSemana } from './modules/ui/repetir-semana.mjs';
 import { criarTextoEscala } from './modules/ui/texto-escala.mjs';
+import { criarPainelLancamento } from './modules/ui/painel-lancamento.mjs';
+import { criarRascunho } from './modules/ui/rascunho.mjs';
 import { criarFormulario, inicioPadrao } from './modules/ui/formulario.mjs';
+import { criarListaEscalas } from './modules/ui/lista-escalas.mjs';
 import { criarModelos } from './modules/ui/modelos.mjs';
 import { criarCalendario } from './modules/ui/calendario.mjs';
 import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
@@ -50,7 +46,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   /* Versão da aplicação (sincronizada pelo tools/bump-version.mjs). Serve para
      carimbar o log de erros e detectar clientes presos em cache antigo:
      se __ac4Version no console divergir do rodapé/CHANGELOG, o SW não atualizou. */
-  const APP_VERSION = '129';
+  const APP_VERSION = '130';
 
   const STORAGE = {
     escalas:   'pmgoEscalas',
@@ -152,19 +148,31 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     $, on, estado, calcularEscala: (e) => calcularEscala(e), render: () => render(),
   });
   const explicarValor = criarExplicarValor({ $, on, estado, calcularEscala: (e) => calcularEscala(e) });
+  /* Formulário de lançamento: painel do celular e rascunhos são áreas próprias (v130). */
+  const painel = criarPainelLancamento({
+    $, on, estado, aposProximoPaint, persistirRascunho: () => rascunho.persistirRascunho(),
+  });
+  const { isMobileViewport, abrirPainelLancamentoMobile } = painel;
+  const rascunho = criarRascunho({
+    $, estado, toast, setTituloSheet: painel.setTituloSheet,
+    aplicarCampos: (r) => formulario.aplicarCamposRascunho(r), abrirEdicao: (id) => formulario.editarEscala(id),
+  });
   const formulario = criarFormulario({
     $, on, estado, toast, dialogConfirmar, haptic, salvar, clonarEscalas, aposProximoPaint, esperarProximoPaint,
-    pedirArmazenamentoPersistente, agendarEscalaItem, PASSO_LISTA,
+    pedirArmazenamentoPersistente, painel, rascunho,
     /* definidos mais abaixo: chamadas só no momento do uso */
     render: () => render(), calcularEscala: (e) => calcularEscala(e),
     mostrarInstalacaoAposConversao: () => pwa.mostrarInstalacaoAposConversao(),
     abrirLote: (id) => agendaDias.abrir(id),
-    explicarValor: (id) => explicarValor.abrir(id),
   });
   const {
-    isMobileViewport, setDetalhesAvancados, abrirPainelLancamentoMobile, cancelarEdicao,
-    atualizarResumoLancamento, sincronizarTodosControlesDataHora,
+    setDetalhesAvancados, cancelarEdicao, atualizarResumoLancamento, sincronizarTodosControlesDataHora,
   } = formulario;
+  const listaEscalas = criarListaEscalas({
+    $, on, estado, toast, dialogConfirmar, haptic, salvar, clonarEscalas, agendarEscalaItem, isMobileViewport,
+    editarEscala: formulario.editarEscala, cancelarEdicao, explicarValor: explicarValor.abrir, PASSO_LISTA,
+    render: () => render(), abrirLote: (id) => agendaDias.abrir(id),
+  });
   const textoEscala = criarTextoEscala({ $, on, haptic, preencherHorarios: formulario.preencherHorarios });
   const modelosFavoritos = criarModelos({
     $, on, estado, toast, dialogConfirmar, salvarModelos, aposProximoPaint, isMobileViewport,
@@ -175,11 +183,13 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   const { renderModelos } = modelosFavoritos;
   let renderCalendario;
   const agendaDias = criarAgendaDias({
-    $, on, estado, toast, dialogConfirmar, salvar, haptic, clonarEscalas, aposProximoPaint, cancelarEdicao, agendarEscalas,
+    $, on, estado, toast, dialogConfirmar, salvar, haptic, clonarEscalas, aposProximoPaint, agendarEscalas,
+    desfazerLancamento: listaEscalas.desfazerLancamento,
     calcularEscala: (e) => calcularEscala(e), render: () => render(),
   });
   const repetirSemana = criarRepetirSemana({
-    $, on, estado, toast, dialogConfirmar, salvar, haptic, clonarEscalas, cancelarEdicao, lerLocal, STORAGE,
+    $, on, estado, toast, dialogConfirmar, salvar, haptic, clonarEscalas, lerLocal, STORAGE,
+    desfazerLancamento: listaEscalas.desfazerLancamento,
     calcularEscala: (e) => calcularEscala(e), render: () => render(),
   });
 
@@ -260,8 +270,6 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     const filtrosAtivos = !!(filtroMes || filtroOrigem || filtroBusca || filtroStatus);
     const assinatura = [filtroMes, filtroOrigem, filtroStatus, filtroBusca].join('|');
     if (assinatura !== assinaturaFiltros) { assinaturaFiltros = assinatura; limiteLista = PASSO_LISTA; }
-    const visiveis = resultados.slice(-limiteLista);
-    const ocultas = resultados.length - visiveis.length;
     const sufixo = filtroMes ? ` em ${fmtMesRef(filtroMes)}` : ' no período';
     $('totQtd').textContent = `${lista.length} escala${lista.length === 1 ? '' : 's'}${sufixo}`;
     /* Resumo compacto do card de Valor (mobile): "96h · 8 escalas" */
@@ -280,90 +288,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     proxima.renderProximaEscala();
     repetirSemana.renderRepetirSemana();
 
-    const container = $('listaEscalas');
-    if (!lista.length) {
-      /* No celular o formulário abre pelo botão Nova escala; no computador ele já está ao lado (v90). */
-      const celular = formulario.isMobileViewport();
-      const msg = filtrosAtivos
-        ? 'Nenhuma escala corresponde aos filtros. Ajuste a busca ou o período.'
-        : (celular ? 'Toque em Nova escala para lançar a primeira.' : 'Use o formulário Lançar escala para começar.');
-      const botaoNova = !filtrosAtivos && celular
-        ? '<button type="button" class="btn btn-primary empty-state-acao" data-acao-vazia="nova-escala">Nova escala</button>'
-        : '';
-      container.innerHTML = `
-        <div class="empty-state">
-          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-            <rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>
-          </svg>
-          <h3>${filtrosAtivos ? 'Nenhum resultado' : 'Nenhuma escala lançada'}</h3>
-          <p>${escapeHTML(msg)}</p>
-          ${botaoNova}
-        </div>`;
-      return;
-    }
-
-    let html = `
-      <div class="table-wrap">
-        <table class="escala-table">
-          <thead><tr>
-            <th>Dia</th><th>Data</th><th>Início</th><th>Término</th>
-            <th>Tipo</th><th>Situação</th><th>Horas</th><th>Valor</th><th>Ações</th>
-          </tr></thead>
-          <tbody>`;
-
-    visiveis.forEach(({ e, r }) => {
-      const qtd = e.qtdPm || 1;
-      const valorTotal = r.valorCentavos * qtd;
-      const tipoChips = [];
-      if (r.minVermelha > 0) tipoChips.push('<span class="chip chip-red">Vermelha</span>');
-      if (r.minVermelha < r.mins) tipoChips.push('<span class="chip chip-blue">Azul</span>');
-      tipoChips.push(r.minNoturno > 0
-        ? `<span class="chip chip-night">${fmtHoras(r.minNoturno)} noturno</span>`
-        : '<span class="chip chip-day">Diurno</span>');
-      if (qtd > 1) tipoChips.push(`<span class="chip chip-neutral">${qtd} PMs</span>`);
-      tipoChips.push(`<span class="chip chip-origem">${escapeHTML(labelOrigem(e.origem))}</span>`);
-
-      const fimStr = fmtData(e.inicio) === fmtData(e.fim) ? fmtHora(e.fim) : `${fmtData(e.fim)} ${fmtHora(e.fim)}`;
-      const unidadeTexto = e.descricao && e.descricao !== 'Escala AC4' ? e.descricao : '-';
-      const unidadeNota = `<span class="table-note">Unidade: ${escapeHTML(unidadeTexto)}</span>`;
-
-      html += `
-        <tr>
-          <td data-label="Dia">${fmtDiaSemana(e.inicio)}</td>
-          <td data-label="Data">${fmtData(e.inicio)}${unidadeNota}</td>
-          <td data-label="Início">${fmtHora(e.inicio)}</td>
-          <td data-label="Término">${fimStr}</td>
-          <td data-label="Tipo"><div class="chips">${tipoChips.join('')}</div></td>
-          <td data-label="Situação">${seletorStatusHTML(e, 'table-status')}</td>
-          <td data-label="Horas">${fmtHoras(r.mins)}</td>
-          <td data-label="Valor" class="value-cell"><button type="button" class="valor-btn" data-acao="explicar" data-id="${escapeHTML(String(e.id))}" title="Ver como o valor foi calculado">${fmtMoeda(valorTotal)}</button>${qtd > 1 ? `<span class="table-note">${fmtMoeda(r.valorCentavos)}/PM</span>` : ''}</td>
-          <td data-label="Ações">${botoesAcaoHTML(e.id)}</td>
-        </tr>`;
-    });
-    html += '</tbody>';
-    if (lista.length > 1) {
-      html += `
-        <tfoot>
-          <tr class="table-total-row">
-            <td colspan="6">Total geral (${lista.length} escalas)</td>
-            <td>${fmtHoras(totMins)}</td>
-            <td class="value-cell">${fmtMoeda(totValor)}</td>
-            <td></td>
-          </tr>
-        </tfoot>`;
-    }
-    html += '</table></div>';
-
-    /* Cards enxutos (mobile) — vêm antes da tabela no DOM; CSS mostra um ou
-       outro conforme a largura. Mesma fonte de dados, sem tocar no desktop. */
-    const cardsMobile = `<div class="escala-cards" role="list" aria-label="Escalas lançadas">${visiveis.map(({ e, r }) => cardEscalaHTML(e, r)).join('')}</div>`;
-    const anteriores = ocultas
-      ? `<div class="lista-anteriores">
-          <button class="btn btn-outline btn-sm" data-acao="anteriores" type="button">Mostrar ${Math.min(ocultas, PASSO_LISTA)} escalas anteriores</button>
-          <span>${ocultas} escala${ocultas === 1 ? '' : 's'} mais antiga${ocultas === 1 ? '' : 's'} fora da lista · os totais incluem todas</span>
-        </div>`
-      : '';
-    container.innerHTML = anteriores + cardsMobile + html;
+    listaEscalas.renderLista(resultados, { filtrosAtivos, totMins, totValor });
   }
 
   /* -------------------------------------------- PWA (js/modules/pwa.mjs) */
@@ -371,9 +296,9 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     $, on, toast, dialogConfirmar, haptic, APP_VERSION, STORAGE, lerLocal,
     ambienteDeTeste, ehIOS, rodandoInstalado, totalEscalas: () => escalas.length,
     operacaoEmAndamento: () => sheetAberto || editandoId !== null || submetendo || !!document.querySelector('dialog[open]'),
-    rascunhoAtual: formulario.rascunhoAtual,
-    rascunhoAlterado: formulario.rascunhoAlterado,
-    persistirRascunho: formulario.persistirRascunho,
+    rascunhoAtual: rascunho.rascunhoAtual,
+    rascunhoAlterado: rascunho.rascunhoAlterado,
+    persistirRascunho: rascunho.persistirRascunho,
   });
 
   /* -------------------------------------------------------------- init */
@@ -390,10 +315,12 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
 
     $('escalaInicio').value = inicioPadrao(estado.escalas);
     sincronizarTodosControlesDataHora();
-    formulario.marcarRascunhoLimpo();
-    formulario.restaurarRascunho();
+    rascunho.marcarRascunhoLimpo();
+    rascunho.restaurarRascunho();
 
     formulario.ligarEventos();
+    painel.ligarEventos();
+    listaEscalas.ligarEventos();
     ligarFaixaPortaria();
     modelosFavoritos.ligarEventos();
     agendaDias.ligarEventos();
@@ -445,7 +372,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     const retomarInterrompido = () => {
       const aberta = document.querySelector('dialog[open]');
       if (aberta) { aberta.addEventListener('close', () => aposProximoPaint(retomarInterrompido), { once: true }); return; }
-      formulario.recuperarEdicao();
+      rascunho.recuperarEdicao();
       agendaDias.recuperar();
     };
     aposProximoPaint(retomarInterrompido);
