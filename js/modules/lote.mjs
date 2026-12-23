@@ -6,7 +6,7 @@
    entre os dias do próprio lote. Sem DOM.
    ========================================================================== */
 import { tabelaParaData } from './calculo.mjs';
-import { parseDateTimeLocal, toInputLocal } from './formato.mjs';
+import { DURACAO_MAX_HORAS, parseDateTimeLocal, toInputLocal } from './formato.mjs';
 import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs';
 
 export const LIMITE_LOTE = 31;
@@ -86,6 +86,29 @@ export function validarLote(escalas, base, dias, detectar = prepararDetectorConf
     }
   }
   return { ok: problemas.length === 0, problemas };
+}
+
+/**
+ * Lê os dias marcados de um calendário interrompido (v129). Só vale se a escala
+ * de origem ainda existir com o mesmo horário; conflito é conferido na tela.
+ * @returns {{base:Object, dias:[string, Object|null][], selecionado:string|null, mes:number}|null}
+ */
+export function lerRascunhoLote(bruto, escalas) {
+  try {
+    const r = JSON.parse(bruto);
+    const base = r?.versao === 1 && escalas.find((e) => e.id === r.base?.id);
+    if (!base || base.inicio !== r.base.inicio || base.fim !== r.base.fim) return null;
+    const dataOk = (d) => typeof d === 'string' && !!parseDateTimeLocal(`${d}T00:00`);
+    const horarioOk = (h) => h === null || (!!h && typeof h.hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(h.hora) &&
+      Number.isInteger(h.duracaoMin) && h.duracaoMin > 0 && h.duracaoMin <= DURACAO_MAX_HORAS * 60);
+    if (!Array.isArray(r.dias) || !r.dias.length || r.dias.length > LIMITE_LOTE || !Number.isInteger(r.mes) ||
+        !r.dias.every((d) => Array.isArray(d) && dataOk(d[0]) && horarioOk(d[1])) ||
+        new Set(r.dias.map(([d]) => d)).size !== r.dias.length) return null;
+    return {
+      base, mes: r.mes, selecionado: dataOk(r.selecionado) ? r.selecionado : null,
+      dias: r.dias.map(([d, h]) => [d, h && { hora: h.hora, duracaoMin: h.duracaoMin }]),
+    };
+  } catch { return null; }
 }
 
 /**

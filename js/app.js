@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v128
+   Calculadora AC4 — v129
    Módulo principal: estado, ligação dos módulos de interface (js/modules/ui/),
    render() e init(). Regras de negócio, formatação e agenda vivem em js/modules/.
    ========================================================================== */
@@ -50,7 +50,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   /* Versão da aplicação (sincronizada pelo tools/bump-version.mjs). Serve para
      carimbar o log de erros e detectar clientes presos em cache antigo:
      se __ac4Version no console divergir do rodapé/CHANGELOG, o SW não atualizou. */
-  const APP_VERSION = '128';
+  const APP_VERSION = '129';
 
   const STORAGE = {
     escalas:   'pmgoEscalas',
@@ -440,6 +440,15 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
       render();
       toast('Dados atualizados por outra aba.');
     });
+
+    /* v129: retoma a edição ou o calendário interrompido, depois de outra janela aberta. */
+    const retomarInterrompido = () => {
+      const aberta = document.querySelector('dialog[open]');
+      if (aberta) { aberta.addEventListener('close', () => aposProximoPaint(retomarInterrompido), { once: true }); return; }
+      formulario.recuperarEdicao();
+      agendaDias.recuperar();
+    };
+    aposProximoPaint(retomarInterrompido);
 
     /* Depois do primeiro uso da tela, para não competir com novidades/instalação. */
     setTimeout(() => lembrarBackup(), 4000);

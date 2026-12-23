@@ -78,6 +78,16 @@ export function lerRascunhoNovaEscala(bruto) {
   } catch { return null; }
 }
 
+/* Edição interrompida (v129): só vale se a escala gravada continuar igual. */
+const CHAVE_EDICAO = 'pmgoRascunhoEdicao';
+const assinaturaEscala = (e) => JSON.stringify([e.inicio, e.fim, e.descricao, e.origem, e.qtdPm]);
+
+export function lerRascunhoEdicao(bruto, escalas) {
+  const r = lerRascunhoNovaEscala(bruto);
+  const escala = r && escalas.find((e) => e.id === r.id);
+  return escala && JSON.parse(bruto).original === assinaturaEscala(escala) ? r : null;
+}
+
 export function criarFormulario(ctx) {
   const { $, on, estado, toast, dialogConfirmar, haptic, salvar, render, calcularEscala, clonarEscalas,
     aposProximoPaint, esperarProximoPaint, pedirArmazenamentoPersistente, mostrarInstalacaoAposConversao,
@@ -95,6 +105,7 @@ export function criarFormulario(ctx) {
   let idRascunho = null;
   let avisoStorage = false;
   let rascunhoEmMemoria = false;
+  let edicao = null; // { original, limpos, bruto } da escala em edição
   const marcarRascunhoLimpo = () => {
     rascunhoLimpo = rascunhoAtual();
     camposLimpos = JSON.stringify(camposRascunho());
@@ -109,7 +120,8 @@ export function criarFormulario(ctx) {
   /* Escrita pequena e síncrona após a ação: não depende do unload no iOS.
      Não substituir a versão de outra aba; falhas não impedem o lançamento. */
   function persistirRascunho() {
-    if (estado.editandoId !== null || estado.submetendo || camposLimpos === null) return false;
+    if (estado.editandoId !== null) return persistirEdicao();
+    if (estado.submetendo || camposLimpos === null) return false;
     const campos = camposRascunho();
     if (JSON.stringify(campos) === camposLimpos) {
       if (idRascunho) limparRascunho();
@@ -132,6 +144,59 @@ export function criarFormulario(ctx) {
       avisoStorage = true;
       return false;
     }
+  }
+
+  /* v129: a edição usa chave própria e nunca altera a escala gravada. */
+  function persistirEdicao() {
+    if (estado.submetendo || !edicao) return false;
+    const campos = camposRascunho();
+    if (JSON.stringify(campos) === edicao.limpos) { limparEdicao(); return false; }
+    try {
+      const novo = JSON.stringify({ versao: 1, id: estado.editandoId, original: edicao.original, campos,
+        detalhes: $('toggleAdvanced')?.getAttribute('aria-expanded') === 'true' });
+      if (novo !== edicao.bruto) localStorage.setItem(CHAVE_EDICAO, novo);
+      edicao.bruto = novo;
+      avisoStorage = false;
+      return true;
+    } catch {
+      if (!avisoStorage) toast('Não foi possível guardar a edição neste aparelho. Salve antes de fechar.', { erro: true });
+      avisoStorage = true;
+      return false;
+    }
+  }
+
+  function limparEdicao() {
+    if (!edicao?.bruto) return;
+    try { if (localStorage.getItem(CHAVE_EDICAO) === edicao.bruto) localStorage.removeItem(CHAVE_EDICAO); }
+    catch { /* a assinatura da escala impede recuperar uma edição já gravada */ }
+    edicao.bruto = null;
+  }
+
+  /* Reabre a edição que ficou no meio quando o app foi fechado. */
+  function recuperarEdicao() {
+    let bruto = null;
+    try { bruto = localStorage.getItem(CHAVE_EDICAO); } catch { return false; }
+    if (!bruto || estado.editandoId !== null) return false;
+    const r = lerRascunhoEdicao(bruto, estado.escalas);
+    if (!r) {
+      try { localStorage.removeItem(CHAVE_EDICAO); } catch { /* ignorado de novo na próxima abertura */ }
+      return false;
+    }
+    editarEscala(r.id);
+    edicao.bruto = bruto;
+    aplicarCamposRascunho(r);
+    toast('Edição recuperada. Confira e toque em Salvar.');
+    return true;
+  }
+
+  function aplicarCamposRascunho(r) {
+    CAMPOS_RASCUNHO.forEach(id => { if ($(id)) $(id).value = r.campos[id]; });
+    // Campos preenchidos também podem pertencer a um painel recolhido pelo usuário.
+    setDetalhesAvancados(r.detalhes);
+    atualizarDiasRapidos();
+    atualizarResumoFim();
+    atualizarChipsDuracao();
+    atualizarResumoLancamento();
   }
 
   function limparRascunho({ exigirRemocao = false } = {}) {
@@ -157,13 +222,7 @@ export function criarFormulario(ctx) {
       return false;
     }
     idRascunho = r.id;
-    CAMPOS_RASCUNHO.forEach(id => { if ($(id)) $(id).value = r.campos[id]; });
-    // Campos preenchidos também podem pertencer a um painel recolhido pelo usuário.
-    setDetalhesAvancados(r.detalhes);
-    atualizarDiasRapidos();
-    atualizarResumoFim();
-    atualizarChipsDuracao();
-    atualizarResumoLancamento();
+    aplicarCamposRascunho(r);
     sinalizarRascunho(true);
     return true;
   }
@@ -464,6 +523,7 @@ export function criarFormulario(ctx) {
     const e = estado.escalas.find((x) => x.id === id);
     if (!e) return;
     persistirRascunho();
+    limparEdicao();
     estado.editandoId = id;
     sinalizarRascunho(false);
     $('escalaInicio').value = e.inicio;
@@ -480,6 +540,8 @@ export function criarFormulario(ctx) {
     atualizarResumoFim();
     atualizarChipsDuracao();
     atualizarResumoLancamento();
+    limparTextoEscala();
+    edicao = { original: assinaturaEscala(e), limpos: JSON.stringify(camposRascunho()), bruto: null };
     if (isMobileViewport()) {
       /* já vem preenchido — não sobrescrever com data/hora atual */
       abrirPainelLancamentoMobile();
@@ -665,6 +727,8 @@ export function criarFormulario(ctx) {
     });
     atualizarResumoLancamento();
     if (eraEdicao) {
+      limparEdicao();
+      edicao = null;
       idRascunho = null;
       rascunhoEmMemoria = false;
       // Preservar a referência da nova escala enquanto existir um rascunho.
@@ -935,6 +999,6 @@ export function criarFormulario(ctx) {
     validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento,
     sincronizarTodosControlesDataHora, aplicarPartesDataHora, atualizarChipsDuracao, duplicarEscala,
     removerEscala, limparTudo, atualizarStatusEscala, atualizarResumoFim, lerQtdPm, preencherHorarios, ligarEventos,
-    rascunhoAtual, rascunhoAlterado, marcarRascunhoLimpo, restaurarRascunho, persistirRascunho,
+    rascunhoAtual, rascunhoAlterado, marcarRascunhoLimpo, restaurarRascunho, persistirRascunho, recuperarEdicao,
   };
 }

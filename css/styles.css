@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v128
+   Calculadora AC4 — v129
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -1995,6 +1995,8 @@ textarea.control { min-height: 74px; resize: vertical; }
   }
   /* Trava a rolagem do fundo enquanto o sheet está aberto */
   body.mobile-sheet-open { overflow: hidden; }
+  /* v129: com o formulário aberto, o aviso fica no topo e não cobre Adicionar/Salvar. */
+  body.mobile-sheet-open .toast-region { top: calc(12px + env(safe-area-inset-top)); bottom: auto; justify-content: flex-start; }
 
   /* Cabeçalho do sheet: alça + botão fechar */
   /* Alça centralizada no topo; título + fechar numa linha abaixo */
