@@ -237,16 +237,17 @@
   /* Rótulo em cima (com ícone), controle 100% embaixo — nunca espreme o campo */
   .launch-panel .launch-grid { grid-template-columns: 1fr; gap: 12px; }
   /* v92: Início e Término um abaixo do outro; a duração vira atalho logo depois. */
+  /* v131: Início → Duração (com preço) → Resultado → Mais detalhes → Adicionar */
   .launch-panel #fieldInicio { order: 1; }
-  .launch-panel #fieldFim { order: 2; }
-  .launch-panel #fieldDuracao { order: 3; }
-  .launch-panel #fieldQtdPm { order: 4; }
-  .launch-panel .launch-result { order: 5; }
-  .launch-panel .launch-advanced-toggle-wrap { order: 6; }
+  .launch-panel #fieldDuracao { order: 2; }
+  .launch-panel .launch-result { order: 3; }
+  .launch-panel .launch-advanced-toggle-wrap { order: 4; }
+  .launch-panel #fieldFim,
+  .launch-panel #fieldQtdPm,
   .launch-panel #fieldDescricao,
-  .launch-panel #fieldOrigem,
-  .launch-panel #btnDescartarRascunho { order: 7; }
-  .launch-panel .launch-grid > .launch-full:last-child { order: 8; }
+  .launch-panel #fieldOrigem { order: 5; }
+  .launch-panel #btnDescartarRascunho { order: 6; }
+  .launch-panel .launch-grid > .launch-full:last-child { order: 7; }
   .launch-panel .field { display: block; margin: 0; }
   .launch-panel .field > label {
     display: flex;
@@ -356,8 +357,10 @@
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
-    font-size: 0.98rem;
+    padding-inline: 4px;
+    font-size: 0.92rem;
     font-weight: 800;
+    font-variant-numeric: tabular-nums;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
@@ -733,6 +736,7 @@
 @media (max-width: 760px) {
   .layout { display: flex; flex-direction: column; }
   .layout > * { min-width: 0; }
+  .layout > .convite-vazio { order: 1; }
   .layout > .metrics { order: 1; }
   .layout > .proxima-escala { order: 2; }
   .layout > .ja-passou { order: 3; }

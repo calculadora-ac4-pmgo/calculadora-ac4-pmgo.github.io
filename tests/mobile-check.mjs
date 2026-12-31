@@ -133,9 +133,13 @@ const ROTEIRO_MOBILE = `(async () => {
   dur.dispatchEvent(new Event('change', { bubbles: true }));
   document.getElementById('btnSubmit').click();
   await espera(400);
-  /* v81: a 1ª escala do mês abre a agenda de lote sozinha; fecha para seguir o roteiro. */
+  /* v131: cartão de resultado primeiro; agenda só depois de fechar. */
+  ok('Cartão de resultado abre ao adicionar', document.getElementById('dialogResultado')?.open
+     && document.getElementById('resultadoValor').textContent.includes('420,00')
+     && !document.getElementById('dialogLote')?.open);
+  document.getElementById('resultadoFechar')?.click();
   for (let i = 0; i < 60 && !document.getElementById('dialogLote')?.open; i++) await espera(50);
-  ok('1ª escala do mês abre a agenda de lote', document.getElementById('dialogLote')?.open);
+  ok('1ª escala do mês abre a agenda de lote após o cartão', document.getElementById('dialogLote')?.open);
   document.getElementById('loteFechar')?.click();
   await espera(100);
 
@@ -508,7 +512,9 @@ const ROTEIRO_LOTE_CONSECUTIVO = `(async () => {
   $('escalaDuracao').dispatchEvent(new Event('change',{bubbles:true}));
   $('btnSubmit').click();
   const dlg=$('dialogLote');
-  ok('Caso 08/01: calendário abre automaticamente',await aguardar(()=>dlg.open)&&dia('2027-01-08')?.classList.contains('is-base'));
+  await aguardar(()=>$('dialogResultado')?.open);
+  $('resultadoFechar')?.click();
+  ok('Caso 08/01: calendário abre automaticamente após o cartão',await aguardar(()=>dlg.open)&&dia('2027-01-08')?.classList.contains('is-base'));
   await espera(300);
   const gravado=localStorage.getItem('pmgoEscalas');
   dia('2027-01-09')?.click();
@@ -690,6 +696,8 @@ const ROTEIRO_IOS = `(async () => {
   $('escalaDuracao').value = '12';
   $('escalaDuracao').dispatchEvent(new Event('change', { bubbles: true }));
   $('btnSubmit').click();
+  for (let i = 0; i < 60 && !$('dialogResultado')?.open; i++) await espera(50);
+  $('resultadoFechar')?.click();
   for (let i = 0; i < 60 && !$('dialogLote')?.open; i++) await espera(50);
   $('loteFechar')?.click();
   await espera(100);
@@ -785,6 +793,9 @@ const ROTEIRO_320 = `(async () => {
   dur.dispatchEvent(new Event('change', { bubbles: true }));
   document.getElementById('btnSubmit').click();
   await espera(400);
+  document.getElementById('resultadoFechar')?.click();
+  await espera(150);
+  document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   ok('320px: sem rolagem horizontal', document.documentElement.scrollWidth <= window.innerWidth + 1,
      document.documentElement.scrollWidth + ' vs ' + window.innerWidth);
   const barra = document.querySelector('.mobile-bar')?.getBoundingClientRect();
@@ -819,6 +830,9 @@ const roteiroHistorico = (textos) => `(async () => {
     dur.dispatchEvent(new Event('change', { bubbles: true }));
     document.getElementById('btnSubmit').click();
     await espera(400);
+    document.getElementById('resultadoFechar')?.click();
+    await espera(150);
+    document.querySelectorAll('dialog[open]').forEach(d=>d.close());
   }
   if (document.getElementById('planningToggle')?.getAttribute('aria-expanded') !== 'true') {
     document.getElementById('planningToggle')?.click();
@@ -859,6 +873,8 @@ const ROTEIRO_LOTE = `(async () => {
     if (fim) { $('escalaFim').value = fim; $('escalaFim').dispatchEvent(new Event('change', { bubbles: true })); }
     $('btnSubmit').click();
     await espera(500);
+    window.__cartaoResultado = !!$('dialogResultado')?.open;
+    if (window.__cartaoResultado) { $('resultadoFechar')?.click(); await espera(200); }
   };
   const dlg = $('dialogLote');
   const diaEm = (data) => $('loteGrade')?.querySelector('.lote-dia[data-data="' + data + '"]');
@@ -1053,17 +1069,11 @@ const ROTEIRO_LOTE = `(async () => {
   // atalho no aviso de escala adicionada (fora da 1ª do mês)
   for (let i = 0; i < 300 && document.querySelector('#toastRegion .toast'); i++) await espera(100);
   await lancar('2026-11-24T19:00', { duracao: '12' });
-  ok('escala que não é a 1ª do mês não abre sozinha', !dlg.open);
-  let atalho = null;
-  for (let i = 0; i < 150 && !atalho; i++) {
-    atalho = [...document.querySelectorAll('#toastRegion .toast-action')].find((b) => b.textContent.trim() === 'Lançar em outros dias' &&
-      b.closest('.toast')?.textContent.includes('Escala adicionada.'));
-    if (!atalho) await espera(100);
-  }
-  ok('aviso "Escala adicionada." tem "Lançar em outros dias"', !!atalho);
-  atalho?.click();
+  ok('escala que não é a 1ª do mês não abre a agenda sozinha', !dlg.open);
+  ok('v131: cartão de resultado substitui o aviso no celular', window.__cartaoResultado === true);
+  document.querySelector('.ec-more-menu [data-acao="lote"][data-id="' + JSON.parse(localStorage.getItem('pmgoEscalas')||'[]').find((e) => e.inicio === '2026-11-24T19:00')?.id + '"]')?.click();
   await espera(200);
-  ok('atalho abre a agenda com a escala recém-salva como base', dlg.open && dia(24)?.classList.contains('is-base'), $('loteMes')?.textContent);
+  ok('agenda abre com a escala recém-salva como base', dlg.open && dia(24)?.classList.contains('is-base'), $('loteMes')?.textContent);
   $('loteFechar')?.click();
   await espera(100);
   const recente = JSON.parse(localStorage.getItem('pmgoEscalas') || '[]').find((e) => e.inicio === '2026-11-24T19:00');
@@ -1265,8 +1275,11 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
     document.getElementById('btnSubmit').scrollIntoView({ block: 'center', behavior: 'instant' }); return 1; })()`);
   await espera(100);
   await tocar('#btnSubmit', 'Salvar 1ª escala (sex 08/01 18h, 14h)');
+  for (let i = 0; i < 60 && !(await avaliar(`!!document.getElementById('dialogResultado')?.open`)); i++) await espera(50);
+  ok('cartão de resultado abre após a 1ª escala', await avaliar(`document.getElementById('dialogResultado').open && document.getElementById('resultadoValor').textContent.includes('595,00')`));
+  await tocar('#resultadoFechar', 'Fechar cartão de resultado');
   for (let i = 0; i < 60 && !(await avaliar(`!!document.getElementById('dialogLote')?.open`)); i++) await espera(50);
-  ok('calendário abre sozinho após a 1ª escala do mês', await avaliar(`document.getElementById('dialogLote').open`));
+  ok('calendário abre após fechar o cartão da 1ª escala do mês', await avaliar(`document.getElementById('dialogLote').open`));
   await espera(300);
   const gravado = await avaliar(`localStorage.getItem('pmgoEscalas')`);
 
@@ -1449,6 +1462,8 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   const id = JSON.parse((await ler()).rascunho).id;
   await toque('#btnSubmit', true);
   await espera(400);
+  await avaliar(`document.getElementById('resultadoFechar')?.click(); true`);
+  await espera(200);
   atual = await ler();
   ok('Somente confirmar cria uma escala, com ID do rascunho', JSON.parse(atual.historico).length === 1 && JSON.parse(atual.historico)[0].id === id && atual.rascunho === null);
   await navegar();

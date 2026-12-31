@@ -92,3 +92,49 @@
 .template-select-wrap { min-width: min(220px, 100%); }
 .template-select { min-height: 42px; padding-block: 8px; font-size: 0.8rem; font-weight: 750; }
 
+
+/* v131: estado vazio convidativo — sem escalas, some o painel de zeros */
+body.sem-escalas .layout > .metrics,
+body.sem-escalas .layout > .planning-panel,
+body.sem-escalas .layout > .planning-resumo,
+body.sem-escalas .layout > .tariff-strip,
+body.sem-escalas .layout > .feed { display: none; }
+.convite-vazio {
+  margin-top: 20px;
+  padding: 28px 22px;
+  border: 1px solid color-mix(in srgb, var(--gold-500) 38%, var(--border));
+  border-radius: var(--radius-lg);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--gold-500) 12%, var(--surface)), var(--surface));
+  box-shadow: var(--shadow-md);
+  text-align: center;
+}
+.convite-eyebrow {
+  color: var(--warn-text);
+  font-size: var(--fs-rotulo);
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.convite-vazio h2 { margin-top: 10px; color: var(--text); font-size: 1.55rem; line-height: 1.2; }
+.convite-texto { margin-top: 10px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 650; }
+.convite-exemplo {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 20px;
+  padding: 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-leitura);
+  font-weight: 700;
+  cursor: pointer;
+}
+.convite-exemplo strong { color: var(--valor-texto); font-size: 2rem; font-weight: 900; line-height: 1.1; }
+.convite-exemplo-acao { color: var(--text-muted); font-weight: 800; }
+.convite-cta { width: 100%; min-height: 56px; margin-top: 14px; font-size: 1rem; }
+@media (min-width: 1100px) {
+  .layout > .convite-vazio { grid-column: 1 / -1; grid-row: 1; }
+}

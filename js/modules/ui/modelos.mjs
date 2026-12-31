@@ -50,7 +50,7 @@ export function criarModelos(ctx) {
     atualizarResumoFim();
     atualizarChipsDuracao();
     atualizarResumoLancamento();
-    const temDetalhes = ![12, 14, 24].includes(horas) || (!!descricao && descricao !== 'Escala AC4') || (origem && origem !== 'AC4');
+    const temDetalhes = ![12, 14, 24].includes(horas) || Number(qtdPm) > 1 || (!!descricao && descricao !== 'Escala AC4') || (origem && origem !== 'AC4');
     setDetalhesAvancados(temDetalhes);
   }
 

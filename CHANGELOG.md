@@ -1,5 +1,13 @@
 # Changelog
 
+## v131 — UX mobile: preço nos chips, cartão de resultado e primeira tela
+
+- Chips de duração mostram o preço antes do toque ("14h · R$ 595"), recalculado ao mudar o início pela mesma função de cálculo do lançamento; a duração da última escala vem pré-marcada. O select do computador mostra o mesmo preço.
+- Ao adicionar, cartão de resultado com o valor em destaque, dia/horário/duração e faixas, com enviar no WhatsApp, salvar imagem (PNG gerado no aparelho), lançar outra ou fechar. A agenda de outros dias (1ª escala do mês) e o convite de instalação só aparecem depois de fechar o cartão.
+- Lançamento reordenado: Início → Duração → Resultado → Adicionar, sem rolar no caso típico. Término manual, quantidade de PM, unidade e origem ficam em "Mais detalhes"; "Ditar ou escrever" e os atalhos de modelo ficam discretos depois do formulário.
+- Sem nenhuma escala, a primeira tela vira convite: promessa, exemplo tocável do próximo sábado às 18h por 14h já preenchido e botão grande, sem painel de valores zerados, planejamento ou filtros.
+- **Sem alteração de cálculo:** nenhuma mudança em lógica, tabelas, faixas ou arredondamento; os preços exibidos reusam exatamente a função existente.
+
 ## v130 — Refatoração do formulário e da lista
 
 - `ui/formulario.mjs` (1.004 linhas) dividido por responsabilidade: `ui/painel-lancamento.mjs` (painel do celular), `ui/rascunho.mjs` (escala nova e edição interrompidas) e `ui/lista-escalas.mjs` (lista e ações de cada escala). O desenho da lista também saiu do `app.js`.
