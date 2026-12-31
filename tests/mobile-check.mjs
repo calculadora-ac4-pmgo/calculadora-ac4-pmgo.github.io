@@ -361,9 +361,10 @@ const ROTEIRO_MOBILE = `(async () => {
     const r = el.getBoundingClientRect();
     return r.left >= 0 && r.right <= window.innerWidth + 1 && r.height >= 54;
   });
-  ok('Início e Término visíveis desde o começo (v92)',
-     inicioContido && !document.getElementById('fieldFim').classList.contains('hidden') &&
-     getComputedStyle(dtFim).display !== 'none' && getComputedStyle(hrFim).display !== 'none');
+  ok('Início visível e Término recolhido em Mais detalhes (v131)',
+     inicioContido && document.getElementById('fieldFim').classList.contains('hidden'));
+  document.getElementById('toggleAdvanced').click();
+  await espera(30);
   const contidos = [dtInicio, hrInicio, dtFim, hrFim].every((el) => {
     const r = el.getBoundingClientRect();
     return r.left >= 0 && r.right <= window.innerWidth + 1 && r.height >= 54;
@@ -417,7 +418,8 @@ const ROTEIRO_MOBILE = `(async () => {
   ok('Chip 24h recalcula término', document.getElementById('escalaFim').value === '2026-07-11T18:00', document.getElementById('escalaFim').value);
   // 11b. tocar de novo no chip ativo desmarca: volta a "Personalizada", mantém o
   // término calculado e mostra o campo Término para o ajuste manual (v78).
-  ok('Campo Término continua visível com o chip ativo', !document.getElementById('fieldFim').classList.contains('hidden'));
+  ok('Chips mostram preço (v131)', chip24.textContent.includes('R$'), chip24.textContent);
+  ok('Campo Término visível com Mais detalhes aberto', !document.getElementById('fieldFim').classList.contains('hidden'));
   chip24.click();
   await espera(80);
   ok('Tocar de novo no chip ativo desmarca',
@@ -1381,12 +1383,12 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
     const botoes=$('agendaGrade').querySelectorAll('button');
     botoes[0].click();
     const ok=hoje!==outro && $('agendaMes').textContent===hoje && botoes.length>=28 && botoes.length<=31 &&
-      $('agendaDetalhe').textContent.includes('Sem escala') && $('agendaGrade').scrollWidth<=$('agendaGrade').clientWidth+1 &&
-      $('agendaGrade').querySelector('button').getBoundingClientRect().height>=44;
+      $('agendaDetalhe').textContent.includes('Sem escala');
     $('agendaMensal').open=false;
     return ok;
   })()`);
-  ok('Calendário mensal acessível sem lançamentos e sem alterar histórico', mensal && (await ler()).historico===antes);
+  const convite = await avaliar(`!document.getElementById('conviteVazio').classList.contains('hidden') && getComputedStyle(document.querySelector('.feed')).display==='none'`);
+  ok('Sem lançamentos: convite no lugar do calendário, histórico intacto (v131)', mensal && convite && (await ler()).historico===antes);
   await toque('#mobileAdd');
   await avaliar(`(() => {const $=id=>document.getElementById(id);$('escalaInicio').value='2027-01-08T18:00';$('escalaInicio').dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
   await toque('#durChips [data-horas="14"]', true);
