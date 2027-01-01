@@ -207,8 +207,3 @@ textarea.control { min-height: 74px; resize: vertical; }
 .texto-escala-msg.is-erro { color: var(--danger); }
 .texto-escala-msg:empty { display: none; }
 .texto-escala:has(.texto-escala-msg:not(:empty)) .texto-escala-dica { display: none; }
-
-/* v131: atalhos e texto/voz depois do formulário, discretos */
-.quick-launch-tools { margin: 18px 0 0; }
-.texto-escala { margin: 12px 0 0; }
-.texto-escala-toggle { min-height: 44px; margin-top: 12px; }

@@ -492,28 +492,3 @@
   .lote-dia { min-height: 44px; }
   .lote-dia-cabecalho { min-height: 40px; }
 }
-
-/* v131: cartão de resultado ao adicionar escala */
-.resultado-dialog { max-width: min(92vw, 420px); }
-.resultado-body { text-align: center; }
-.resultado-eyebrow {
-  color: var(--warn-text);
-  font-size: var(--fs-rotulo);
-  font-weight: 900;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-.resultado-valor {
-  margin-top: 10px;
-  color: var(--valor-texto);
-  font-size: clamp(2.6rem, 13vw, 3.6rem);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-[data-theme="dark"] .resultado-valor { color: #6ee7b7; }
-.resultado-detalhe { margin-top: 12px; color: var(--text); font-size: 1rem; font-weight: 800; }
-.resultado-faixas { margin-top: 6px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 650; }
-.resultado-acoes { display: grid; gap: 10px; margin-top: 22px; }
-.resultado-acoes .btn { min-height: 52px; width: 100%; }

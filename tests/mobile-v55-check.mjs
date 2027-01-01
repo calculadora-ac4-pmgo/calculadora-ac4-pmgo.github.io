@@ -102,8 +102,6 @@ try {
   await avaliar(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const q=document.getElementById('escalaQtdPm');q.value='20';q.dispatchEvent(new Event('input',{bubbles:true}));await w(100)})()`);
   await capturar('03-resultado-20-pms-390.png');
   await avaliar(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));document.getElementById('btnSubmit').click();await w(350)})()`);
-  await capturar('04-cartao-resultado-390.png');
-  await avaliar(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));document.getElementById('resultadoFechar')?.click();await w(200);document.querySelectorAll('dialog[open]').forEach(d=>d.close())})()`);
   await capturar('04-cards-escalas-390.png');
   await avaliar(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));document.getElementById('footerNovidades').click();await w(350)})()`);
   await capturar('08-novidades-v64-390.png');
@@ -137,9 +135,6 @@ try {
     qtd.value='1';qtd.dispatchEvent(new Event('input',{bubbles:true}));setDur(14);await wait(20);
     ok('Caso 5: 1 → 20 → 1 restaura título e individual',document.getElementById('launchResultTitle').textContent==='VALOR ESTIMADO'&&document.getElementById('launchResultValue').textContent.includes('595,00'));
     document.getElementById('btnSubmit').click();await wait(350);
-    ok('Caso 6: cartão de resultado com o valor',document.getElementById('dialogResultado').open&&document.getElementById('resultadoValor').textContent.includes('595,00'));
-    document.getElementById('resultadoFechar').click();await wait(200);
-    document.querySelectorAll('dialog[open]').forEach(d=>d.close());await wait(100);
     ok('Caso 6: persistência gravada',JSON.parse(localStorage.getItem('pmgoEscalas')||'[]').length===1);
     document.querySelector('[data-acao="editar"]').click();await wait(250);
     ok('Caso 7: edição restaura campos e resultado',inicio.value==='2026-07-10T18:00'&&document.getElementById('launchResultValue').textContent.includes('595,00'));
