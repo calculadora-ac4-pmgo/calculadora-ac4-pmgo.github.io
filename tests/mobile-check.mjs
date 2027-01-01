@@ -1397,7 +1397,35 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   await espera(400);
   const lista = JSON.parse((await avaliar(`localStorage.getItem('pmgoEscalas')`)) || '[]').map((x) => x.inicio + '→' + x.fim).sort().join(' ');
   ok('3 escalas consecutivas gravadas com os intervalos corretos', lista === '2027-01-08T18:00→2027-01-09T08:00 2027-01-09T08:00→2027-01-10T08:00 2027-01-10T08:00→2027-01-10T20:00', lista);
-  await avaliar(`(() => { document.getElementById('loteConcluir')?.click(); localStorage.removeItem('pmgoEscalas'); return 1; })()`);
+  /* v134: com escalas já salvas no mesmo período, o calendário continua a um toque (relato do gestor). */
+  await avaliar(`(() => { document.getElementById('loteConcluir')?.click(); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); return 1; })()`);
+  await espera(300);
+  await tocar('#mobileAdd', 'Nova escala no mesmo período');
+  await espera(350);
+  await avaliar(`(() => { const i = document.getElementById('escalaInicio'); i.value = '2027-01-10T08:00'; i.dispatchEvent(new Event('change', { bubbles: true }));
+    const d = document.getElementById('escalaDuracao'); d.value = '14'; d.dispatchEvent(new Event('change', { bubbles: true }));
+    document.getElementById('btnSubmit').scrollIntoView({ block: 'center', behavior: 'instant' }); return 1; })()`);
+  await espera(100);
+  await tocar('#btnSubmit', 'Salvar escala em período já ocupado');
+  for (let i = 0; i < 40 && !(await avaliar(`document.getElementById('dialogConfirm').open`)); i++) await espera(50);
+  await tocar('#dialogOk', 'Continuar apesar da sobreposição');
+  for (let i = 0; i < 60 && !(await avaliar(`document.getElementById('dialogResultado').open`)); i++) await espera(50);
+  await espera(300);
+  for (const id of ['resultadoOutrosDias', 'resultadoWhats', 'resultadoImagem', 'resultadoOutra', 'resultadoFechar']) {
+    const b = await medir('#' + id);
+    ok(`cartão: #${id} na tela, livre e ≥ 44 px`, !!b && b.dentro && b.livre && b.h >= 44, b ? `${Math.round(b.w)}×${Math.round(b.h)} y=${Math.round(b.y)}` : 'não existe');
+  }
+  if (process.env.CAPTURA_CARTAO) {
+    const { data } = await env('Page.captureScreenshot', { format: 'png' });
+    (await import('node:fs')).writeFileSync(`${process.env.CAPTURA_CARTAO}-${largura}${escuro ? '-escuro' : ''}.png`, Buffer.from(data, 'base64'));
+  }
+  await tocar('#resultadoOutrosDias', 'Marcar outros dias no calendário');
+  for (let i = 0; i < 40 && !(await avaliar(`document.getElementById('dialogLote').open`)); i++) await espera(50);
+  ok('calendário abre mesmo com outras escalas no período', await avaliar(`document.getElementById('dialogLote').open && !document.getElementById('dialogResultado').open && document.querySelectorAll('#loteGrade .lote-dia').length > 27`));
+  await espera(300);
+  await tocar('#loteGrade [data-data="2027-01-20"]', 'Qua 20/01', { rolarDedo: true });
+  ok('dia marcado no calendário', (await ler()).marcados.startsWith('20='), (await ler()).marcados);
+  await avaliar(`(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); localStorage.removeItem('pmgoEscalas'); localStorage.removeItem('pmgoRascunhoLote'); return 1; })()`);
   await env('Emulation.setEmulatedMedia', { features: [] });
   console.log(`\n=== Toque real 08–10/01/2027 — ${largura}×${altura}${escuro ? ' escuro' : ''} ===`);
   console.table(passos.map(({ nome, ok: certo, detalhe }) => ({ verificação: nome, ok: certo, medida: detalhe })));

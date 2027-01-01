@@ -5,9 +5,9 @@
    confere vigência da Portaria, conflito com escalas existentes e conflito
    entre os dias do próprio lote. Sem DOM.
    ========================================================================== */
-import { tabelaParaData } from './calculo.mjs?v=133';
-import { DURACAO_MAX_HORAS, parseDateTimeLocal, toInputLocal } from './formato.mjs?v=133';
-import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs?v=133';
+import { tabelaParaData } from './calculo.mjs?v=134';
+import { DURACAO_MAX_HORAS, parseDateTimeLocal, toInputLocal } from './formato.mjs?v=134';
+import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs?v=134';
 
 export const LIMITE_LOTE = 31;
 

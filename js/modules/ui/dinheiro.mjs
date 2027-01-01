@@ -5,8 +5,8 @@
    Cartão "Já passou?": escalas encerradas ainda como planejadas, para marcar
    como realizadas de uma vez (com Desfazer). Estado só via `estado`.
    ========================================================================== */
-import { fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=133';
-import { statusEscala } from '../templates.mjs?v=133';
+import { fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=134';
+import { statusEscala } from '../templates.mjs?v=134';
 
 /** Situações que formam cada parte do painel (a chave é o valor do filtro). */
 export const PARTES_DINHEIRO = Object.freeze([

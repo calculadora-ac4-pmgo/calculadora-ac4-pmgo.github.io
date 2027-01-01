@@ -1,5 +1,12 @@
 # Changelog
 
+## v134 — Calendário de volta ao lançamento no celular
+
+- O cartão de resultado (v131) substituiu no celular o aviso que trazia "Lançar em outros dias", e o calendário só abria na 1ª escala do mês. Agora o cartão traz esse botão em destaque em toda escala adicionada, inclusive com outras escalas no mesmo período (relato do gestor no iPhone).
+- Na 1ª escala do mês, o calendário continua abrindo ao fechar o cartão.
+- Teste novo com toque real: escala sobreposta a outras, cartão, calendário e marcação do dia, de 320 px a 430 px.
+- Sem alteração de cálculo.
+
 ## v133 — Telas da v131, sem travar na abertura
 
 - Volta ao código da v131 (preço nos botões de duração, cartão de resultado), a pedido do gestor. A v132 entrou na `main`, mas a publicação foi cancelada.

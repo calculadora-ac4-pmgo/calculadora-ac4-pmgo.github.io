@@ -9,12 +9,12 @@ import {
   fmtMoeda, fmtHoras, fmtDataHora, fmtData, fmtDiaSemana,
   combinarDataHoraLocal, parseDateTimeLocal, formatarDataHoraInput, toInputLocal,
   calcularTerminoPorDuracao, validarIntervaloEscala,
-} from '../formato.mjs?v=133';
-import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=133';
-import { detectarConflitos, aplicarNorma } from '../persistencia.mjs?v=133';
-import { rotuloQuantidadePm } from '../templates.mjs?v=133';
-import { primeiraDoMes } from '../lote.mjs?v=133';
-import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=133';
+} from '../formato.mjs?v=134';
+import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=134';
+import { detectarConflitos, aplicarNorma } from '../persistencia.mjs?v=134';
+import { rotuloQuantidadePm } from '../templates.mjs?v=134';
+import { primeiraDoMes } from '../lote.mjs?v=134';
+import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=134';
 
 /**
  * Hora de início da última escala lançada (a última da lista salva), ou 07:00.
@@ -191,10 +191,11 @@ export function criarFormulario(ctx) {
     if (!dlg.open) dlg.showModal();
     return true;
   }
-  function fecharCartaoResultado({ lancarOutra = false } = {}) {
+  function fecharCartaoResultado({ lancarOutra = false, outrosDias = false } = {}) {
     const dlg = $('dialogResultado');
     if (!resultadoAtual && !dlg?.open) return;
-    const pendente = resultadoAtual?.pendenteLoteId;
+    /* v134: o calendário fica a um toque em toda escala, não só na 1ª do mês. */
+    const pendente = outrosDias ? resultadoAtual?.escala.id : resultadoAtual?.pendenteLoteId;
     resultadoAtual = null;
     if (dlg?.open) dlg.close();
     if (lancarOutra) {
@@ -739,6 +740,7 @@ export function criarFormulario(ctx) {
 
     /* v131: cartão de resultado e convite do estado vazio. */
     on('resultadoFechar', 'click', () => fecharCartaoResultado());
+    on('resultadoOutrosDias', 'click', () => fecharCartaoResultado({ outrosDias: true }));
     on('resultadoOutra', 'click', () => fecharCartaoResultado({ lancarOutra: true }));
     on('resultadoWhats', 'click', () => {
       if (resultadoAtual) window.open(`https://wa.me/?text=${encodeURIComponent(textoResultado())}`, '_blank', 'noopener');
