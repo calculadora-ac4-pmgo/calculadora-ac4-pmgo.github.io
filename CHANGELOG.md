@@ -1,5 +1,11 @@
 # Changelog
 
+## v132 — Volta às telas da v130
+
+- A pedido do gestor, após erro relatado na v131, o app volta ao código e às telas da v130. O número é novo para que a volta chegue também aos aparelhos já atualizados para a v131.
+- Escalas, modelos, metas e rascunhos salvos na v131 continuam valendo: o formato dos dados é o mesmo.
+- Sem alteração de cálculo.
+
 ## v131 — UX mobile: preço nos chips, cartão de resultado e primeira tela
 
 - Chips de duração mostram o preço antes do toque ("14h · R$ 595"), recalculado ao mudar o início pela mesma função de cálculo do lançamento; a duração da última escala vem pré-marcada. O select do computador mostra o mesmo preço.

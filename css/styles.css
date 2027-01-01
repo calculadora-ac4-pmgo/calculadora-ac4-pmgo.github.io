@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v131
+   Calculadora AC4 — v132
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -522,52 +522,6 @@ button { color: inherit; }
 .template-select-wrap { min-width: min(220px, 100%); }
 .template-select { min-height: 42px; padding-block: 8px; font-size: 0.8rem; font-weight: 750; }
 
-
-/* v131: estado vazio convidativo — sem escalas, some o painel de zeros */
-body.sem-escalas .layout > .metrics,
-body.sem-escalas .layout > .planning-panel,
-body.sem-escalas .layout > .planning-resumo,
-body.sem-escalas .layout > .tariff-strip,
-body.sem-escalas .layout > .feed { display: none; }
-.convite-vazio {
-  margin-top: 20px;
-  padding: 28px 22px;
-  border: 1px solid color-mix(in srgb, var(--gold-500) 38%, var(--border));
-  border-radius: var(--radius-lg);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--gold-500) 12%, var(--surface)), var(--surface));
-  box-shadow: var(--shadow-md);
-  text-align: center;
-}
-.convite-eyebrow {
-  color: var(--warn-text);
-  font-size: var(--fs-rotulo);
-  font-weight: 900;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-.convite-vazio h2 { margin-top: 10px; color: var(--text); font-size: 1.55rem; line-height: 1.2; }
-.convite-texto { margin-top: 10px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 650; }
-.convite-exemplo {
-  display: grid;
-  gap: 4px;
-  width: 100%;
-  min-height: 56px;
-  margin-top: 20px;
-  padding: 14px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  color: var(--text);
-  font-size: var(--fs-leitura);
-  font-weight: 700;
-  cursor: pointer;
-}
-.convite-exemplo strong { color: var(--valor-texto); font-size: 2rem; font-weight: 900; line-height: 1.1; }
-.convite-exemplo-acao { color: var(--text-muted); font-weight: 800; }
-.convite-cta { width: 100%; min-height: 56px; margin-top: 14px; font-size: 1rem; }
-@media (min-width: 1100px) {
-  .layout > .convite-vazio { grid-column: 1 / -1; grid-row: 1; }
-}
 /* ===== FORM FIELDS ===== */
 .field { margin-bottom: 0; }
 .field label {
@@ -777,11 +731,6 @@ textarea.control { min-height: 74px; resize: vertical; }
 .texto-escala-msg.is-erro { color: var(--danger); }
 .texto-escala-msg:empty { display: none; }
 .texto-escala:has(.texto-escala-msg:not(:empty)) .texto-escala-dica { display: none; }
-
-/* v131: atalhos e texto/voz depois do formulário, discretos */
-.quick-launch-tools { margin: 18px 0 0; }
-.texto-escala { margin: 12px 0 0; }
-.texto-escala-toggle { min-height: 44px; margin-top: 12px; }
 /* ===== TARIFF STRIP — referência discreta de valores ===== */
 /* Botão de recolher: só no celular (v90). */
 .tariff-toggle { display: none; }
@@ -1865,31 +1814,6 @@ textarea.control { min-height: 74px; resize: vertical; }
   .lote-dia { min-height: 44px; }
   .lote-dia-cabecalho { min-height: 40px; }
 }
-
-/* v131: cartão de resultado ao adicionar escala */
-.resultado-dialog { max-width: min(92vw, 420px); }
-.resultado-body { text-align: center; }
-.resultado-eyebrow {
-  color: var(--warn-text);
-  font-size: var(--fs-rotulo);
-  font-weight: 900;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
-}
-.resultado-valor {
-  margin-top: 10px;
-  color: var(--valor-texto);
-  font-size: clamp(2.6rem, 13vw, 3.6rem);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-}
-[data-theme="dark"] .resultado-valor { color: #6ee7b7; }
-.resultado-detalhe { margin-top: 12px; color: var(--text); font-size: 1rem; font-weight: 800; }
-.resultado-faixas { margin-top: 6px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 650; }
-.resultado-acoes { display: grid; gap: 10px; margin-top: 22px; }
-.resultado-acoes .btn { min-height: 52px; width: 100%; }
 /* ===== PRINT ===== */
 .print-only { display: none; }
 #printReport { display: none; }
@@ -2129,17 +2053,16 @@ textarea.control { min-height: 74px; resize: vertical; }
   /* Rótulo em cima (com ícone), controle 100% embaixo — nunca espreme o campo */
   .launch-panel .launch-grid { grid-template-columns: 1fr; gap: 12px; }
   /* v92: Início e Término um abaixo do outro; a duração vira atalho logo depois. */
-  /* v131: Início → Duração (com preço) → Resultado → Mais detalhes → Adicionar */
   .launch-panel #fieldInicio { order: 1; }
-  .launch-panel #fieldDuracao { order: 2; }
-  .launch-panel .launch-result { order: 3; }
-  .launch-panel .launch-advanced-toggle-wrap { order: 4; }
-  .launch-panel #fieldFim,
-  .launch-panel #fieldQtdPm,
+  .launch-panel #fieldFim { order: 2; }
+  .launch-panel #fieldDuracao { order: 3; }
+  .launch-panel #fieldQtdPm { order: 4; }
+  .launch-panel .launch-result { order: 5; }
+  .launch-panel .launch-advanced-toggle-wrap { order: 6; }
   .launch-panel #fieldDescricao,
-  .launch-panel #fieldOrigem { order: 5; }
-  .launch-panel #btnDescartarRascunho { order: 6; }
-  .launch-panel .launch-grid > .launch-full:last-child { order: 7; }
+  .launch-panel #fieldOrigem,
+  .launch-panel #btnDescartarRascunho { order: 7; }
+  .launch-panel .launch-grid > .launch-full:last-child { order: 8; }
   .launch-panel .field { display: block; margin: 0; }
   .launch-panel .field > label {
     display: flex;
@@ -2249,16 +2172,13 @@ textarea.control { min-height: 74px; resize: vertical; }
     border-radius: var(--radius-md);
     background: var(--surface-2);
     color: var(--text);
-    padding-inline: 4px;
-    font-size: 0.92rem;
+    font-size: 0.98rem;
     font-weight: 800;
-    font-variant-numeric: tabular-nums;
     cursor: pointer;
     touch-action: manipulation;
     -webkit-tap-highlight-color: transparent;
     transition: background-color 0.12s, border-color 0.12s, color 0.12s;
   }
-  .dur-preco { display: block; margin-top: 2px; font-size: var(--fs-leitura); white-space: nowrap; }
   .dur-chip.is-active {
     background: var(--navy-900);
     border-color: var(--navy-900);
@@ -2629,7 +2549,6 @@ textarea.control { min-height: 74px; resize: vertical; }
 @media (max-width: 760px) {
   .layout { display: flex; flex-direction: column; }
   .layout > * { min-width: 0; }
-  .layout > .convite-vazio { order: 1; }
   .layout > .metrics { order: 1; }
   .layout > .proxima-escala { order: 2; }
   .layout > .ja-passou { order: 3; }
@@ -2774,14 +2693,6 @@ textarea.control { min-height: 74px; resize: vertical; }
 #formEscala :is(button, input, select):focus-visible {
   outline: 3px solid var(--field-focus);
   outline-offset: 2px;
-}
-/* v131: tela baixa (360×640) — o resultado inteiro cabe acima do botão Adicionar. */
-@media (max-width: 760px) and (max-height: 700px) {
-  .launch-panel .launch-result { padding: 10px 14px; }
-  .launch-panel .launch-result-content { margin-top: 4px; }
-  .launch-panel .launch-result-value { font-size: 2rem; }
-  .launch-panel .launch-result-helper { margin-top: 2px; }
-  .launch-panel .launch-result-duration { margin-top: 4px; }
 }
 @media (forced-colors: active) {
   #formEscala :is(button, input, select):focus-visible { outline-color: Highlight; }

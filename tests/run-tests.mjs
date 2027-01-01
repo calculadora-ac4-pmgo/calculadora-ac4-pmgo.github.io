@@ -733,7 +733,7 @@ rodar('Meu dinheiro e Já passou', validarMeuDinheiro);
 
 const formularioMod = await import('../js/modules/ui/formulario.mjs');
 const validarHoraRapida = () => {
-  const { horaUltimaEscala, inicioPadrao, duracaoUltimaEscala, proximoSabado18 } = formularioMod;
+  const { horaUltimaEscala, inicioPadrao } = formularioMod;
   const agora = new Date(2026, 10, 7, 16, 41);
   const checks = [
     [horaUltimaEscala([]) === '07:00', 'sem escala: 07:00'],
@@ -741,11 +741,6 @@ const validarHoraRapida = () => {
     [horaUltimaEscala([{ inicio: 'lixo' }]) === '07:00', 'início inválido: 07:00'],
     [inicioPadrao([], agora) === '2026-11-07T07:00', 'data de hoje + 07:00 (nunca a hora do relógio)'],
     [inicioPadrao([{ inicio: '2026-10-01T19:00' }], agora) === '2026-11-07T19:00', 'data de hoje + hora da última escala'],
-    [duracaoUltimaEscala([]) === '', 'v131 sem escala: nenhum chip pré-marcado'],
-    [duracaoUltimaEscala([{ inicio: '2026-11-01T18:00', fim: '2026-11-02T08:00' }]) === '14', 'v131 última de 14h pré-marca o chip'],
-    [duracaoUltimaEscala([{ inicio: '2026-11-01T18:00', fim: '2026-11-01T23:00' }]) === '', 'v131 duração personalizada não pré-marca chip'],
-    [proximoSabado18(new Date(2026, 11, 31, 20, 0)) === '2027-01-02T18:00', 'v131 exemplo: quinta → sábado 18h'],
-    [proximoSabado18(new Date(2027, 0, 2, 9, 0)) === '2027-01-02T18:00', 'v131 exemplo: sábado → hoje 18h'],
   ];
   const falhas = checks.filter(([ok]) => !ok).map(([, nome]) => nome);
   return falhas.length ? falhas : 'HORA RÁPIDA OK';
