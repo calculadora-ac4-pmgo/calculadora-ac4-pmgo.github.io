@@ -788,35 +788,45 @@ try {
   await cdp.enviar('Runtime.evaluate', { expression: `localStorage.removeItem('pmgoEscalas');` }, sessionId);
   await abrirDin();
   const v90 = await avaliarDin(`const r={};
-    const vazio=document.querySelector('#listaEscalas .empty-state');
-    r.texto=vazio?.querySelector('p')?.textContent; r.botao=!!vazio?.querySelector('[data-acao-vazia="nova-escala"]');
-    const faixa=document.getElementById('tariffStrip');
+    const convite=document.getElementById('conviteVazio');
+    r.convite=!convite.classList.contains('hidden') && getComputedStyle(convite).display!=='none';
+    r.titulo=document.getElementById('conviteTitulo').textContent;
+    r.exemploValor=document.getElementById('conviteExemploValor').textContent;
+    r.semZeros=getComputedStyle(document.querySelector('.metrics')).display==='none'
+      && getComputedStyle(document.querySelector('.feed')).display==='none'
+      && getComputedStyle(document.getElementById('planningPanel')).display==='none';
+    localStorage.setItem('pmgoEscalas', JSON.stringify([{id:'h1',inicio:'2026-08-03T22:30',fim:'2026-08-04T06:30',descricao:'Escala AC4',origem:'AC4',qtdPm:1,status:'recebida'}]));
+    return JSON.stringify(r);`);
+  passos.push({ nome: 'v131 sem escalas no celular: convite com exemplo e sem painel de zeros', ok: v90.convite && v90.titulo.includes('10 segundos') && v90.exemploValor.includes('595,00') && v90.semZeros, detalhe: JSON.stringify(v90) });
+  await abrirDin();
+  const faixa = await avaliarDin(`const r={};
     r.itensOcultos=getComputedStyle(document.getElementById('tariffItems')).display==='none';
     document.getElementById('tariffToggle').click(); await sl(50);
     r.itensAbertos=getComputedStyle(document.getElementById('tariffItems')).display!=='none' && document.getElementById('tariffToggle').getAttribute('aria-expanded')==='true';
-    localStorage.setItem('pmgoEscalas', JSON.stringify([{id:'h1',inicio:'2026-08-03T22:30',fim:'2026-08-04T06:30',descricao:'Escala AC4',origem:'AC4',qtdPm:1,status:'recebida'}]));
     return JSON.stringify(r);`);
-  passos.push({ nome: 'Lista vazia no celular: "Toque em Nova escala…" com o botão', ok: v90.texto === 'Toque em Nova escala para lançar a primeira.' && v90.botao, detalhe: JSON.stringify(v90) });
-  passos.push({ nome: 'Faixa da Portaria: recolhida no celular e abre com um toque', ok: v90.itensOcultos && v90.itensAbertos, detalhe: JSON.stringify(v90) });
+  passos.push({ nome: 'Faixa da Portaria: recolhida no celular e abre com um toque', ok: faixa.itensOcultos && faixa.itensAbertos, detalhe: JSON.stringify(faixa) });
   await abrirDin();
   const hora = await avaliarDin(`document.getElementById('mobileAdd').click();
     for(let i=0;i<30&&!document.getElementById('escalaInicioHora').value;i++)await sl(100); await sl(200);
     const r={padrao:document.getElementById('escalaInicioHora').value, data:document.getElementById('escalaInicioData').value,
       semChipsHora:!document.getElementById('horaChips'),
-      fimVisivel:document.getElementById('escalaFimData').offsetHeight>0 && document.getElementById('escalaFimHora').offsetHeight>0,
-      fimLogoAbaixo:document.getElementById('escalaFimData').getBoundingClientRect().top>document.getElementById('escalaInicioData').getBoundingClientRect().top && document.getElementById('escalaFimData').getBoundingClientRect().top<document.querySelector('#durChips').getBoundingClientRect().top};
+      fimOculto:document.getElementById('fieldFim').classList.contains('hidden'),
+      duracaoAntesResultado:document.querySelector('#durChips').getBoundingClientRect().top<document.getElementById('launchResumo').getBoundingClientRect().top,
+      chip12:document.querySelector('#durChips .dur-chip[data-horas="12"]').textContent.trim(),
+      chip14:document.querySelector('#durChips .dur-chip[data-horas="14"]').textContent.trim()};
     document.querySelector('#durChips .dur-chip[data-horas="12"]').click(); await sl(150);
+    document.getElementById('toggleAdvanced').click(); await sl(50);
     r.fimData=document.getElementById('escalaFimData').value; r.fimHora=document.getElementById('escalaFimHora').value;
     document.getElementById('escalaFimHora').value='08:00'; document.getElementById('escalaFimHora').dispatchEvent(new Event('change',{bubbles:true})); await sl(150);
     r.fimManual=document.getElementById('escalaFim').value.slice(11,16); r.duracaoDepois=document.getElementById('escalaDuracao').value;
     localStorage.removeItem('pmgoEscalas'); return JSON.stringify(r);`);
   const hoje = await avaliarDin(`const d=new Date();return JSON.stringify(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'));`);
-  passos.push({ nome: 'Nova escala: hora vem da última escala (22:30), data de hoje; Término visível (v92)', ok: hora.padrao === '22:30' && hora.data === hoje && hora.semChipsHora && hora.fimVisivel && hora.fimLogoAbaixo, detalhe: JSON.stringify(hora) });
+  passos.push({ nome: 'Nova escala: hora da última (22:30); v131 chips com preço e Término em Mais detalhes', ok: hora.padrao === '22:30' && hora.data === hoje && hora.semChipsHora && hora.fimOculto && hora.duracaoAntesResultado && hora.chip12.includes('R$') && hora.chip14.includes('R$'), detalhe: JSON.stringify(hora) });
   passos.push({ nome: 'Atalho 12h preenche o Término; término digitado vale (v92)', ok: hora.fimHora === '10:30' && hora.fimManual === '08:00', detalhe: JSON.stringify(hora) });
   await cdp.enviar('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
   await abrirDin();
-  const desk = await avaliarDin(`return JSON.stringify({itens:getComputedStyle(document.getElementById('tariffItems')).display!=='none', botao:getComputedStyle(document.getElementById('tariffToggle')).display==='none', texto:document.querySelector('#listaEscalas .empty-state p')?.textContent, botaoVazio:!!document.querySelector('[data-acao-vazia]')});`);
-  passos.push({ nome: 'Computador: faixa da Portaria aberta e lista vazia sem o botão do celular', ok: desk.itens && desk.botao && desk.texto === 'Use o formulário Lançar escala para começar.' && !desk.botaoVazio, detalhe: JSON.stringify(desk) });
+  const desk = await avaliarDin(`return JSON.stringify({convite:!document.getElementById('conviteVazio').classList.contains('hidden'), feedOculta:getComputedStyle(document.querySelector('.feed')).display==='none'});`);
+  passos.push({ nome: 'Computador sem escalas: convite visível e lista/filtros ocultos (v131)', ok: desk.convite && desk.feedOculta, detalhe: JSON.stringify(desk) });
 
   // 11. Próxima escala e Planejamento (v91), no celular: o cartão mostra a próxima escala e o toque
   //     leva até ela na lista, mesmo filtrada; o Planejamento não repete o número grande do topo.
@@ -907,9 +917,13 @@ try {
   const rsDepois = await avaliarDin(`const r=document.getElementById('repetirSemana').classList.contains('hidden'); localStorage.removeItem('pmgoEscalas'); localStorage.removeItem('pmgoRepetirSemanaDispensada'); return JSON.stringify(r);`);
   passos.push({ nome: 'Repetir a semana: "Agora não" continua valendo depois de recarregar', ok: rsDepois === true, detalhe: String(rsDepois) });
   await cdp.enviar('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
+  await cdp.enviar('Runtime.evaluate', { expression: `localStorage.setItem('pmgoEscalas', JSON.stringify([{id:'ord1',inicio:'2026-08-03T07:00',fim:'2026-08-03T19:00',descricao:'Escala AC4',origem:'AC4',qtdPm:1,status:'planejada'}]));` }, sessionId);
   await abrirDin();
   const ordem = await avaliarDin(`const t=(s)=>document.querySelector(s).getBoundingClientRect().top+scrollY;
     return JSON.stringify({metricas:t('.metrics'),form:t('#launchPanel'),plan:t('.planning-panel'),lista:t('.feed'),aviso:t('.legal-alert')});`);
+  /* Volta ao histórico vazio: os passos seguintes contam as escalas a partir de zero. */
+  await cdp.enviar('Runtime.evaluate', { expression: `localStorage.removeItem('pmgoEscalas');` }, sessionId);
+  await abrirDin();
   passos.push({ nome: 'Computador, sem cartões: formulário e planejamento acima da lista (ordem fixa)', ok: ordem.metricas < ordem.form && Math.abs(ordem.form - ordem.plan) < 2 && ordem.form < ordem.lista && ordem.lista < ordem.aviso, detalhe: JSON.stringify(ordem) });
 
   // 14. Lançar por texto ou voz (v96): a frase preenche Início e Término para conferir; frase que o
@@ -1053,14 +1067,14 @@ try {
     const b=$('pwaBanner'); b.classList.remove('hidden'); await sl(450); const rb=b.getBoundingClientRect(); const topo=document.querySelector('.topbar, header').getBoundingClientRect(); const barra=document.querySelector('.mobile-bar').getBoundingClientRect();
     r.banner={top:Math.round(rb.top),bottom:Math.round(rb.bottom),topoFim:Math.round(topo.bottom),barraTopo:Math.round(barra.top)}; r.bannerOk=rb.top>=topo.bottom&&rb.bottom<=barra.top+1; b.classList.add('hidden');
     $('mobileAdd').click(); await sl(900);
-    const fim=$('fieldFim').getBoundingClientRect(); const add=$('btnSubmit').getBoundingClientRect();
+    const fim=$('launchResumo').getBoundingClientRect(); const add=$('btnSubmit').getBoundingClientRect();
     r.fimBottom=Math.round(fim.bottom); r.addTop=Math.round(add.top); r.fimVisivel=fim.top>0&&fim.bottom<=add.top+1; r.textoFs=fs($('escalaTexto'));
     }catch(e){r.erro=String(e&&e.stack||e);}
     localStorage.removeItem('pmgoEscalas'); localStorage.removeItem('pmgoJaPassouDispensadas'); localStorage.removeItem('pmgoRepetirSemanaDispensada');
     return JSON.stringify(r);`);
   passos.push({ nome: 'Celular 360 px: valores do "Meu dinheiro" aparecem inteiros (com "R$" no texto para leitor de tela)', ok: au.valoresOk && au.moedaNoTexto, detalhe: JSON.stringify(au.valores) });
   passos.push({ nome: 'Celular 360 px: situação da escala cabe inteira e campos têm 16 px (iPhone não amplia)', ok: au.selOk && au.selCabe && au.filtrosOk && au.textoFs >= 16, detalhe: JSON.stringify({ sel: au.sel, selCabe: au.selCabe, filtros: au.filtros, texto: au.textoFs }) });
-  passos.push({ nome: 'Celular 360×640: Nova escala mostra Início e Término sem rolar', ok: au.fimVisivel, detalhe: `fim ${au.fimBottom} / adicionar ${au.addTop}` });
+  passos.push({ nome: 'Celular 360×640: Nova escala mostra Início, Duração e Resultado sem rolar (v131)', ok: au.fimVisivel, detalhe: `resultado ${au.fimBottom} / adicionar ${au.addTop}` });
   passos.push({ nome: 'Celular 360 px: aviso de instalação fica entre o cabeçalho e a barra de baixo; rodapé com toque de 44 px', ok: au.bannerOk && au.rodapeOk, detalhe: JSON.stringify({ banner: au.banner, rodape: au.rodape }) });
   await cdp.enviar('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false }, sessionId);
 

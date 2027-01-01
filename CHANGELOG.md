@@ -1,10 +1,16 @@
 # Changelog
 
-## v132 — Volta às telas da v130
+## v133 — Telas da v131, sem travar na abertura
 
-- A pedido do gestor, após erro relatado na v131, o app volta ao código e às telas da v130. O número é novo para que a volta chegue também aos aparelhos já atualizados para a v131.
-- Escalas, modelos, metas e rascunhos salvos na v131 continuam valendo: o formato dos dados é o mesmo.
-- Sem alteração de cálculo.
+- Volta ao código da v131 (preço nos botões de duração, cartão de resultado), a pedido do gestor. A v132 entrou na `main`, mas a publicação foi cancelada.
+- Correção do travamento "O aplicativo não terminou de carregar": os endereços dos módulos não levavam a versão, e um módulo antigo guardado pelo navegador ou pelo GitHub Pages podia chegar junto com o `app.js` novo. Agora todo módulo é pedido com `?v=N`, atualizado pelo `tools/bump-version.mjs`. A mistura foi reproduzida no Chrome com a mesma tela vista no iPhone; não houve registro do erro no próprio aparelho.
+- No computador, cancelar ou salvar a edição de uma escala deixava o término antigo escondido no formulário, e a próxima escala podia sair com horas a mais. Agora o término é limpo ao sair da edição; o rascunho com término próprio continua voltando inteiro e visível.
+- Testes novos: "Módulos com a versão no endereço" (unit) e abertura com módulos antigos no cache intermediário (PWA real).
+- Sem alteração de cálculo nem do formato dos dados.
+
+## v132 — Volta às telas da v130 (não publicada)
+
+- Retorno do código à v130, mesclado no PR 154 e desfeito na v133 antes de chegar ao site.
 
 ## v131 — UX mobile: preço nos chips, cartão de resultado e primeira tela
 

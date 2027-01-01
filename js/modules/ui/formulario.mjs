@@ -6,15 +6,15 @@
    lista-escalas.mjs. Estado só via `estado`.
    ========================================================================== */
 import {
-  fmtMoeda, fmtHoras, fmtDataHora, fmtDiaSemana,
+  fmtMoeda, fmtHoras, fmtDataHora, fmtData, fmtDiaSemana,
   combinarDataHoraLocal, parseDateTimeLocal, formatarDataHoraInput, toInputLocal,
   calcularTerminoPorDuracao, validarIntervaloEscala,
-} from '../formato.mjs';
-import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs';
-import { detectarConflitos, aplicarNorma } from '../persistencia.mjs';
-import { rotuloQuantidadePm } from '../templates.mjs';
-import { primeiraDoMes } from '../lote.mjs';
-import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs';
+} from '../formato.mjs?v=133';
+import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=133';
+import { detectarConflitos, aplicarNorma } from '../persistencia.mjs?v=133';
+import { rotuloQuantidadePm } from '../templates.mjs?v=133';
+import { primeiraDoMes } from '../lote.mjs?v=133';
+import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=133';
 
 /**
  * Hora de início da última escala lançada (a última da lista salva), ou 07:00.
@@ -35,6 +35,22 @@ export function horaUltimaEscala(escalas) {
  */
 export function inicioPadrao(escalas, agora = new Date()) {
   return `${toInputLocal(agora).slice(0, 10)}T${horaUltimaEscala(escalas)}`;
+}
+
+/** Duração rápida da última escala lançada (12/14/24), ou '' se não houver.
+ * Só pré-marca o chip: o valor continua vindo de calcularEscala. */
+export function duracaoUltimaEscala(escalas) {
+  const ultima = escalas[escalas.length - 1];
+  if (!ultima) return '';
+  const horas = (parseDateTimeLocal(ultima.fim) - parseDateTimeLocal(ultima.inicio)) / 3600000;
+  return [12, 14, 24].includes(horas) ? String(horas) : '';
+}
+
+/** Próximo sábado às 18:00 (hoje, se for sábado) — exemplo do estado vazio. */
+export function proximoSabado18(agora = new Date()) {
+  const d = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 18, 0);
+  d.setDate(d.getDate() + ((6 - d.getDay() + 7) % 7));
+  return toInputLocal(d);
 }
 
 /** Dia de referência local, inclusive virada de mês/ano. */
@@ -79,6 +95,10 @@ export function criarFormulario(ctx) {
     Object.entries(r.campos).forEach(([id, valor]) => { if ($(id)) $(id).value = valor; });
     // Campos preenchidos também podem pertencer a um painel recolhido pelo usuário.
     setDetalhesAvancados(r.detalhes);
+    if (r.campos.escalaTexto?.trim()) {
+      $('textoEscala')?.classList.remove('hidden');
+      $('toggleTextoEscala')?.setAttribute('aria-expanded', 'true');
+    }
     atualizarDiasRapidos();
     atualizarConferencia();
   }
@@ -132,6 +152,7 @@ export function criarFormulario(ctx) {
       : 'Informe a data e hora de início.';
     marcarErroHorario('fieldInicio', (!intervalo.ok && intervalo.campo === 'inicio') || semNormaConhecida);
     marcarErroHorario('fieldFim', !intervalo.ok && intervalo.campo === 'fim');
+    if (!intervalo.ok && intervalo.campo === 'fim') setDetalhesAvancados(true);
 
     if (!ok) {
       toast(semNormaConhecida ? $('inicioErro').textContent : (intervalo.mensagem || 'Confira os campos obrigatórios da escala.'), { erro: true });
@@ -143,6 +164,106 @@ export function criarFormulario(ctx) {
     const origem = $('escalaOrigem')?.value || 'AC4';
     const qtdPm = lerQtdPm();
     return { inicio, fim, descricao, origem, qtdPm };
+  }
+
+
+  /* v131: cartão de resultado ao adicionar. Lote (1ª do mês) e convite de
+     instalação esperam o cartão fechar — não roubam o momento do valor. */
+  let resultadoAtual = null; // { escala, r, pendenteLoteId }
+  function textoResultado() {
+    const { escala, r } = resultadoAtual;
+    const qtd = escala.qtdPm || 1;
+    return `Escala AC4 — ${fmtDiaSemana(escala.inicio)}, ${fmtData(escala.inicio)}, ${fmtDataHora(escala.inicio).slice(-5)} às ${fmtDataHora(escala.fim).slice(-5)} (${fmtHoras(r.mins)})\nValor estimado: ${fmtMoeda(r.valorCentavos * qtd)}${qtd > 1 ? ` (${rotuloQuantidadePm(qtd)})` : ''}\nCalculado na Calculadora AC4 PMGO: https://calculadora-ac4-pmgo.github.io/`;
+  }
+  function mostrarCartaoResultado(escala, pendenteLoteId) {
+    const dlg = $('dialogResultado');
+    if (!dlg) return false;
+    const r = calcularEscala(escala);
+    resultadoAtual = { escala, r, pendenteLoteId };
+    const qtd = escala.qtdPm || 1;
+    $('resultadoValor').textContent = fmtMoeda(r.valorCentavos * qtd);
+    $('resultadoDetalhe').textContent =
+      `${fmtDiaSemana(escala.inicio)}, ${fmtData(escala.inicio)} · ${fmtDataHora(escala.inicio).slice(-5)} → ${fmtDataHora(escala.fim).slice(-5)} · ${fmtHoras(r.mins)}${qtd > 1 ? ` · ${rotuloQuantidadePm(qtd)}` : ''}`;
+    const faixas = [];
+    if (r.minVermelha > 0) faixas.push('escala vermelha (sexta a domingo)');
+    if (r.minVermelha < r.mins) faixas.push('escala azul (segunda a quinta)');
+    $('resultadoFaixas').textContent = `${fmtHoras(r.minDiurno)} diurnas · ${fmtHoras(r.minNoturno)} noturnas · ${faixas.join(' + ')}`;
+    if (!dlg.open) dlg.showModal();
+    return true;
+  }
+  function fecharCartaoResultado({ lancarOutra = false } = {}) {
+    const dlg = $('dialogResultado');
+    if (!resultadoAtual && !dlg?.open) return;
+    const pendente = resultadoAtual?.pendenteLoteId;
+    resultadoAtual = null;
+    if (dlg?.open) dlg.close();
+    if (lancarOutra) {
+      prepararNovaEscala();
+      if (isMobileViewport()) abrirPainelLancamentoMobile();
+      else $('escalaInicio')?.focus();
+      return;
+    }
+    if (pendente) aposProximoPaint(() => abrirLote(pendente));
+    else if (isMobileViewport()) $('mobileAdd')?.focus();
+    mostrarInstalacaoAposConversao();
+  }
+  async function salvarImagemResultado() {
+    if (!resultadoAtual) return;
+    const { escala, r } = resultadoAtual;
+    const qtd = escala.qtdPm || 1;
+    try {
+      const c = document.createElement('canvas');
+      c.width = 1080; c.height = 1350;
+      const x = c.getContext('2d');
+      x.fillStyle = '#10231c'; x.fillRect(0, 0, 1080, 1350);
+      x.fillStyle = '#c9a227'; x.fillRect(0, 0, 1080, 18);
+      x.textAlign = 'center';
+      x.fillStyle = '#f5f0e6'; x.font = '700 54px system-ui, sans-serif';
+      x.fillText('Calculadora AC4 · PMGO', 540, 190);
+      x.font = '600 44px system-ui, sans-serif'; x.fillStyle = '#cfe3d8';
+      x.fillText(`${fmtDiaSemana(escala.inicio)}, ${fmtData(escala.inicio)}`, 540, 330);
+      x.fillText(`${fmtDataHora(escala.inicio).slice(-5)} às ${fmtDataHora(escala.fim).slice(-5)} · ${fmtHoras(r.mins)}`, 540, 410);
+      x.fillStyle = '#7ee2ae'; x.font = '900 150px system-ui, sans-serif';
+      x.fillText(fmtMoeda(r.valorCentavos * qtd), 540, 650, 980);
+      x.fillStyle = '#cfe3d8'; x.font = '600 42px system-ui, sans-serif';
+      x.fillText(`${fmtHoras(r.minDiurno)} diurnas · ${fmtHoras(r.minNoturno)} noturnas`, 540, 780);
+      if (qtd > 1) x.fillText(`${rotuloQuantidadePm(qtd)} · ${fmtMoeda(r.valorCentavos)} por PM`, 540, 850, 980);
+      x.font = '500 36px system-ui, sans-serif'; x.fillStyle = '#9db8ab';
+      x.fillText('Valor estimado, sem efeito financeiro oficial', 540, 1080);
+      x.fillText('calculadora-ac4-pmgo.github.io', 540, 1160);
+      const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+      if (!blob) throw new Error('sem imagem');
+      const arquivo = new File([blob], 'escala-ac4.png', { type: 'image/png' });
+      if (navigator.canShare?.({ files: [arquivo] })) {
+        await navigator.share({ files: [arquivo], title: 'Escala AC4' });
+      } else {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'escala-ac4.png'; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        toast('Imagem da escala salva.');
+      }
+    } catch (e) {
+      if (e?.name !== 'AbortError') toast('Não foi possível gerar a imagem neste aparelho.', { erro: true });
+    }
+  }
+
+  /* Prepara os campos de uma escala nova: hoje, hora e duração da última. */
+  function prepararNovaEscala() {
+    setTituloSheet('Nova escala AC4');
+    setDetalhesAvancados(!!$('escalaDescricao')?.value.trim() || $('escalaOrigem')?.value !== 'AC4');
+    $('escalaInicio').value = inicioPadrao(estado.escalas);
+    const dur = duracaoUltimaEscala(estado.escalas);
+    if (dur && $('escalaDuracao')) $('escalaDuracao').value = dur;
+    /* Sem duração rápida, o término da escala anterior não vale para esta: com o
+       campo recolhido, ele ficaria escondido e o valor sairia errado. */
+    $('escalaFim').value = '';
+    sincronizarControlesDataHora('escalaInicio');
+    if (!aplicarDuracao()) {
+      sincronizarControlesDataHora('escalaFim');
+      atualizarResumoLancamento();
+    }
+    marcarRascunhoLimpo();
   }
 
   async function submeterFormulario() {
@@ -210,7 +331,9 @@ export function criarFormulario(ctx) {
           if ($('escalaQtdPm'))    $('escalaQtdPm').value = '1';
           if ($('escalaOrigem'))   $('escalaOrigem').value = 'AC4';
           limparTextoEscala();
-          toast('Escala adicionada.', { acao: { rotulo: 'Lançar em outros dias', fn: () => abrirLote(idNovo) } });
+          if (!isMobileViewport()) {
+            toast('Escala adicionada.', { acao: { rotulo: 'Lançar em outros dias', fn: () => abrirLote(idNovo) } });
+          }
         };
       }
       if (!salvar()) { estado.escalas = escalasAntes; render(); return; }
@@ -218,14 +341,19 @@ export function criarFormulario(ctx) {
       aviso();
       if (novoRegistro) { limparRascunho(); marcarRascunhoLimpo(); }
       render();
-      /* v81: a 1ª escala do mês abre a agenda para marcar os outros dias. */
-      if (novoRegistro && primeiraDoMes(estado.escalas, estado.escalas[estado.escalas.length - 1])) {
-        const idLote = estado.escalas[estado.escalas.length - 1].id;
-        aposProximoPaint(() => abrirLote(idLote));
-      }
-      if (novoRegistro) { mostrarInstalacaoAposConversao(); pedirArmazenamentoPersistente(); }
       /* No mobile, salvar com sucesso fecha o bottom sheet. */
       if (isMobileViewport()) fecharPainelLancamentoMobile();
+      if (novoRegistro) {
+        pedirArmazenamentoPersistente();
+        const salva = estado.escalas[estado.escalas.length - 1];
+        /* v81: a 1ª escala do mês abre a agenda — depois do cartão (v131). */
+        const pendenteLoteId = primeiraDoMes(estado.escalas, salva) ? salva.id : null;
+        /* Cartão é do celular; no computador segue toast + agenda (v81). */
+        if (!isMobileViewport() || !mostrarCartaoResultado(salva, pendenteLoteId)) {
+          if (pendenteLoteId) aposProximoPaint(() => abrirLote(pendenteLoteId));
+          mostrarInstalacaoAposConversao();
+        }
+      }
     } finally {
       estado.submetendo = false;
       if (btn) btn.disabled = false;
@@ -298,6 +426,7 @@ export function criarFormulario(ctx) {
   /* Apresentação mobile do resultado. Toda a inteligência financeira continua
      centralizada em calcularEscala(); esta função só formata seu retorno. */
   function atualizarResumoLancamento() {
+    atualizarChipsDuracao();
     const el = $('launchResumo');
     if (!el) return;
     const inicio = $('escalaInicio')?.value || '';
@@ -380,12 +509,41 @@ export function criarFormulario(ctx) {
 
   /* Chips de duração rápida (mobile): refletem #escalaDuracao — mesma fonte de
      verdade do <select> do desktop, sem lógica de cálculo paralela. */
+  /* v131: chip mostra o preço daquela duração a partir do início escolhido.
+     O valor vem da MESMA calcularEscala do lançamento (sem fórmula paralela);
+     sem início válido ou fora da vigência, volta a mostrar só as horas. */
+  function precoDuracao(horas) {
+    const inicio = $('escalaInicio')?.value || '';
+    const fim = calcularTerminoPorDuracao(inicio, horas);
+    if (!fim || !regraNormativaParaData(inicio)) return null;
+    return calcularEscala({ inicio, fim }).valorCentavos;
+  }
+  const moedaCurta = (cent) => (cent % 100 === 0 ? `R$ ${cent / 100}` : fmtMoeda(cent));
+
   function atualizarChipsDuracao() {
     const val = $('escalaDuracao')?.value || '';
     document.querySelectorAll('#durChips .dur-chip').forEach((c) => {
       const ativo = c.dataset.horas === val;
       c.classList.toggle('is-active', ativo);
       c.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+      const preco = precoDuracao(Number(c.dataset.horas));
+      const rotulo = c.querySelector('span') || c;
+      rotulo.textContent = `${c.dataset.horas}h`;
+      if (preco === null) return;
+      /* Preço na linha de baixo: em 360 px, junto das horas, quebrava entre "R$" e o número. */
+      const separador = document.createElement('span');
+      separador.className = 'sr-only';
+      separador.textContent = ' · ';
+      const valor = document.createElement('span');
+      valor.className = 'dur-preco';
+      valor.textContent = moedaCurta(preco);
+      rotulo.append(separador, valor);
+    });
+    /* Desktop: o select mostra o mesmo preço, da mesma fonte. */
+    document.querySelectorAll('#escalaDuracao option[value]').forEach((op) => {
+      if (!op.value) return;
+      const preco = precoDuracao(Number(op.value));
+      op.textContent = preco === null ? `${op.value} horas` : `${op.value} horas · ${moedaCurta(preco)}`;
     });
   }
 
@@ -436,6 +594,8 @@ export function criarFormulario(ctx) {
     });
     sincronizarTodosControlesDataHora();
     atualizarConferencia();
+    /* O término veio da frase, não de um botão de duração: mostra para conferir. */
+    setDetalhesAvancados(true);
     return true;
   }
 
@@ -457,7 +617,13 @@ export function criarFormulario(ctx) {
       $(f).classList.remove('invalid');
       $(f).querySelectorAll('.control').forEach(ctrl => ctrl.removeAttribute('aria-invalid'));
     });
-    atualizarResumoLancamento();
+    /* v133: o Término acabou de ser recolhido. Sem duração rápida, o horário da escala
+       editada ficaria escondido e entraria no valor da próxima. */
+    if (!aplicarDuracao()) {
+      $('escalaFim').value = '';
+      sincronizarControlesDataHora('escalaFim');
+      atualizarResumoLancamento();
+    }
     if (eraEdicao) encerrarEdicao();
     else marcarRascunhoLimpo();
   }
@@ -490,15 +656,7 @@ export function criarFormulario(ctx) {
           persistirRascunho();
           atualizarResumoLancamento();
         } else if (estado.editandoId === null) {
-          setTituloSheet('Nova escala AC4');
-          setDetalhesAvancados(!!$('escalaDescricao')?.value.trim() || $('escalaOrigem')?.value !== 'AC4');
-          $('escalaInicio').value = inicioPadrao(estado.escalas);
-          sincronizarControlesDataHora('escalaInicio');
-          if (!aplicarDuracao()) {
-            sincronizarControlesDataHora('escalaFim');
-            atualizarResumoLancamento();
-          }
-          marcarRascunhoLimpo();
+          prepararNovaEscala();
         } else {
           atualizarResumoLancamento();
         }
@@ -509,7 +667,11 @@ export function criarFormulario(ctx) {
       $('escalaInicio').focus();
     });
     on('escalaDuracao', 'input', aplicarDuracao);
-    on('escalaDuracao', 'change', aplicarDuracao);
+    on('escalaDuracao', 'change', () => {
+      /* "Personalizada" no computador: abre o Término, que fica em Mais detalhes. */
+      if ($('escalaDuracao').value) aplicarDuracao();
+      else marcarDuracaoPersonalizada();
+    });
     const atualizarInicio = () => {
       if (!aplicarDuracao()) atualizarResumoLancamento();
     };
@@ -574,6 +736,38 @@ export function criarFormulario(ctx) {
     });
     atualizarEstadoStepper();
 
+
+    /* v131: cartão de resultado e convite do estado vazio. */
+    on('resultadoFechar', 'click', () => fecharCartaoResultado());
+    on('resultadoOutra', 'click', () => fecharCartaoResultado({ lancarOutra: true }));
+    on('resultadoWhats', 'click', () => {
+      if (resultadoAtual) window.open(`https://wa.me/?text=${encodeURIComponent(textoResultado())}`, '_blank', 'noopener');
+    });
+    on('resultadoImagem', 'click', salvarImagemResultado);
+    $('dialogResultado')?.addEventListener('cancel', () => { fecharCartaoResultado(); });
+    on('toggleTextoEscala', 'click', () => {
+      const aberto = $('textoEscala')?.classList.toggle('hidden') === false;
+      $('toggleTextoEscala')?.setAttribute('aria-expanded', String(aberto));
+      if (aberto) $('escalaTexto')?.focus();
+    });
+    const abrirExemplo = async () => {
+      /* O exemplo não pode apagar o que a pessoa já tinha começado a preencher. */
+      if (temRascunho()) {
+        const ok = await dialogConfirmar('Você tem uma escala começada. Trocar pelo exemplo?', { textoOk: 'Trocar' });
+        if (!ok || !limparRascunho({ exigirRemocao: true })) return;
+        cancelarEdicao();
+      }
+      $('escalaInicio').value = proximoSabado18();
+      if ($('escalaDuracao')) $('escalaDuracao').value = '14';
+      sincronizarControlesDataHora('escalaInicio');
+      aplicarDuracao();
+      marcarRascunhoLimpo(); /* só olhar o exemplo não vira rascunho */
+      if (isMobileViewport()) abrirPainelLancamentoMobile();
+      else document.querySelector('.launch-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    on('conviteExemplo', 'click', abrirExemplo);
+    on('conviteNova', 'click', () => $('mobileAdd')?.click());
+
     document.addEventListener('keydown', (e) => {
       prenderFoco(e);
       if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); submeterFormulario(); }
@@ -587,6 +781,6 @@ export function criarFormulario(ctx) {
   return {
     setDetalhesAvancados, validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento,
     sincronizarTodosControlesDataHora, aplicarPartesDataHora, atualizarChipsDuracao, atualizarResumoFim, lerQtdPm,
-    preencherHorarios, aplicarCamposRascunho, ligarEventos,
+    preencherHorarios, aplicarCamposRascunho, ligarEventos, mostrarCartaoResultado, fecharCartaoResultado,
   };
 }
