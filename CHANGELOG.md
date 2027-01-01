@@ -1,11 +1,11 @@
 # Changelog
 
-## v134 — Calendário de volta ao lançamento no celular
+## v134 — Calendário abre direto ao lançar no celular
 
-- O cartão de resultado (v131) substituiu no celular o aviso que trazia "Lançar em outros dias", e o calendário só abria na 1ª escala do mês. Agora o cartão traz esse botão em destaque em toda escala adicionada, inclusive com outras escalas no mesmo período (relato do gestor no iPhone).
-- Na 1ª escala do mês, o calendário continua abrindo ao fechar o cartão.
-- Teste novo com toque real: escala sobreposta a outras, cartão, calendário e marcação do dia, de 320 px a 430 px.
-- Sem alteração de cálculo.
+- Relato do gestor (iPhone, v133): com escalas já salvas no mês, o calendário não abria ao lançar. Da v81 à v130 ele abria sozinho na 1ª escala do mês, e nas demais o aviso "Escala adicionada." trazia "Lançar em outros dias". O cartão de resultado (v131) tomou o lugar do aviso e tirou esse atalho.
+- Agora, no celular, o calendário abre logo depois de cada escala adicionada, sem cartão no caminho, inclusive com outras escalas no mesmo período. O aviso com o atalho voltou. No computador segue como na v130.
+- O cartão com o valor (WhatsApp e imagem) passou para o menu **Mais** de cada escala, em "Enviar valor da escala".
+- Teste novo com toque real, de 320 px a 430 px. Sem alteração de cálculo.
 
 ## v133 — Telas da v131, sem travar na abertura
 

@@ -15,12 +15,12 @@ import { STATUS_INFO, statusEscala, botoesAcaoHTML, seletorStatusHTML, cardEscal
  * Cria a lista de escalas.
  * @param {Object} ctx Dependências de app.js: $, on, estado, toast, dialogConfirmar, haptic, salvar,
  *   render, clonarEscalas, isMobileViewport, editarEscala, cancelarEdicao, agendarEscalaItem,
- *   abrirLote, explicarValor, PASSO_LISTA.
+ *   abrirLote, explicarValor, enviarValor, PASSO_LISTA.
  * @returns {Object} Funções públicas da área, incluindo ligarEventos().
  */
 export function criarListaEscalas(ctx) {
   const { $, on, estado, toast, dialogConfirmar, haptic, salvar, render, clonarEscalas, isMobileViewport,
-    editarEscala, cancelarEdicao, agendarEscalaItem, abrirLote, explicarValor, PASSO_LISTA } = ctx;
+    editarEscala, cancelarEdicao, agendarEscalaItem, abrirLote, explicarValor, enviarValor, PASSO_LISTA } = ctx;
 
   /**
    * Desenha as escalas já filtradas; mostra as mais recentes, até `estado.limiteLista`.
@@ -215,6 +215,7 @@ export function criarListaEscalas(ctx) {
       else if (btn.dataset.acao === 'agenda')    agendarEscalaItem(id);
       else if (btn.dataset.acao === 'lote')      abrirLote(id);
       else if (btn.dataset.acao === 'explicar')  explicarValor(id);
+      else if (btn.dataset.acao === 'enviar')    enviarValor(id);
     });
     on('listaEscalas', 'change', (ev) => {
       const select = ev.target.closest('[data-status-id]');

@@ -2782,8 +2782,6 @@ textarea.control { min-height: 74px; resize: vertical; }
   .launch-panel .launch-result-value { font-size: 2rem; }
   .launch-panel .launch-result-helper { margin-top: 2px; }
   .launch-panel .launch-result-duration { margin-top: 4px; }
-  .resultado-acoes { gap: 8px; margin-top: 14px; }
-  .resultado-acoes .btn { min-height: 46px; }
 }
 @media (forced-colors: active) {
   #formEscala :is(button, input, select):focus-visible { outline-color: Highlight; }

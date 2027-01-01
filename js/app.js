@@ -171,6 +171,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs?v=134';
   const listaEscalas = criarListaEscalas({
     $, on, estado, toast, dialogConfirmar, haptic, salvar, clonarEscalas, agendarEscalaItem, isMobileViewport,
     editarEscala: formulario.editarEscala, cancelarEdicao, explicarValor: explicarValor.abrir, PASSO_LISTA,
+    enviarValor: formulario.mostrarCartaoResultado,
     render: () => render(), abrirLote: (id) => agendaDias.abrir(id),
   });
   const textoEscala = criarTextoEscala({ $, on, haptic, preencherHorarios: formulario.preencherHorarios });
