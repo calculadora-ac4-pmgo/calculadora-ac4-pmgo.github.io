@@ -191,16 +191,9 @@ export function criarFormulario(ctx) {
     $('resultadoFaixas').textContent = `${fmtHoras(r.minDiurno)} diurnas · ${fmtHoras(r.minNoturno)} noturnas · ${faixas.join(' + ')}`;
     if (!dlg.open) dlg.showModal();
   }
-  function fecharCartaoResultado({ lancarOutra = false } = {}) {
-    const dlg = $('dialogResultado');
-    if (!resultadoAtual && !dlg?.open) return;
+  function fecharCartaoResultado() {
     resultadoAtual = null;
-    if (dlg?.open) dlg.close();
-    if (lancarOutra) {
-      prepararNovaEscala();
-      if (isMobileViewport()) abrirPainelLancamentoMobile();
-      else $('escalaInicio')?.focus();
-    }
+    if ($('dialogResultado')?.open) $('dialogResultado').close();
   }
   async function salvarImagemResultado() {
     if (!resultadoAtual) return;
@@ -731,13 +724,12 @@ export function criarFormulario(ctx) {
 
 
     /* v131: cartão do valor e convite do estado vazio. */
-    on('resultadoFechar', 'click', () => fecharCartaoResultado());
-    on('resultadoOutra', 'click', () => fecharCartaoResultado({ lancarOutra: true }));
+    on('resultadoFechar', 'click', fecharCartaoResultado);
     on('resultadoWhats', 'click', () => {
       if (resultadoAtual) window.open(`https://wa.me/?text=${encodeURIComponent(textoResultado())}`, '_blank', 'noopener');
     });
     on('resultadoImagem', 'click', salvarImagemResultado);
-    $('dialogResultado')?.addEventListener('cancel', () => { fecharCartaoResultado(); });
+    $('dialogResultado')?.addEventListener('cancel', fecharCartaoResultado);
     on('toggleTextoEscala', 'click', () => {
       const aberto = $('textoEscala')?.classList.toggle('hidden') === false;
       $('toggleTextoEscala')?.setAttribute('aria-expanded', String(aberto));
@@ -774,6 +766,6 @@ export function criarFormulario(ctx) {
   return {
     mostrarCartaoResultado, setDetalhesAvancados, validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento,
     sincronizarTodosControlesDataHora, aplicarPartesDataHora, atualizarChipsDuracao, atualizarResumoFim, lerQtdPm,
-    preencherHorarios, aplicarCamposRascunho, ligarEventos, fecharCartaoResultado,
+    preencherHorarios, aplicarCamposRascunho, ligarEventos,
   };
 }

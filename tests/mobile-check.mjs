@@ -812,8 +812,8 @@ const ROTEIRO_V131 = `(async () => {
   document.querySelector('#listaEscalas [data-acao="enviar"]').click(); await espera(150);
   ok('Cartão explica a faixa pela regra (sexta a domingo), sem falar em feriado',
      $('resultadoFaixas').textContent.includes('sexta a domingo') && !$('resultadoFaixas').textContent.includes('feriado'), $('resultadoFaixas').textContent);
-  $('resultadoOutra').click(); await espera(350);
-  ok('Lançar outra depois de 8h: término antigo não fica escondido no formulário',
+  $('resultadoFechar').click(); await espera(150); $('mobileAdd').click(); await espera(350);
+  ok('Nova escala depois de 8h: término antigo não fica escondido no formulário',
      $('escalaFim').value === '' && $('launchResumo').classList.contains('is-empty'), $('escalaFim').value);
   $('escalaTexto').value = 'sexta 18 às 2'; $('btnTextoEscala').click(); await espera(100);
   ok('Texto/voz mostra o Término preenchido', !fechado() && $('escalaFim').value !== '');
