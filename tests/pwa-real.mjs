@@ -32,6 +32,9 @@ let versaoRede = vA;
 let redeCortada = false;
 let falharModulo = false;
 let pedidosFalhos = 0;
+/* v133: cache intermediário (navegador ou GitHub Pages) que devolve, para o mesmo
+   endereço, a cópia antiga do módulo. Na versão vB um nome exportado muda, como na v131. */
+let cacheIntermediario = null;
 function iniciarServidor() {
   return new Promise(resolve => {
     const srv = createServer(async (req, res) => {
@@ -44,8 +47,13 @@ function iniciarServidor() {
           res.writeHead(503).end('rede indisponível'); return;
         }
         const arquivo = join(raiz, caminho.replace(/^\/+/, ''));
+        const ehModulo = caminho.endsWith('.mjs');
+        if (ehModulo && cacheIntermediario?.has(req.url)) {
+          res.writeHead(200, { 'Content-Type': MIME['.mjs'], 'Cache-Control': 'no-store' });
+          res.end(cacheIntermediario.get(req.url)); return;
+        }
         let corpo = await readFile(arquivo);
-        if (['/index.html', '/sw.js', '/js/app.js', '/css/styles.css'].includes(caminho)) {
+        if (['/index.html', '/sw.js', '/js/app.js', '/css/styles.css'].includes(caminho) || ehModulo) {
           corpo = corpo.toString('utf8')
             .replace(/\?v=\d+/g, '?v=' + versao)
             .replace(/ac4-v\d+/g, 'ac4-v' + versao)
@@ -55,6 +63,10 @@ function iniciarServidor() {
             .replace(/Nova versão <strong>v\d+<\/strong>/g, 'Nova versão <strong>v' + versao + '</strong>')
             .replace(/Calculadora AC4 — v\d+/g, 'Calculadora AC4 — v' + versao);
         }
+        if (cacheIntermediario && versao === vB && (ehModulo || caminho === '/js/app.js')) {
+          corpo = corpo.toString('utf8').replace(/\bproximoSabado18\b/g, 'proximoSabado18Novo');
+        }
+        if (ehModulo) cacheIntermediario?.set(req.url, corpo);
         res.writeHead(200, { 'Content-Type': MIME[extname(arquivo)] || 'application/octet-stream', 'Cache-Control': 'no-store' });
         res.end(corpo);
       } catch { res.writeHead(404).end('não encontrado'); }
@@ -191,8 +203,8 @@ try {
       if (r.exceptionDetails) throw new Error(JSON.stringify(r.exceptionDetails));
       return r.result.value;
     };
-    const navegar = async () => {
-      const nav = await cdp.enviar('Page.navigate', { url }, sessionId);
+    const navegar = async (destino = url) => {
+      const nav = await cdp.enviar('Page.navigate', { url: destino }, sessionId);
       if (nav.errorText) throw new Error('Navegação: ' + nav.errorText);
       await cdp.aguardarCarga(sessionId, nav.loaderId);
     };
@@ -223,6 +235,20 @@ try {
   const banner = v => `!document.getElementById('updateBanner').classList.contains('hidden') && document.getElementById('updateVersion').textContent.includes('v' + ${JSON.stringify(v)})`;
   const fecharDialogos = `document.querySelectorAll('dialog[open]').forEach(d => d.close()); true`;
   const clicar = id => `document.getElementById(${JSON.stringify(id)}).click(); true`;
+  /* v133: app.js novo com módulo antigo guardado no caminho (travou a v131 no iPhone). */
+  cacheIntermediario = new Map();
+  const C = await criarAba();
+  const semWorker = url.replace('?ac4-test-sw=1', '');
+  await C.navegar(semWorker);
+  await C.aguardar(pronto(vA), 'versão A sem worker');
+  versaoRede = vB;
+  await C.navegar(semWorker);
+  await C.aguardar(pronto(vB), 'versão B com módulos antigos no cache intermediário');
+  exigir(cacheIntermediario.size > 30, 'app novo abre mesmo com módulos antigos guardados no caminho');
+  await C.avaliar('localStorage.clear(); true');
+  await cdp.enviar('Target.closeTarget', { targetId: C.targetId });
+  cacheIntermediario = null;
+  versaoRede = vA;
   const A = await criarAba();
   await A.navegar();
   await A.aguardar(pronto(vA), 'app A');

@@ -3,8 +3,8 @@
    Tocar no valor de uma escala abre a conta faixa por faixa: horas de cada
    faixa × tarifa, com o arredondamento à vista ("13h59 conta como 14h").
    ========================================================================== */
-import { fmtMoeda, fmtHoras, fmtDataHora, escapeHTML } from '../formato.mjs';
-import { detalharValor } from '../calculo.mjs';
+import { fmtMoeda, fmtHoras, fmtDataHora, escapeHTML } from '../formato.mjs?v=133';
+import { detalharValor } from '../calculo.mjs?v=133';
 
 const ROTULOS = Object.freeze({
   AD: 'Diurna · escala azul',

@@ -303,6 +303,7 @@ const testarSwSemMistura = async () => {
   const Resposta = globalThis.Response;
   const fonte = readFileSync(join(raiz, 'sw.js'), 'utf8');
   const nomeCache = fonte.match(/const CACHE = '([^']+)'/)[1];
+  const versaoSw = fonte.match(/const SW_VERSION = '(\d+)'/)[1];
   const base = 'https://ac4.test/';
   const abs = (r) => new URL(typeof r === 'string' ? r : r.url, base).href;
   const guardados = new Map();
@@ -359,13 +360,13 @@ const testarSwSemMistura = async () => {
   await esperar('activate');
   const aposAtivar = { antiga: guardados.has('ac4-v1'), atual: guardados.get(nomeCache)?.size || 0 };
   versaoRede = 'B'; /* nova versão publicada no servidor */
-  const r1 = await buscar('js/modules/relatorio.mjs');
-  const r2 = await buscar('js/modules/ui/exportacoes.mjs');
+  const r1 = await buscar(`js/modules/relatorio.mjs?v=${versaoSw}`);
+  const r2 = await buscar(`js/modules/ui/exportacoes.mjs?v=${versaoSw}`);
   const r3 = await buscar('?nocache=1', 'navigate');
   falhar.add('/js/modules/pdf.mjs');
-  const r4 = await buscar('js/modules/pdf.mjs');
+  const r4 = await buscar(`js/modules/pdf.mjs?v=${versaoSw}`);
   offline = true;
-  const r5 = await buscar('js/modules/calculo.mjs');
+  const r5 = await buscar(`js/modules/calculo.mjs?v=${versaoSw}`);
   const r6 = await buscar('docs/nao-guardado.md');
   offline = false;
   const r7 = await buscar('docs/nao-guardado.md');
@@ -377,7 +378,7 @@ const testarSwSemMistura = async () => {
   guardados.delete(nomeCache);
   await esperar('install');
   cacheHttpVelho = false;
-  const d1 = await buscar('js/modules/ui/agenda-dias.mjs');
+  const d1 = await buscar(`js/modules/ui/agenda-dias.mjs?v=${versaoSw}`);
   const d2 = await buscar('?app=1', 'navigate');
   versaoRede = 'C';
   falhar.clear();
@@ -502,7 +503,7 @@ const validarGanchosLocais = () => {
   /* P3-2: as suítes ficam em js/modules/testes.mjs — nunca importado de forma
      estática; o import dinâmico precisa estar dentro do bloco if (ambienteDeTeste). */
   if (/^import[^;]*modules\/testes\.mjs/m.test(app)) expostos.push('testes.mjs importado estaticamente em app.js');
-  const iImport = linhas.findIndex((l) => l.includes("import('./modules/testes.mjs')"));
+  const iImport = linhas.findIndex((l) => /import\('\.\/modules\/testes\.mjs(\?v=\d+)?'\)/.test(l));
   if (iImport < 1 || !linhas[iImport - 1].includes('if (ambienteDeTeste) {')) expostos.push('import de testes.mjs fora de if (ambienteDeTeste)');
   return expostos.length ? expostos : 'GANCHOS SÓ EM LOCALHOST OK';
 };
@@ -516,7 +517,7 @@ const validarShellModulos = () => {
   const soTeste = new Set(['testes.mjs']);
   const faltando = listarModulos()
     .filter((f) => !soTeste.has(f))
-    .filter((f) => !sw.includes(`'./js/modules/${f}'`));
+    .filter((f) => !new RegExp(`'\\./js/modules/${f.replace('.', '\\.')}\\?v=\\d+'`).test(sw));
   const falhas = faltando.map((f) => `fora do SHELL do sw.js: js/modules/${f}`);
   /* Módulos só de teste também ficam fora do site publicado (deploy.yml). */
   const deploy = readFileSync(join(raiz, '.github', 'workflows', 'deploy.yml'), 'utf8');
@@ -525,6 +526,27 @@ const validarShellModulos = () => {
 };
 rodar('Módulos no cache offline do Service Worker', validarShellModulos);
 
+/* v133: todo módulo é pedido com a versão no endereço (?v=N). Sem isso, o cache do
+   navegador ou do GitHub Pages podia entregar um módulo da versão anterior para o app.js
+   novo, e o app não abria. O bump (tools/bump-version.mjs) atualiza todos de uma vez. */
+const validarModulosVersionados = () => {
+  const app = readFileSync(join(raiz, 'js', 'app.js'), 'utf8');
+  const versao = app.match(/const APP_VERSION = '(\d+)'/)[1];
+  const fontes = ['index.html', 'sw.js', 'js/app.js', ...listarModulos().map((f) => `js/modules/${f}`)];
+  const falhas = [];
+  let total = 0;
+  fontes.forEach((f) => {
+    const texto = readFileSync(join(raiz, f), 'utf8');
+    for (const [, endereco] of texto.matchAll(/['"]((?:\.{1,2}\/|js\/)[^'"\s]*\.mjs(?:\?[^'"]*)?)['"]/g)) {
+      total++;
+      if (!endereco.endsWith(`.mjs?v=${versao}`)) falhas.push(`${f}: ${endereco} sem ?v=${versao}`);
+    }
+  });
+  if (total < 100) falhas.push(`só ${total} endereços de módulo encontrados: a busca do teste deixou de funcionar`);
+  return falhas.length ? falhas.slice(0, 10) : `${total} ENDEREÇOS COM A VERSÃO`;
+};
+rodar('Módulos com a versão no endereço (v133)', validarModulosVersionados);
+
 /* v102 (LCP no Cloudflare): o index.html pré-carrega todos os módulos de uma vez
    (<link rel="modulepreload">), em vez de o navegador descobrir um nível de import
    por vez. Módulo novo sem preload volta a custar uma ida e volta na rede; preload
@@ -532,7 +554,7 @@ rodar('Módulos no cache offline do Service Worker', validarShellModulos);
 const validarModulosPreCarregados = () => {
   const html = readFileSync(join(raiz, 'index.html'), 'utf8');
   const soTeste = new Set(['testes.mjs']);
-  const preload = [...html.matchAll(/<link rel="modulepreload" href="js\/modules\/([^"?]+)"([^>]*)>/g)];
+  const preload = [...html.matchAll(/<link rel="modulepreload" href="js\/modules\/([^"?]+)\?v=\d+"([^>]*)>/g)];
   const listados = new Set(preload.map((m) => m[1]));
   const falhas = [];
   listarModulos().filter((f) => !soTeste.has(f)).forEach((f) => { if (!listados.has(f)) falhas.push(`sem modulepreload: js/modules/${f}`); });
@@ -733,7 +755,7 @@ rodar('Meu dinheiro e Já passou', validarMeuDinheiro);
 
 const formularioMod = await import('../js/modules/ui/formulario.mjs');
 const validarHoraRapida = () => {
-  const { horaUltimaEscala, inicioPadrao } = formularioMod;
+  const { horaUltimaEscala, inicioPadrao, duracaoUltimaEscala, proximoSabado18 } = formularioMod;
   const agora = new Date(2026, 10, 7, 16, 41);
   const checks = [
     [horaUltimaEscala([]) === '07:00', 'sem escala: 07:00'],
@@ -741,6 +763,11 @@ const validarHoraRapida = () => {
     [horaUltimaEscala([{ inicio: 'lixo' }]) === '07:00', 'início inválido: 07:00'],
     [inicioPadrao([], agora) === '2026-11-07T07:00', 'data de hoje + 07:00 (nunca a hora do relógio)'],
     [inicioPadrao([{ inicio: '2026-10-01T19:00' }], agora) === '2026-11-07T19:00', 'data de hoje + hora da última escala'],
+    [duracaoUltimaEscala([]) === '', 'v131 sem escala: nenhum chip pré-marcado'],
+    [duracaoUltimaEscala([{ inicio: '2026-11-01T18:00', fim: '2026-11-02T08:00' }]) === '14', 'v131 última de 14h pré-marca o chip'],
+    [duracaoUltimaEscala([{ inicio: '2026-11-01T18:00', fim: '2026-11-01T23:00' }]) === '', 'v131 duração personalizada não pré-marca chip'],
+    [proximoSabado18(new Date(2026, 11, 31, 20, 0)) === '2027-01-02T18:00', 'v131 exemplo: quinta → sábado 18h'],
+    [proximoSabado18(new Date(2027, 0, 2, 9, 0)) === '2027-01-02T18:00', 'v131 exemplo: sábado → hoje 18h'],
   ];
   const falhas = checks.filter(([ok]) => !ok).map(([, nome]) => nome);
   return falhas.length ? falhas : 'HORA RÁPIDA OK';

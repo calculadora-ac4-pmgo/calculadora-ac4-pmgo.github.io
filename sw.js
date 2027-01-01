@@ -5,50 +5,50 @@
    o app. Até a v86 era network-first arquivo por arquivo: se a rede falhasse no meio
    de uma atualização, o app juntava arquivos novos com antigos do cache e podia
    nem abrir (relato do gestor no iPhone, 05/11/2026). */
-const CACHE = 'ac4-v132';
-const SW_VERSION = '132';
+const CACHE = 'ac4-v133';
+const SW_VERSION = '133';
 const SHELL = [
   './',
   './index.html',
-  './css/styles.css?v=132',
-  './js/app.js?v=132',
-  './js/theme.js?v=132',
-  './js/inicio-seguro.js?v=132',
-  // módulos importados sem query string (resolvidos pelo import de app.js)
-  './js/modules/formato.mjs',
-  './js/modules/calculo.mjs',
-  './js/modules/portarias.mjs',
-  './js/modules/agenda.mjs',
-  './js/modules/busca.mjs',
-  './js/modules/goias.mjs',
-  './js/modules/ui/calendario.mjs',
-  './js/modules/persistencia.mjs',
-  './js/modules/lote.mjs',
-  './js/modules/templates.mjs',
-  './js/modules/relatorio.mjs',
-  './js/modules/pdf.mjs',
-  './js/modules/ui/dinheiro.mjs',
-  './js/modules/ui/proxima-escala.mjs',
-  './js/modules/ui/explicar-valor.mjs',
-  './js/modules/ui/repetir-semana.mjs',
-  './js/modules/repetir-semana.mjs',
-  './js/modules/ui/texto-escala.mjs',
-  './js/modules/texto-escala.mjs',
-  './js/modules/limite-horas.mjs',
-  './js/modules/pwa.mjs',
-  './js/modules/ui/avisos.mjs',
-  './js/modules/ui/observabilidade.mjs',
-  './js/modules/ui/aparencia.mjs',
-  './js/modules/ui/dados.mjs',
-  './js/modules/ui/exportacoes.mjs',
-  './js/modules/ui/compartilhar.mjs',
-  './js/modules/ui/planejamento.mjs',
-  './js/modules/ui/painel-lancamento.mjs',
-  './js/modules/ui/rascunho.mjs',
-  './js/modules/ui/lista-escalas.mjs',
-  './js/modules/ui/formulario.mjs',
-  './js/modules/ui/modelos.mjs',
-  './js/modules/ui/agenda-dias.mjs',
+  './css/styles.css?v=133',
+  './js/app.js?v=133',
+  './js/theme.js?v=133',
+  './js/inicio-seguro.js?v=133',
+  // v133: módulos com a versão no endereço, igual aos imports (tools/bump-version.mjs)
+  './js/modules/formato.mjs?v=133',
+  './js/modules/calculo.mjs?v=133',
+  './js/modules/portarias.mjs?v=133',
+  './js/modules/agenda.mjs?v=133',
+  './js/modules/busca.mjs?v=133',
+  './js/modules/goias.mjs?v=133',
+  './js/modules/ui/calendario.mjs?v=133',
+  './js/modules/persistencia.mjs?v=133',
+  './js/modules/lote.mjs?v=133',
+  './js/modules/templates.mjs?v=133',
+  './js/modules/relatorio.mjs?v=133',
+  './js/modules/pdf.mjs?v=133',
+  './js/modules/ui/dinheiro.mjs?v=133',
+  './js/modules/ui/proxima-escala.mjs?v=133',
+  './js/modules/ui/explicar-valor.mjs?v=133',
+  './js/modules/ui/repetir-semana.mjs?v=133',
+  './js/modules/repetir-semana.mjs?v=133',
+  './js/modules/ui/texto-escala.mjs?v=133',
+  './js/modules/texto-escala.mjs?v=133',
+  './js/modules/limite-horas.mjs?v=133',
+  './js/modules/pwa.mjs?v=133',
+  './js/modules/ui/avisos.mjs?v=133',
+  './js/modules/ui/observabilidade.mjs?v=133',
+  './js/modules/ui/aparencia.mjs?v=133',
+  './js/modules/ui/dados.mjs?v=133',
+  './js/modules/ui/exportacoes.mjs?v=133',
+  './js/modules/ui/compartilhar.mjs?v=133',
+  './js/modules/ui/planejamento.mjs?v=133',
+  './js/modules/ui/painel-lancamento.mjs?v=133',
+  './js/modules/ui/rascunho.mjs?v=133',
+  './js/modules/ui/lista-escalas.mjs?v=133',
+  './js/modules/ui/formulario.mjs?v=133',
+  './js/modules/ui/modelos.mjs?v=133',
+  './js/modules/ui/agenda-dias.mjs?v=133',
   './manifest.webmanifest',
   './assets/brasao-19-crpm.webp',
   './assets/icon.svg',
@@ -60,7 +60,7 @@ const SHELL = [
 ];
 
 /* v121: cada arquivo é baixado por um endereço único desta versão (?sw=N) e guardado
-   no endereço normal. Os módulos (js/modules/*.mjs) não levam versão na URL; só com
+   no endereço normal. Os módulos (js/modules/*.mjs) não levavam versão na URL até a v132; só com
    cache: 'reload' o iPhone e a CDN do GitHub Pages chegaram a entregar o módulo de uma
    versão anterior dentro da cópia nova (tela da v120 com o calendário da v118, 17/12/2026).
    Baixa tudo primeiro e só grava se todos vierem: nunca uma versão pela metade. */

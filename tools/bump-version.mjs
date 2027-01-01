@@ -1,6 +1,6 @@
 /* Atualiza o número de versão em todos os pontos do projeto de uma vez.
    Uso: node tools/bump-version.mjs 28 */
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { montarCSS } from './montar-css.mjs';
@@ -39,6 +39,19 @@ alvos.forEach(({ arquivo, regras }) => {
   writeFileSync(caminho, conteudo);
   console.log(`${mudou ? 'atualizado' : 'sem mudança'}: ${arquivo}`);
 });
+
+/* v133: todo endereço de módulo leva a versão (?v=N), para que o app.js novo nunca receba
+   um módulo antigo guardado pelo navegador ou pelo GitHub Pages. */
+const ENDERECO_MODULO = /(['"])((?:\.{1,2}\/|js\/)[^'"\s?]*\.mjs)(?:\?v=\d+)?\1/g;
+const modulos = readdirSync(join(raiz, 'js', 'modules'), { recursive: true })
+  .filter((f) => f.endsWith('.mjs')).map((f) => join('js', 'modules', f));
+['index.html', 'sw.js', 'js/app.js', ...modulos].forEach((arquivo) => {
+  const caminho = join(raiz, arquivo);
+  const conteudo = readFileSync(caminho, 'utf8');
+  const novo = conteudo.replace(ENDERECO_MODULO, `$1$2?v=${nova}$1`);
+  if (novo !== conteudo) writeFileSync(caminho, novo);
+});
+console.log(`versão no endereço dos módulos: ${modulos.length} arquivos`);
 
 writeFileSync(join(raiz, 'css', 'styles.css'), montarCSS(raiz));
 console.log('montado: css/styles.css');
