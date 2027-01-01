@@ -418,6 +418,7 @@ const ROTEIRO_MOBILE = `(async () => {
   await espera(80);
   ok('Chip 24h fica ativo ao tocar', chip24.classList.contains('is-active') && document.getElementById('escalaDuracao').value === '24');
   ok('Chip 24h recalcula término', document.getElementById('escalaFim').value === '2026-07-11T18:00', document.getElementById('escalaFim').value);
+  ok('Chips mostram preço (v131)', chip24.textContent.includes('R$'), chip24.textContent);
   // 11b. tocar de novo no chip ativo desmarca: volta a "Personalizada", mantém o
   // término calculado e mostra o campo Término para o ajuste manual (v78).
   // v131: recolhe os detalhes antes, para provar que desmarcar o chip reabre o Término.
