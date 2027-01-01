@@ -9,12 +9,12 @@ import {
   fmtMoeda, fmtHoras, fmtDataHora, fmtData, fmtDiaSemana,
   combinarDataHoraLocal, parseDateTimeLocal, formatarDataHoraInput, toInputLocal,
   calcularTerminoPorDuracao, validarIntervaloEscala,
-} from '../formato.mjs?v=133';
-import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=133';
-import { detectarConflitos, aplicarNorma } from '../persistencia.mjs?v=133';
-import { rotuloQuantidadePm } from '../templates.mjs?v=133';
-import { primeiraDoMes } from '../lote.mjs?v=133';
-import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=133';
+} from '../formato.mjs?v=134';
+import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=134';
+import { detectarConflitos, aplicarNorma } from '../persistencia.mjs?v=134';
+import { rotuloQuantidadePm } from '../templates.mjs?v=134';
+import { primeiraDoMes } from '../lote.mjs?v=134';
+import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=134';
 
 /**
  * Hora de início da última escala lançada (a última da lista salva), ou 07:00.
@@ -167,19 +167,20 @@ export function criarFormulario(ctx) {
   }
 
 
-  /* v131: cartão de resultado ao adicionar. Lote (1ª do mês) e convite de
-     instalação esperam o cartão fechar — não roubam o momento do valor. */
-  let resultadoAtual = null; // { escala, r, pendenteLoteId }
+  /* Cartão com o valor para enviar ou salvar como imagem. Abre pelo menu Mais da lista.
+     Na v131 abria ao adicionar e tirava o calendário do caminho (desfeito na v134). */
+  let resultadoAtual = null; // { escala, r }
   function textoResultado() {
     const { escala, r } = resultadoAtual;
     const qtd = escala.qtdPm || 1;
     return `Escala AC4 — ${fmtDiaSemana(escala.inicio)}, ${fmtData(escala.inicio)}, ${fmtDataHora(escala.inicio).slice(-5)} às ${fmtDataHora(escala.fim).slice(-5)} (${fmtHoras(r.mins)})\nValor estimado: ${fmtMoeda(r.valorCentavos * qtd)}${qtd > 1 ? ` (${rotuloQuantidadePm(qtd)})` : ''}\nCalculado na Calculadora AC4 PMGO: https://calculadora-ac4-pmgo.github.io/`;
   }
-  function mostrarCartaoResultado(escala, pendenteLoteId) {
+  function mostrarCartaoResultado(id) {
     const dlg = $('dialogResultado');
-    if (!dlg) return false;
+    const escala = estado.escalas.find((e) => e.id === id);
+    if (!dlg || !escala) return;
     const r = calcularEscala(escala);
-    resultadoAtual = { escala, r, pendenteLoteId };
+    resultadoAtual = { escala, r };
     const qtd = escala.qtdPm || 1;
     $('resultadoValor').textContent = fmtMoeda(r.valorCentavos * qtd);
     $('resultadoDetalhe').textContent =
@@ -189,23 +190,10 @@ export function criarFormulario(ctx) {
     if (r.minVermelha < r.mins) faixas.push('escala azul (segunda a quinta)');
     $('resultadoFaixas').textContent = `${fmtHoras(r.minDiurno)} diurnas · ${fmtHoras(r.minNoturno)} noturnas · ${faixas.join(' + ')}`;
     if (!dlg.open) dlg.showModal();
-    return true;
   }
-  function fecharCartaoResultado({ lancarOutra = false } = {}) {
-    const dlg = $('dialogResultado');
-    if (!resultadoAtual && !dlg?.open) return;
-    const pendente = resultadoAtual?.pendenteLoteId;
+  function fecharCartaoResultado() {
     resultadoAtual = null;
-    if (dlg?.open) dlg.close();
-    if (lancarOutra) {
-      prepararNovaEscala();
-      if (isMobileViewport()) abrirPainelLancamentoMobile();
-      else $('escalaInicio')?.focus();
-      return;
-    }
-    if (pendente) aposProximoPaint(() => abrirLote(pendente));
-    else if (isMobileViewport()) $('mobileAdd')?.focus();
-    mostrarInstalacaoAposConversao();
+    if ($('dialogResultado')?.open) $('dialogResultado').close();
   }
   async function salvarImagemResultado() {
     if (!resultadoAtual) return;
@@ -331,9 +319,7 @@ export function criarFormulario(ctx) {
           if ($('escalaQtdPm'))    $('escalaQtdPm').value = '1';
           if ($('escalaOrigem'))   $('escalaOrigem').value = 'AC4';
           limparTextoEscala();
-          if (!isMobileViewport()) {
-            toast('Escala adicionada.', { acao: { rotulo: 'Lançar em outros dias', fn: () => abrirLote(idNovo) } });
-          }
+          toast('Escala adicionada.', { acao: { rotulo: 'Lançar em outros dias', fn: () => abrirLote(idNovo) } });
         };
       }
       if (!salvar()) { estado.escalas = escalasAntes; render(); return; }
@@ -346,13 +332,13 @@ export function criarFormulario(ctx) {
       if (novoRegistro) {
         pedirArmazenamentoPersistente();
         const salva = estado.escalas[estado.escalas.length - 1];
-        /* v81: a 1ª escala do mês abre a agenda — depois do cartão (v131). */
-        const pendenteLoteId = primeiraDoMes(estado.escalas, salva) ? salva.id : null;
-        /* Cartão é do celular; no computador segue toast + agenda (v81). */
-        if (!isMobileViewport() || !mostrarCartaoResultado(salva, pendenteLoteId)) {
-          if (pendenteLoteId) aposProximoPaint(() => abrirLote(pendenteLoteId));
-          mostrarInstalacaoAposConversao();
+        /* O calendário abre direto para marcar os outros dias: no celular em toda escala
+           (v134, pedido do gestor); no computador na 1ª do mês (v81), e o aviso tem o atalho. */
+        if (isMobileViewport() || primeiraDoMes(estado.escalas, salva)) {
+          /* Calendário já aberto: reabrir apagaria os dias marcados. */
+          aposProximoPaint(() => { if (!$('dialogLote')?.open) abrirLote(salva.id); });
         }
+        mostrarInstalacaoAposConversao();
       }
     } finally {
       estado.submetendo = false;
@@ -737,14 +723,13 @@ export function criarFormulario(ctx) {
     atualizarEstadoStepper();
 
 
-    /* v131: cartão de resultado e convite do estado vazio. */
-    on('resultadoFechar', 'click', () => fecharCartaoResultado());
-    on('resultadoOutra', 'click', () => fecharCartaoResultado({ lancarOutra: true }));
+    /* v131: cartão do valor e convite do estado vazio. */
+    on('resultadoFechar', 'click', fecharCartaoResultado);
     on('resultadoWhats', 'click', () => {
       if (resultadoAtual) window.open(`https://wa.me/?text=${encodeURIComponent(textoResultado())}`, '_blank', 'noopener');
     });
     on('resultadoImagem', 'click', salvarImagemResultado);
-    $('dialogResultado')?.addEventListener('cancel', () => { fecharCartaoResultado(); });
+    $('dialogResultado')?.addEventListener('cancel', fecharCartaoResultado);
     on('toggleTextoEscala', 'click', () => {
       const aberto = $('textoEscala')?.classList.toggle('hidden') === false;
       $('toggleTextoEscala')?.setAttribute('aria-expanded', String(aberto));
@@ -779,8 +764,8 @@ export function criarFormulario(ctx) {
   }
 
   return {
-    setDetalhesAvancados, validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento,
+    mostrarCartaoResultado, setDetalhesAvancados, validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento,
     sincronizarTodosControlesDataHora, aplicarPartesDataHora, atualizarChipsDuracao, atualizarResumoFim, lerQtdPm,
-    preencherHorarios, aplicarCamposRascunho, ligarEventos, mostrarCartaoResultado, fecharCartaoResultado,
+    preencherHorarios, aplicarCamposRascunho, ligarEventos,
   };
 }

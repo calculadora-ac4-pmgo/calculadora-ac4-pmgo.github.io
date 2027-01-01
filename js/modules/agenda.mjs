@@ -6,9 +6,9 @@
 import {
   fmtDataHora, fmtMoeda, fmtHoras,
   dataLocalValida,
-} from './formato.mjs?v=133';
-import { instanteGoias } from './goias.mjs?v=133';
-import { calcularEscala, TABELA_OFICIAL } from './calculo.mjs?v=133';
+} from './formato.mjs?v=134';
+import { instanteGoias } from './goias.mjs?v=134';
+import { calcularEscala, TABELA_OFICIAL } from './calculo.mjs?v=134';
 
 export const ICS_DOMAIN = 'calculadora-ac4-pmgo.github.io';
 export const ICS_PRODID = '-//Calculadora AC4//PT-BR';

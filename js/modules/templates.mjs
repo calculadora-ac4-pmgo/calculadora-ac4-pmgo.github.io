@@ -7,8 +7,8 @@
    ========================================================================== */
 import {
   fmtMoeda, fmtHoras, fmtData, fmtDiaSemana, fmtHora, parseDateTimeLocal, escapeHTML,
-} from './formato.mjs?v=133';
-import { STATUS_ESCALA } from './persistencia.mjs?v=133';
+} from './formato.mjs?v=134';
+import { STATUS_ESCALA } from './persistencia.mjs?v=134';
 
 export const STATUS_INFO = Object.freeze({
   planejada: { label: 'Planejada', curto: 'Planejadas' },
@@ -81,6 +81,7 @@ export const botoesCardMobileHTML = (idBruto, statusHTML = '') => {
           <button data-acao="agenda" data-id="${id}" type="button">Adicionar à agenda</button>
           <button data-acao="duplicar" data-id="${id}" type="button">Duplicar para amanhã</button>
           <button data-acao="lote" data-id="${id}" type="button">Lançar em outros dias</button>
+          <button data-acao="enviar" data-id="${id}" type="button">Enviar valor da escala</button>
           <button class="delete" data-acao="remover" data-id="${id}" type="button">Excluir escala</button>
         </div>
       </details>

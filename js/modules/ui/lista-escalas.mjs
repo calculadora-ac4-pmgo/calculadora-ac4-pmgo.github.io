@@ -6,21 +6,21 @@
    ========================================================================== */
 import {
   fmtMoeda, fmtHoras, fmtData, fmtDiaSemana, fmtHora, parseDateTimeLocal, toInputLocal, escapeHTML,
-} from '../formato.mjs?v=133';
-import { labelOrigem } from '../calculo.mjs?v=133';
-import { STATUS_ESCALA, gerarIdEscala } from '../persistencia.mjs?v=133';
-import { STATUS_INFO, statusEscala, botoesAcaoHTML, seletorStatusHTML, cardEscalaHTML } from '../templates.mjs?v=133';
+} from '../formato.mjs?v=134';
+import { labelOrigem } from '../calculo.mjs?v=134';
+import { STATUS_ESCALA, gerarIdEscala } from '../persistencia.mjs?v=134';
+import { STATUS_INFO, statusEscala, botoesAcaoHTML, seletorStatusHTML, cardEscalaHTML } from '../templates.mjs?v=134';
 
 /**
  * Cria a lista de escalas.
  * @param {Object} ctx Dependências de app.js: $, on, estado, toast, dialogConfirmar, haptic, salvar,
  *   render, clonarEscalas, isMobileViewport, editarEscala, cancelarEdicao, agendarEscalaItem,
- *   abrirLote, explicarValor, PASSO_LISTA.
+ *   abrirLote, explicarValor, enviarValor, PASSO_LISTA.
  * @returns {Object} Funções públicas da área, incluindo ligarEventos().
  */
 export function criarListaEscalas(ctx) {
   const { $, on, estado, toast, dialogConfirmar, haptic, salvar, render, clonarEscalas, isMobileViewport,
-    editarEscala, cancelarEdicao, agendarEscalaItem, abrirLote, explicarValor, PASSO_LISTA } = ctx;
+    editarEscala, cancelarEdicao, agendarEscalaItem, abrirLote, explicarValor, enviarValor, PASSO_LISTA } = ctx;
 
   /**
    * Desenha as escalas já filtradas; mostra as mais recentes, até `estado.limiteLista`.
@@ -215,6 +215,7 @@ export function criarListaEscalas(ctx) {
       else if (btn.dataset.acao === 'agenda')    agendarEscalaItem(id);
       else if (btn.dataset.acao === 'lote')      abrirLote(id);
       else if (btn.dataset.acao === 'explicar')  explicarValor(id);
+      else if (btn.dataset.acao === 'enviar')    enviarValor(id);
     });
     on('listaEscalas', 'change', (ev) => {
       const select = ev.target.closest('[data-status-id]');
