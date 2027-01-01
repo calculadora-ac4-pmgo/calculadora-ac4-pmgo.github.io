@@ -1,10 +1,10 @@
 /* ==========================================================================
-   Calculadora AC4 — v130
+   Calculadora AC4 — v131
    Módulo principal: estado, ligação dos módulos de interface (js/modules/ui/),
    render() e init(). Regras de negócio, formatação e agenda vivem em js/modules/.
    ========================================================================== */
 import { prepararBusca } from './modules/busca.mjs';
-import { fmtMoeda, fmtHoras, parseDateTimeLocal, toInputMonth, fmtMesRef } from './modules/formato.mjs';
+import { fmtMoeda, fmtHoras, parseDateTimeLocal, toInputMonth, fmtMesRef, calcularTerminoPorDuracao } from './modules/formato.mjs';
 import {
   TABELA_OFICIAL, labelOrigem,
   calcularEscala as calcularEscalaBase, tabelaEscalaValida,
@@ -31,7 +31,7 @@ import { criarRepetirSemana } from './modules/ui/repetir-semana.mjs';
 import { criarTextoEscala } from './modules/ui/texto-escala.mjs';
 import { criarPainelLancamento } from './modules/ui/painel-lancamento.mjs';
 import { criarRascunho } from './modules/ui/rascunho.mjs';
-import { criarFormulario, inicioPadrao } from './modules/ui/formulario.mjs';
+import { criarFormulario, inicioPadrao, proximoSabado18 } from './modules/ui/formulario.mjs';
 import { criarListaEscalas } from './modules/ui/lista-escalas.mjs';
 import { criarModelos } from './modules/ui/modelos.mjs';
 import { criarCalendario } from './modules/ui/calendario.mjs';
@@ -46,7 +46,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
   /* Versão da aplicação (sincronizada pelo tools/bump-version.mjs). Serve para
      carimbar o log de erros e detectar clientes presos em cache antigo:
      se __ac4Version no console divergir do rodapé/CHANGELOG, o SW não atualizou. */
-  const APP_VERSION = '130';
+  const APP_VERSION = '131';
 
   const STORAGE = {
     escalas:   'pmgoEscalas',
@@ -287,6 +287,16 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs';
     dinheiro.renderJaPassou();
     proxima.renderProximaEscala();
     repetirSemana.renderRepetirSemana();
+
+    /* v131: sem nenhuma escala, a tela vira convite (sem painel de zeros). */
+    const semEscalas = escalas.length === 0;
+    document.body.classList.toggle('sem-escalas', semEscalas);
+    $('conviteVazio')?.classList.toggle('hidden', !semEscalas);
+    if (semEscalas && $('conviteExemploValor')) {
+      const inicioExemplo = proximoSabado18();
+      const rExemplo = calcularEscala({ inicio: inicioExemplo, fim: calcularTerminoPorDuracao(inicioExemplo, 14) });
+      $('conviteExemploValor').textContent = fmtMoeda(rExemplo.valorCentavos);
+    }
 
     listaEscalas.renderLista(resultados, { filtrosAtivos, totMins, totValor });
   }
