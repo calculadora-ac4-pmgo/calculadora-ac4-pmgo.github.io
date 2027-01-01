@@ -185,8 +185,8 @@ export function criarFormulario(ctx) {
     $('resultadoDetalhe').textContent =
       `${fmtDiaSemana(escala.inicio)}, ${fmtData(escala.inicio)} · ${fmtDataHora(escala.inicio).slice(-5)} → ${fmtDataHora(escala.fim).slice(-5)} · ${fmtHoras(r.mins)}${qtd > 1 ? ` · ${rotuloQuantidadePm(qtd)}` : ''}`;
     const faixas = [];
-    if (r.minVermelha > 0) faixas.push('faixa vermelha (fim de semana/feriado)');
-    if (r.minVermelha < r.mins) faixas.push('faixa azul (dia útil)');
+    if (r.minVermelha > 0) faixas.push('escala vermelha (sexta a domingo)');
+    if (r.minVermelha < r.mins) faixas.push('escala azul (segunda a quinta)');
     $('resultadoFaixas').textContent = `${fmtHoras(r.minDiurno)} diurnas · ${fmtHoras(r.minNoturno)} noturnas · ${faixas.join(' + ')}`;
     if (!dlg.open) dlg.showModal();
     return true;
@@ -204,6 +204,7 @@ export function criarFormulario(ctx) {
       return;
     }
     if (pendente) aposProximoPaint(() => abrirLote(pendente));
+    else if (isMobileViewport()) $('mobileAdd')?.focus();
     mostrarInstalacaoAposConversao();
   }
   async function salvarImagemResultado() {
@@ -223,9 +224,10 @@ export function criarFormulario(ctx) {
       x.fillText(`${fmtDiaSemana(escala.inicio)}, ${fmtData(escala.inicio)}`, 540, 330);
       x.fillText(`${fmtDataHora(escala.inicio).slice(-5)} às ${fmtDataHora(escala.fim).slice(-5)} · ${fmtHoras(r.mins)}`, 540, 410);
       x.fillStyle = '#7ee2ae'; x.font = '900 150px system-ui, sans-serif';
-      x.fillText(fmtMoeda(r.valorCentavos * qtd), 540, 650);
+      x.fillText(fmtMoeda(r.valorCentavos * qtd), 540, 650, 980);
       x.fillStyle = '#cfe3d8'; x.font = '600 42px system-ui, sans-serif';
       x.fillText(`${fmtHoras(r.minDiurno)} diurnas · ${fmtHoras(r.minNoturno)} noturnas`, 540, 780);
+      if (qtd > 1) x.fillText(`${rotuloQuantidadePm(qtd)} · ${fmtMoeda(r.valorCentavos)} por PM`, 540, 850, 980);
       x.font = '500 36px system-ui, sans-serif'; x.fillStyle = '#9db8ab';
       x.fillText('Valor estimado, sem efeito financeiro oficial', 540, 1080);
       x.fillText('calculadora-ac4-pmgo.github.io', 540, 1160);
@@ -253,6 +255,9 @@ export function criarFormulario(ctx) {
     $('escalaInicio').value = inicioPadrao(estado.escalas);
     const dur = duracaoUltimaEscala(estado.escalas);
     if (dur && $('escalaDuracao')) $('escalaDuracao').value = dur;
+    /* Sem duração rápida, o término da escala anterior não vale para esta: com o
+       campo recolhido, ele ficaria escondido e o valor sairia errado. */
+    $('escalaFim').value = '';
     sincronizarControlesDataHora('escalaInicio');
     if (!aplicarDuracao()) {
       sincronizarControlesDataHora('escalaFim');
@@ -523,7 +528,16 @@ export function criarFormulario(ctx) {
       c.setAttribute('aria-pressed', ativo ? 'true' : 'false');
       const preco = precoDuracao(Number(c.dataset.horas));
       const rotulo = c.querySelector('span') || c;
-      rotulo.textContent = preco === null ? `${c.dataset.horas}h` : `${c.dataset.horas}h · ${moedaCurta(preco)}`;
+      rotulo.textContent = `${c.dataset.horas}h`;
+      if (preco === null) return;
+      /* Preço na linha de baixo: em 360 px, junto das horas, quebrava entre "R$" e o número. */
+      const separador = document.createElement('span');
+      separador.className = 'sr-only';
+      separador.textContent = ' · ';
+      const valor = document.createElement('span');
+      valor.className = 'dur-preco';
+      valor.textContent = moedaCurta(preco);
+      rotulo.append(separador, valor);
     });
     /* Desktop: o select mostra o mesmo preço, da mesma fonte. */
     document.querySelectorAll('#escalaDuracao option[value]').forEach((op) => {
@@ -580,6 +594,8 @@ export function criarFormulario(ctx) {
     });
     sincronizarTodosControlesDataHora();
     atualizarConferencia();
+    /* O término veio da frase, não de um botão de duração: mostra para conferir. */
+    setDetalhesAvancados(true);
     return true;
   }
 
@@ -645,7 +661,11 @@ export function criarFormulario(ctx) {
       $('escalaInicio').focus();
     });
     on('escalaDuracao', 'input', aplicarDuracao);
-    on('escalaDuracao', 'change', aplicarDuracao);
+    on('escalaDuracao', 'change', () => {
+      /* "Personalizada" no computador: abre o Término, que fica em Mais detalhes. */
+      if ($('escalaDuracao').value) aplicarDuracao();
+      else marcarDuracaoPersonalizada();
+    });
     const atualizarInicio = () => {
       if (!aplicarDuracao()) atualizarResumoLancamento();
     };
@@ -724,11 +744,18 @@ export function criarFormulario(ctx) {
       $('toggleTextoEscala')?.setAttribute('aria-expanded', String(aberto));
       if (aberto) $('escalaTexto')?.focus();
     });
-    const abrirExemplo = () => {
+    const abrirExemplo = async () => {
+      /* O exemplo não pode apagar o que a pessoa já tinha começado a preencher. */
+      if (temRascunho()) {
+        const ok = await dialogConfirmar('Você tem uma escala começada. Trocar pelo exemplo?', { textoOk: 'Trocar' });
+        if (!ok || !limparRascunho({ exigirRemocao: true })) return;
+        cancelarEdicao();
+      }
       $('escalaInicio').value = proximoSabado18();
       if ($('escalaDuracao')) $('escalaDuracao').value = '14';
       sincronizarControlesDataHora('escalaInicio');
       aplicarDuracao();
+      marcarRascunhoLimpo(); /* só olhar o exemplo não vira rascunho */
       if (isMobileViewport()) abrirPainelLancamentoMobile();
       else document.querySelector('.launch-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };

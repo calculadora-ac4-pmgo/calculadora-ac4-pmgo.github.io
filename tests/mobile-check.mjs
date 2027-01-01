@@ -361,8 +361,11 @@ const ROTEIRO_MOBILE = `(async () => {
     const r = el.getBoundingClientRect();
     return r.left >= 0 && r.right <= window.innerWidth + 1 && r.height >= 54;
   });
-  ok('Início e Término visíveis desde o começo (v92)',
-     inicioContido && !document.getElementById('fieldFim').classList.contains('hidden') &&
+  ok('v131: Início visível e Término recolhido em Mais detalhes',
+     inicioContido && document.getElementById('fieldFim').classList.contains('hidden') && dtFim.offsetHeight === 0);
+  document.getElementById('toggleAdvanced').click();
+  await espera(50);
+  ok('Mais detalhes mostra o Término', !document.getElementById('fieldFim').classList.contains('hidden') &&
      getComputedStyle(dtFim).display !== 'none' && getComputedStyle(hrFim).display !== 'none');
   const contidos = [dtInicio, hrInicio, dtFim, hrFim].every((el) => {
     const r = el.getBoundingClientRect();
@@ -417,7 +420,9 @@ const ROTEIRO_MOBILE = `(async () => {
   ok('Chip 24h recalcula término', document.getElementById('escalaFim').value === '2026-07-11T18:00', document.getElementById('escalaFim').value);
   // 11b. tocar de novo no chip ativo desmarca: volta a "Personalizada", mantém o
   // término calculado e mostra o campo Término para o ajuste manual (v78).
-  ok('Campo Término continua visível com o chip ativo', !document.getElementById('fieldFim').classList.contains('hidden'));
+  // v131: recolhe os detalhes antes, para provar que desmarcar o chip reabre o Término.
+  document.getElementById('toggleAdvanced').click();
+  ok('Término recolhe de novo em Mais detalhes', document.getElementById('fieldFim').classList.contains('hidden'));
   chip24.click();
   await espera(80);
   ok('Tocar de novo no chip ativo desmarca',
@@ -779,6 +784,50 @@ const ROTEIRO_ANDROID_TECLADO = `(async () => {
 })()`;
 
 /* Em 320px o interesse é só overflow e a barra não estourar. */
+/* v131: Término recolhido não pode esconder dado errado; o exemplo do convite
+   não apaga o que já foi começado; o cartão não fala em feriado (a regra é sex–dom). */
+const ROTEIRO_V131 = `(async () => {
+  const passos = [];
+  const ok = (nome, cond, detalhe = '') => passos.push({ nome, ok: !!cond, detalhe: String(detalhe) });
+  const espera = (ms) => new Promise((r) => setTimeout(r, ms));
+  const $ = (id) => document.getElementById(id);
+  const mudar = (id, v) => { $(id).value = v; $(id).dispatchEvent(new Event('change', { bubbles: true })); };
+  const fechado = () => $('fieldFim').classList.contains('hidden');
+  document.querySelectorAll('dialog[open]').forEach((d) => d.close());
+
+  $('conviteExemplo').click(); await espera(350);
+  ok('Exemplo abre o lançamento com sábado 18h, 14h', $('launchPanel').classList.contains('is-open') &&
+     $('escalaInicio').value.endsWith('T18:00') && $('escalaDuracao').value === '14' && $('launchResultValue').textContent.includes('595,00'));
+  $('mobileLaunchClose').click(); await espera(300);
+  ok('Só olhar o exemplo não cria rascunho', localStorage.getItem('pmgoRascunhoNovaEscala') === null);
+
+  $('conviteNova').click(); await espera(350);
+  $('escalaDescricao').value = 'Sede'; $('escalaDescricao').dispatchEvent(new Event('input', { bubbles: true }));
+  $('mobileLaunchClose').click(); await espera(300);
+  $('conviteExemplo').click(); await espera(200);
+  ok('Exemplo pergunta antes de trocar uma escala começada', $('dialogConfirm').open);
+  $('dialogCancel').click(); await espera(200);
+  ok('Cancelar mantém o que foi preenchido', $('escalaDescricao').value === 'Sede' && localStorage.getItem('pmgoRascunhoNovaEscala') !== null);
+  $('conviteExemplo').click(); await espera(200); $('dialogOk').click(); await espera(400);
+  ok('Trocar limpa o rascunho e abre o exemplo', $('escalaDescricao').value === '' && $('escalaDuracao').value === '14' &&
+     $('launchPanel').classList.contains('is-open') && localStorage.getItem('pmgoRascunhoNovaEscala') === null);
+
+  mudar('escalaInicio', '2027-03-05T18:00'); mudar('escalaFim', '2027-03-06T02:00');
+  ok('Término digitado mantém os detalhes abertos', !fechado());
+  $('btnSubmit').click();
+  for (let i = 0; i < 60 && !$('dialogResultado').open; i++) await espera(50);
+  ok('Cartão explica a faixa pela regra (sexta a domingo), sem falar em feriado',
+     $('resultadoFaixas').textContent.includes('sexta a domingo') && !$('resultadoFaixas').textContent.includes('feriado'), $('resultadoFaixas').textContent);
+  $('resultadoOutra').click(); await espera(350);
+  ok('Lançar outra depois de 8h: término antigo não fica escondido no formulário',
+     $('escalaFim').value === '' && $('launchResumo').classList.contains('is-empty'), $('escalaFim').value);
+  $('escalaTexto').value = 'sexta 18 às 2'; $('btnTextoEscala').click(); await espera(100);
+  ok('Texto/voz mostra o Término preenchido', !fechado() && $('escalaFim').value !== '');
+  $('mobileLaunchClose').click(); await espera(300);
+  localStorage.removeItem('pmgoEscalas'); localStorage.removeItem('pmgoRascunhoNovaEscala');
+  return JSON.stringify(passos);
+})()`;
+
 const ROTEIRO_320 = `(async () => {
   const passos = [];
   const ok = (nome, cond, detalhe = '') => passos.push({ nome, ok: !!cond, detalhe: String(detalhe) });
@@ -1370,6 +1419,12 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await navegar();
   await env('Page.removeScriptToEvaluateOnNewDocument', {identifier});
   const antes = (await ler()).historico;
+  /* v131: sem escalas, o convite ocupa a tela e o calendário fica oculto; com uma
+     escala (em outro mês, para o dia 1º continuar vazio) ele volta a funcionar. */
+  ok('v131: sem escalas, convite no lugar da lista e do calendário', await avaliar(`document.getElementById('conviteVazio').offsetHeight>0 && document.getElementById('agendaMensal').offsetHeight===0`));
+  await avaliar(`localStorage.setItem('pmgoEscalas', JSON.stringify([{id:'cal1',inicio:'2026-07-10T07:00',fim:'2026-07-10T19:00',descricao:'Escala AC4',origem:'AC4',qtdPm:1,status:'recebida'}])); true`);
+  await navegar();
+  const comUma = (await ler()).historico;
   const mensal = await avaliar(`(() => {
     const $=id=>document.getElementById(id);
     $('agendaMensal').querySelector('summary').click();
@@ -1386,7 +1441,9 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
     $('agendaMensal').open=false;
     return ok;
   })()`);
-  ok('Calendário mensal acessível sem lançamentos e sem alterar histórico', mensal && (await ler()).historico===antes);
+  ok('Calendário mensal acessível em mês sem lançamentos e sem alterar histórico', mensal && (await ler()).historico===comUma);
+  await avaliar(antes === null ? `localStorage.removeItem('pmgoEscalas'); true` : `localStorage.setItem('pmgoEscalas', ${JSON.stringify(antes)}); true`);
+  await navegar();
   await toque('#mobileAdd');
   await avaliar(`(() => {const $=id=>document.getElementById(id);$('escalaInicio').value='2027-01-08T18:00';$('escalaInicio').dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
   await toque('#durChips [data-horas="14"]', true);
@@ -1660,6 +1717,7 @@ try {
   await cdp.enviar('Page.enable', {}, sessionId);
   await cdp.enviar('Runtime.enable', {}, sessionId);
 
+  await rodarViewport(cdp, sessionId, porta, 360, 640, ROTEIRO_V131, 'v131: convite, exemplo e cartão (360 px)');
   await rodarViewport(cdp, sessionId, porta, 393, 852, ROTEIRO_MOBILE, 'Celular 393×852 (padrão Android)');
   await rodarViewport(cdp, sessionId, porta, 320, 568, ROTEIRO_320, 'Celular 320×568 (mínimo)');
   await rodarViewport(cdp, sessionId, porta, 320, 568, roteiroHistorico(['8,8 mil']), 'Histórico 320 px');

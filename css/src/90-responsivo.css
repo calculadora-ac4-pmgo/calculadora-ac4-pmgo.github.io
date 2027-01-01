@@ -366,6 +366,7 @@
     -webkit-tap-highlight-color: transparent;
     transition: background-color 0.12s, border-color 0.12s, color 0.12s;
   }
+  .dur-preco { display: block; margin-top: 2px; font-size: var(--fs-leitura); white-space: nowrap; }
   .dur-chip.is-active {
     background: var(--navy-900);
     border-color: var(--navy-900);
@@ -881,6 +882,14 @@
 #formEscala :is(button, input, select):focus-visible {
   outline: 3px solid var(--field-focus);
   outline-offset: 2px;
+}
+/* v131: tela baixa (360×640) — o resultado inteiro cabe acima do botão Adicionar. */
+@media (max-width: 760px) and (max-height: 700px) {
+  .launch-panel .launch-result { padding: 10px 14px; }
+  .launch-panel .launch-result-content { margin-top: 4px; }
+  .launch-panel .launch-result-value { font-size: 2rem; }
+  .launch-panel .launch-result-helper { margin-top: 2px; }
+  .launch-panel .launch-result-duration { margin-top: 4px; }
 }
 @media (forced-colors: active) {
   #formEscala :is(button, input, select):focus-visible { outline-color: Highlight; }

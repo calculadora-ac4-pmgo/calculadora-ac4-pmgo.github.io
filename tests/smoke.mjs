@@ -835,7 +835,7 @@ try {
     const am=new Date();am.setDate(am.getDate()+1);am.setHours(7,0,0,0);const fa=new Date(am);fa.setHours(19);
     const lg=new Date();lg.setDate(lg.getDate()+40);lg.setHours(7,0,0,0);const fl=new Date(lg);fl.setHours(19);
     localStorage.setItem('pmgoEscalas',JSON.stringify([{id:'px2',inicio:f(lg),fim:f(fl),descricao:'Escala AC4',origem:'AC4',qtdPm:1,status:'planejada'},{id:'px1',inicio:f(am),fim:f(fa),descricao:'19º CRPM — Sede',origem:'AC4',qtdPm:1,status:'planejada'}]));
-    localStorage.setItem('pmgoMetasMensais',JSON.stringify({[f(am).slice(0,7)]:{valorCentavos:100000}}));})()` }, sessionId);
+    localStorage.setItem('pmgoMetasMensais',JSON.stringify(Object.fromEntries([new Date(),am,lg].map((d)=>[f(d).slice(0,7),{valorCentavos:100000}]))));})()` }, sessionId);
   await abrirDin();
   const px = await avaliarDin(`const c=document.getElementById('proximaEscala');
     const r={visivel:!c.classList.contains('hidden'),rotulo:document.getElementById('proximaRotulo').textContent,
@@ -921,6 +921,9 @@ try {
   await abrirDin();
   const ordem = await avaliarDin(`const t=(s)=>document.querySelector(s).getBoundingClientRect().top+scrollY;
     return JSON.stringify({metricas:t('.metrics'),form:t('#launchPanel'),plan:t('.planning-panel'),lista:t('.feed'),aviso:t('.legal-alert')});`);
+  /* Volta ao histórico vazio: os passos seguintes contam as escalas a partir de zero. */
+  await cdp.enviar('Runtime.evaluate', { expression: `localStorage.removeItem('pmgoEscalas');` }, sessionId);
+  await abrirDin();
   passos.push({ nome: 'Computador, sem cartões: formulário e planejamento acima da lista (ordem fixa)', ok: ordem.metricas < ordem.form && Math.abs(ordem.form - ordem.plan) < 2 && ordem.form < ordem.lista && ordem.lista < ordem.aviso, detalhe: JSON.stringify(ordem) });
 
   // 14. Lançar por texto ou voz (v96): a frase preenche Início e Término para conferir; frase que o

@@ -6,6 +6,7 @@
 - Ao adicionar, cartão de resultado com o valor em destaque, dia/horário/duração e faixas, com enviar no WhatsApp, salvar imagem (PNG gerado no aparelho), lançar outra ou fechar. A agenda de outros dias (1ª escala do mês) e o convite de instalação só aparecem depois de fechar o cartão.
 - Lançamento reordenado: Início → Duração → Resultado → Adicionar, sem rolar no caso típico. Término manual, quantidade de PM, unidade e origem ficam em "Mais detalhes"; "Ditar ou escrever" e os atalhos de modelo ficam discretos depois do formulário.
 - Sem nenhuma escala, a primeira tela vira convite: promessa, exemplo tocável do próximo sábado às 18h por 14h já preenchido e botão grande, sem painel de valores zerados, planejamento ou filtros.
+- Com o Término recolhido: escala nova não herda o término da anterior, "Personalizada" e o texto/voz abrem o campo, e o exemplo pergunta antes de trocar uma escala começada. O cartão descreve as faixas pela regra (sexta a domingo; segunda a quinta).
 - **Sem alteração de cálculo:** nenhuma mudança em lógica, tabelas, faixas ou arredondamento; os preços exibidos reusam exatamente a função existente.
 
 ## v130 — Refatoração do formulário e da lista
