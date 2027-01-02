@@ -28,7 +28,7 @@
 .whats-new-dialog {
   max-width: min(92vw, 520px);
   overflow: hidden;
-  border-color: color-mix(in srgb, var(--gold-500) 32%, var(--border));
+  border-color: color-mix(in srgb, var(--amarelo-500) 32%, var(--border));
 }
 .whats-new-body { padding: 24px; }
 .whats-new-topbar,
@@ -43,7 +43,7 @@
   gap: 6px;
   min-height: 30px;
   padding: 5px 11px;
-  border: 1px solid color-mix(in srgb, var(--gold-500) 42%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--amarelo-500) 42%, var(--border));
   border-radius: 999px;
   background: var(--warn-soft);
   color: var(--warn-text);
@@ -61,8 +61,8 @@
   width: 48px;
   height: 48px;
   border-radius: 15px;
-  background: linear-gradient(135deg, var(--navy-800), var(--navy-700));
-  color: var(--gold-300);
+  background: linear-gradient(135deg, var(--azul-800), var(--azul-700));
+  color: var(--amarelo-300);
   box-shadow: var(--shadow-md);
 }
 .whats-new-icon .icon { width: 25px; height: 25px; }
@@ -225,7 +225,7 @@
   text-decoration: underline dotted; text-underline-offset: 3px;
 }
 .valor-btn:hover { text-decoration-style: solid; }
-.valor-btn:focus-visible, .ec-valor-btn:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; border-radius: 4px; }
+.valor-btn:focus-visible, .ec-valor-btn:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; border-radius: 4px; }
 .agenda-sub { color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 600; margin: 0 0 16px; }
 .agenda-body { display: grid; gap: 10px; margin-bottom: 18px; }
 .agenda-prov {
@@ -314,15 +314,15 @@
 }
 .fb-tipo .icon { width: 20px; height: 20px; }
 .fb-tipo.is-active {
-  background: var(--navy-900);
-  border-color: var(--navy-900);
+  background: var(--azul-900);
+  border-color: var(--azul-900);
   color: #fff;
-  box-shadow: 0 8px 18px -12px var(--navy-900);
+  box-shadow: 0 8px 18px -12px var(--azul-900);
 }
 [data-theme="dark"] .fb-tipo.is-active {
-  background: var(--gold-500);
-  border-color: var(--gold-500);
-  color: var(--navy-950);
+  background: var(--amarelo-500);
+  border-color: var(--amarelo-500);
+  color: var(--azul-950);
 }
 .fb-label {
   display: block;
@@ -342,8 +342,8 @@
   line-height: 1.5;
   resize: vertical;
 }
-.fb-textarea:focus-visible { outline: 2px solid var(--navy-900); outline-offset: 1px; }
-[data-theme="dark"] .fb-textarea:focus-visible { outline-color: var(--gold-500); }
+.fb-textarea:focus-visible { outline: 2px solid var(--azul-900); outline-offset: 1px; }
+[data-theme="dark"] .fb-textarea:focus-visible { outline-color: var(--amarelo-500); }
 .fb-hint { font-size: var(--fs-leitura); font-weight: 600; color: var(--text-faint); margin-top: 7px; }
 .fb-actions { margin-top: 18px; }
 .fb-actions .btn { min-height: 44px; }
@@ -411,11 +411,11 @@
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-.lote-dia.is-hoje { border-color: var(--gold-500); }
-.lote-dia[aria-pressed="true"] { background: var(--gold-500); border-color: color-mix(in srgb, var(--gold-500) 70%, #7a5a14); color: #0b1f3a; }
+.lote-dia.is-hoje { border-color: var(--amarelo-linha); }
+.lote-dia[aria-pressed="true"] { background: var(--amarelo-500); border-color: var(--amarelo-borda); color: var(--sobre-amarelo); }
 .lote-dia[aria-disabled="true"] { background: transparent; color: var(--text-faint); text-decoration: line-through; cursor: not-allowed; }
-.lote-dia.is-base { text-decoration: none; border-style: dashed; border-color: var(--gold-500); color: var(--text-muted); }
-.lote-dia:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.lote-dia.is-base { text-decoration: none; border-style: dashed; border-color: var(--amarelo-linha); color: var(--text-muted); }
+.lote-dia:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
 .lote-dia-num { line-height: 1.1; }
 .lote-dia-hora { font-size: var(--fs-rotulo); font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .lote-dia.is-ocupado { border-style: dashed; color: var(--text-muted); }
@@ -426,12 +426,12 @@
 .lote-dia.is-continua.is-ocupado { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-forte); }
 /* Dia marcado agora continua dourado; a faixa vermelha lembra a escala que já estava lá. */
 .lote-dia.is-lancada[aria-pressed="true"],
-.lote-dia.is-continua[aria-pressed="true"] { background: var(--gold-500); color: #0b1f3a; box-shadow: inset 0 -4px 0 #b91c1c; }
+.lote-dia.is-continua[aria-pressed="true"] { background: var(--amarelo-500); color: var(--sobre-amarelo); box-shadow: inset 0 -4px 0 #b91c1c; }
 .lote-dia[aria-pressed="true"] .lote-dia-hora { color: inherit; }
 .lote-legenda { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 650; }
 .lote-legenda::before { content: ""; width: 14px; height: 14px; border: 1px solid var(--danger); border-radius: 4px; background: var(--danger-soft); }
 /* Dia em edição: contorno grosso + sombra, visível nos dois temas e sem depender só da cor. */
-.lote-dia.is-selecionado { outline: 3px solid var(--text); outline-offset: 1px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--gold-500) 45%, transparent); position: relative; z-index: 1; }
+.lote-dia.is-selecionado { outline: 3px solid var(--text); outline-offset: 1px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--amarelo-500) 45%, transparent); position: relative; z-index: 1; }
 .lote-dia.is-problema { border: 2px solid var(--danger); }
 .lote-aviso:empty { display: none; }
 .lote-aviso { margin: 0 0 10px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); font-size: var(--fs-leitura); font-weight: 650; }
@@ -448,7 +448,7 @@
 .lote-dia-painel { display: grid; gap: 6px; padding-bottom: 8px; margin-bottom: 8px; border-bottom: 1px solid var(--border); }
 .lote-dia-cabecalho { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
 .lote-dia-titulo { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-.lote-dia-titulo::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--gold-500); vertical-align: middle; }
+.lote-dia-titulo::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 8px; border-radius: 50%; background: var(--amarelo-500); box-shadow: 0 0 0 1px var(--amarelo-linha); vertical-align: middle; }
 .lote-desmarcar { min-height: 44px; padding-inline: 14px; font-size: var(--fs-leitura); flex: 0 0 auto; }
 .lote-problema:empty { display: none; }
 .lote-problema { display: block; color: var(--danger); font-size: var(--fs-leitura); font-weight: 650; }
@@ -465,13 +465,13 @@
   transition: background-color 0.08s ease, color 0.08s ease;
 }
 .lote-chip:active { transform: scale(0.97); }
-.lote-chip[aria-pressed="true"] { background: var(--navy-900); border-color: var(--navy-900); color: #fff; box-shadow: inset 0 0 0 2px var(--gold-500); }
+.lote-chip[aria-pressed="true"] { background: var(--azul-900); border-color: var(--azul-900); color: #fff; box-shadow: inset 0 0 0 2px var(--amarelo-500); }
 /* Tema escuro: o azul-marinho some no fundo escuro; o escolhido vira dourado, como o dia marcado. */
-[data-theme="dark"] .lote-chip[aria-pressed="true"] { background: var(--gold-500); border-color: var(--gold-500); color: #0b1f3a; box-shadow: none; }
+[data-theme="dark"] .lote-chip[aria-pressed="true"] { background: var(--amarelo-500); border-color: var(--amarelo-500); color: var(--sobre-amarelo); box-shadow: none; }
 .lote-chip.is-lancada { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-forte); }
 .lote-chip.is-lancada[aria-pressed="true"],
 [data-theme="dark"] .lote-chip.is-lancada[aria-pressed="true"] { background: #b91c1c; border-color: #b91c1c; color: #fff; box-shadow: none; }
-.lote-chip:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.lote-chip:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
 .lote-campo { display: grid; gap: 4px; }
 .lote-campo-rotulo { color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 800; }
 .lote-campo #loteHora { width: 100%; min-height: 44px; font-size: 1rem; }
@@ -540,7 +540,6 @@
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
 }
-[data-theme="dark"] .resultado-valor { color: #6ee7b7; }
 .resultado-detalhe { margin-top: 12px; color: var(--text); font-size: 1rem; font-weight: 800; }
 .resultado-faixas { margin-top: 6px; color: var(--text-muted); font-size: var(--fs-leitura); font-weight: 650; }
 .resultado-acoes { display: grid; gap: 10px; margin-top: 22px; }

@@ -1,5 +1,14 @@
 # Changelog
 
+## v140 — Cores da PMGO
+
+- Pedido do gestor: o app passa a usar as cores da PMGO, com o azul na frente. Antes o ícone e a imagem da escala eram verdes, e o app por dentro era marinho e dourado.
+- Cores do logotipo no Manual de Identidade Visual da PMGO (PM/5, 2021): azul no topo, no cartão principal e nos valores; amarelo no botão principal e no dia marcado; verde no escudo do ícone, na faixa do topo e na escala conferida. Dia já lançado continua em vermelho.
+- Dois ajustes para a tela: verde mais escuro em texto (o oficial dá 4,1:1 com branco) e amarelo tirado da receita de impressão do manual, menos limão que o RGB.
+- "Adicionar" fica amarelo, como "Nova escala" e "Lançar". No tema escuro, os valores ficam amarelos e o botão "Hoje" escolhido volta a aparecer.
+- Ícone novo, com o "AC4" inteiro dentro do escudo. Em aparelho com o app já instalado, a troca do ícone depende do sistema.
+- Só cores: sem logotipo nem brasão novo da PMGO. Sem alteração de cálculo nem dos dados.
+
 ## v139 — Nova escala abre direto no calendário
 
 - Pedido do gestor: no celular, "Nova escala" abre o calendário de marcar os dias, sem o formulário no caminho. Os dias já lançados aparecem em vermelho e os livres ficam prontos para tocar.

@@ -10,8 +10,8 @@
      ordinária, e 13h59 não pode perder uma hora. Até a v92: só horas inteiras.
    Funções puras, sem acesso ao DOM.
    ========================================================================== */
-import { parseDateTimeLocal } from './formato.mjs?v=139';
-import { NORMAS, normaParaData } from './portarias.mjs?v=139';
+import { parseDateTimeLocal } from './formato.mjs?v=140';
+import { NORMAS, normaParaData } from './portarias.mjs?v=140';
 
 /**
  * Converte uma norma de portarias.mjs no formato de tabela gravado nas escalas.

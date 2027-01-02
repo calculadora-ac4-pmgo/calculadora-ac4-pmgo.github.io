@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v139
+   Calculadora AC4 — v140
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -26,17 +26,23 @@
   --fs-rotulo: 0.75rem; /* 12px: rótulos (R6) */
   --fs-leitura: 0.875rem; /* 14px: texto de leitura (R6) */
 
-  --navy-950: #071426;
-  --navy-900: #0b1f3a;
-  --navy-800: #102d52;
-  --navy-700: #173d6d;
-  --gold-500: #d6ad55;
-  --gold-300: #f2dd9b;
-  --green-600: #059669;
-  --green-700: #047857;
-  --valor-texto: var(--green-700); /* verde de texto: ≥ 4,5:1 nas superfícies (v128) */
+  /* Cores do logotipo da PMGO (Manual de Identidade Visual, PM/5, 2021).
+     Azul 18/73/143 é o do manual. O verde de texto (green-700) é mais escuro para dar
+     4,5:1; o amarelo vem da receita de impressão (C0 M15 Y100), menos limão na tela. */
+  --azul-950: #0a2b56;
+  --azul-900: #12498f;
+  --azul-800: #0e3a73;
+  --azul-700: #1a5aa8;
+  --amarelo-500: #ffd900;
+  --amarelo-300: #ffd900;
+  --amarelo-borda: #b89b00;
+  --amarelo-linha: #9a8200; /* linha amarela sobre fundo claro: 3:1 */
+  --sobre-amarelo: #0a0b0c;
+  --green-600: #00923f;
+  --green-700: #007a35;
+  --valor-texto: var(--azul-900); /* valores em R$ (v140) */
   --blue-600: #2563eb;
-  --red-600: #dc2626;
+  --red-600: #da251d;
 
   --bg: #f4f6fa;
   --surface: #ffffff;
@@ -49,24 +55,24 @@
   --border: #dde4ee;
   --border-strong: #c3cfdd;
   --field-edge: #75859b;
-  --time-summary: #056046;
-  --field-focus: #0755bf;
+  --time-summary: var(--azul-900);
+  --field-focus: var(--azul-900);
   --text: #122033;
   --text-muted: #42546b;
   --text-faint: #485a70;
-  --primary: var(--navy-900);
-  --primary-hover: var(--navy-800);
-  --primary-soft: #e8eef7;
-  --primary-text: #12335d;
+  --primary: var(--azul-900);
+  --primary-hover: var(--azul-800);
+  --primary-soft: #e3ecf8;
+  --primary-text: var(--azul-900);
   --danger: var(--red-600);
   --danger-soft: #fee2e2;
   --danger-forte: #b91c1c; /* vermelho de texto sobre --danger-soft (v128) */
-  --warn-soft: #fff8e6;
-  --warn-text: #7a4f08;
-  --info-soft: #eaf2ff;
-  --info-text: #1d4ed8;
-  --focus-ring: rgba(214, 173, 85, 0.34);
-  --overlay: rgba(7, 20, 38, 0.62);
+  --warn-soft: #fff9d6;
+  --warn-text: var(--azul-900);
+  --info-soft: #e3ecf8;
+  --info-text: var(--azul-900);
+  --focus-ring: rgb(18 73 143 / 0.5);
+  --overlay: rgb(8 20 38 / 0.62);
 
   /* Sombras em camadas (contato + ambiente), no padrão de design systems
      como Open Props/Radix: nítidas de perto, difusas de longe. */
@@ -85,74 +91,71 @@
   --dur-fast: 0.12s;
   --dur: 0.2s;
 
-  /* Cartão "hero" de valor — azul institucional com brilho dourado */
-  --hero-bg:
-    radial-gradient(120% 150% at 100% 0%, rgb(214 173 85 / 0.26), transparent 55%),
-    linear-gradient(150deg, #123463 0%, var(--navy-900) 55%, var(--navy-950) 100%);
-  --hero-border: rgb(242 221 155 / 0.22);
+  /* Cartão "hero" de valor — azul da PMGO */
+  --hero-bg: linear-gradient(150deg, var(--azul-900) 0%, var(--azul-800) 100%);
+  --hero-border: transparent;
 
   --font: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
-  --metric-clock-bg: #08245a;
+  --metric-clock-bg: var(--azul-900);
   --metric-clock-color: #fff;
-  --metric-day-bg: #fff1cf;
-  --metric-day-color: #c48607;
-  --metric-night-bg: #dbe6ff;
-  --metric-night-color: #0a2c69;
-  --metric-money-bg: #dcfce7;
-  --metric-money-color: #047857;
+  --metric-day-bg: #fff3b0;
+  --metric-day-color: #6b5900;
+  --metric-night-bg: #e3ecf8;
+  --metric-night-color: var(--azul-950);
+  --metric-money-bg: #e3ecf8;
+  --metric-money-color: var(--azul-900);
   --metric-value-color: #122033;
 
   color-scheme: light;
 }
 
 [data-theme="dark"] {
-  --valor-texto: #34d399;
-  --bg: #07111f;
-  --surface: #0d1b2e;
-  --surface-2: #111f34;
-  --surface-3: #172941;
+  --valor-texto: var(--amarelo-500);
+  --amarelo-linha: var(--amarelo-500);
+  --bg: #081426;
+  --surface: #0d1f38;
+  --surface-2: #122845;
+  --surface-3: #183355;
   --glass: rgba(13, 27, 46, 0.68);
   --glass-strong: rgba(13, 27, 46, 0.82);
   --glass-soft: rgba(255, 255, 255, 0.06);
-  --glass-border: #1d304a;
-  --border: #20334d;
-  --border-strong: #38506e;
-  --field-edge: #829bb9;
-  --time-summary: #6ee7b7;
-  --field-focus: #86c5ff;
+  --glass-border: #22416a;
+  --border: #22416a;
+  --border-strong: #3b5f8f;
+  --field-edge: #86a3c8;
+  --time-summary: var(--amarelo-500);
+  --field-focus: var(--amarelo-500);
   --text: #e8eef7;
   --text-muted: #bdcce0;
   --text-faint: #b3c4da;
-  --primary: #d6ad55;
-  --primary-hover: #f2dd9b;
-  --primary-soft: rgba(214, 173, 85, 0.14);
-  --primary-text: #f2dd9b;
+  --primary: var(--amarelo-500);
+  --primary-hover: #ffe14d;
+  --primary-soft: rgb(255 217 0 / 0.14);
+  --primary-text: var(--amarelo-500);
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.15);
   --danger-forte: var(--danger);
-  --warn-soft: rgba(214, 173, 85, 0.15);
-  --warn-text: #f2dd9b;
+  --warn-soft: rgb(255 217 0 / 0.15);
+  --warn-text: #ffe866;
   --info-soft: rgba(37, 99, 235, 0.18);
   --info-text: #93c5fd;
-  --focus-ring: rgba(242, 221, 155, 0.28);
+  --focus-ring: rgb(255 217 0 / 0.45);
   --overlay: rgba(3, 9, 18, 0.72);
   --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.34);
   --shadow-md: 0 10px 28px -16px rgb(0 0 0 / 0.74);
   --shadow-lg: 0 28px 80px -30px rgb(0 0 0 / 0.86);
-  --hero-bg:
-    radial-gradient(120% 150% at 100% 0%, rgb(214 173 85 / 0.2), transparent 55%),
-    linear-gradient(150deg, #15345c 0%, #0d2140 60%, #0a1830 100%);
-  --hero-border: rgb(242 221 155 / 0.2);
+  --hero-bg: linear-gradient(150deg, var(--azul-900) 0%, var(--azul-800) 100%);
+  --hero-border: transparent;
 
   --metric-clock-bg: rgba(37, 99, 235, 0.22);
   --metric-clock-color: #93c5fd;
-  --metric-day-bg: rgba(214, 173, 85, 0.18);
-  --metric-day-color: #f2dd9b;
+  --metric-day-bg: rgb(255 217 0 / 0.18);
+  --metric-day-color: var(--amarelo-500);
   --metric-night-bg: rgba(37, 99, 235, 0.14);
   --metric-night-color: #93c5fd;
-  --metric-money-bg: rgba(5, 150, 105, 0.18);
-  --metric-money-color: #34d399;
+  --metric-money-bg: rgb(255 217 0 / 0.12);
+  --metric-money-color: var(--amarelo-500);
   --metric-value-color: #f4f7fb;
 
   color-scheme: dark;
@@ -165,7 +168,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   min-height: 100dvh;
   background:
-    radial-gradient(900px 320px at 50% -120px, color-mix(in srgb, var(--gold-500) 10%, transparent), transparent 70%),
+    radial-gradient(900px 320px at 50% -120px, color-mix(in srgb, var(--azul-900) 7%, transparent), transparent 70%),
     var(--bg);
   background-repeat: no-repeat;
   color: var(--text);
@@ -199,7 +202,7 @@ button { color: inherit; }
   top: -48px;
   z-index: 100;
   padding: 10px 16px;
-  background: var(--navy-900);
+  background: var(--azul-900);
   color: #fff;
   font-weight: 700;
   border-radius: var(--radius-sm);

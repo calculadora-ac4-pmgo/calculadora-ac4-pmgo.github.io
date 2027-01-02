@@ -9,12 +9,12 @@ import {
   fmtMoeda, fmtHoras, fmtDataHora, fmtData, fmtDiaSemana,
   combinarDataHoraLocal, parseDateTimeLocal, formatarDataHoraInput, toInputLocal,
   calcularTerminoPorDuracao, validarIntervaloEscala,
-} from '../formato.mjs?v=139';
-import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=139';
-import { detectarConflitos, prepararDetectorConflitos, aplicarNorma } from '../persistencia.mjs?v=139';
-import { rotuloQuantidadePm } from '../templates.mjs?v=139';
-import { primeiraDoMes } from '../lote.mjs?v=139';
-import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=139';
+} from '../formato.mjs?v=140';
+import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=140';
+import { detectarConflitos, prepararDetectorConflitos, aplicarNorma } from '../persistencia.mjs?v=140';
+import { rotuloQuantidadePm } from '../templates.mjs?v=140';
+import { primeiraDoMes } from '../lote.mjs?v=140';
+import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=140';
 
 /**
  * Hora de início da última escala lançada (a última da lista salva), ou 07:00.
@@ -203,20 +203,20 @@ export function criarFormulario(ctx) {
       const c = document.createElement('canvas');
       c.width = 1080; c.height = 1350;
       const x = c.getContext('2d');
-      x.fillStyle = '#10231c'; x.fillRect(0, 0, 1080, 1350);
-      x.fillStyle = '#c9a227'; x.fillRect(0, 0, 1080, 18);
+      x.fillStyle = '#12498f'; x.fillRect(0, 0, 1080, 1350);
+      x.fillStyle = '#ffd900'; x.fillRect(0, 0, 1080, 18);
       x.textAlign = 'center';
-      x.fillStyle = '#f5f0e6'; x.font = '700 54px system-ui, sans-serif';
+      x.fillStyle = '#ffffff'; x.font = '700 54px system-ui, sans-serif';
       x.fillText('Calculadora AC4 · PMGO', 540, 190);
-      x.font = '600 44px system-ui, sans-serif'; x.fillStyle = '#cfe3d8';
+      x.font = '600 44px system-ui, sans-serif'; x.fillStyle = '#dbe7f7';
       x.fillText(`${fmtDiaSemana(escala.inicio)}, ${fmtData(escala.inicio)}`, 540, 330);
       x.fillText(`${fmtDataHora(escala.inicio).slice(-5)} às ${fmtDataHora(escala.fim).slice(-5)} · ${fmtHoras(r.mins)}`, 540, 410);
-      x.fillStyle = '#7ee2ae'; x.font = '900 150px system-ui, sans-serif';
+      x.fillStyle = '#ffd900'; x.font = '900 150px system-ui, sans-serif';
       x.fillText(fmtMoeda(r.valorCentavos * qtd), 540, 650, 980);
-      x.fillStyle = '#cfe3d8'; x.font = '600 42px system-ui, sans-serif';
+      x.fillStyle = '#dbe7f7'; x.font = '600 42px system-ui, sans-serif';
       x.fillText(`${fmtHoras(r.minDiurno)} diurnas · ${fmtHoras(r.minNoturno)} noturnas`, 540, 780);
       if (qtd > 1) x.fillText(`${rotuloQuantidadePm(qtd)} · ${fmtMoeda(r.valorCentavos)} por PM`, 540, 850, 980);
-      x.font = '500 36px system-ui, sans-serif'; x.fillStyle = '#9db8ab';
+      x.font = '500 36px system-ui, sans-serif'; x.fillStyle = '#bcd0ea';
       x.fillText('Valor estimado, sem efeito financeiro oficial', 540, 1080);
       x.fillText('calculadora-ac4-pmgo.github.io', 540, 1160);
       const blob = await new Promise((res) => c.toBlob(res, 'image/png'));

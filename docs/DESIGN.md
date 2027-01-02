@@ -10,8 +10,8 @@ Componentes novos devem usar os tokens, nunca valores soltos.
 
 1. **O número primeiro.** O usuário abre o app para saber quanto vai receber.
    O valor estimado tem o maior peso visual da tela (cartão "hero").
-2. **Institucional, sem brasão.** Azul-marinho e dourado transmitem a
-   identidade da PMGO sem usar símbolos oficiais.
+2. **Cores da PMGO, sem parecer app oficial.** Azul na frente, amarelo e verde
+   de apoio (v140), sem acrescentar o logotipo ou o brasão da PMGO.
 3. **Uma mão, um polegar.** Alvos de toque ≥ 44px, ações principais na
    barra inferior e no bottom sheet.
 4. **Leve por padrão.** Sem bibliotecas de UI, sem CDN, sem
@@ -24,17 +24,23 @@ Componentes novos devem usar os tokens, nunca valores soltos.
 
 | Token | Claro | Escuro | Uso |
 |---|---|---|---|
-| `--navy-900` | `#0b1f3a` | — | Marca, topbar, cartão hero |
-| `--gold-500` / `--gold-300` | `#d6ad55` / `#f2dd9b` | — | Destaques, botão primário, ícones da topbar |
-| `--bg` | `#f4f6fa` | `#07111f` | Fundo da página |
-| `--surface` | `#ffffff` | `#0d1b2e` | Cartões |
-| `--surface-2` / `--surface-3` | `#f8fafc` / `#eef2f7` | `#111f34` / `#172941` | Campos, chips, hover |
-| `--border` / `--border-strong` | `#dde4ee` / `#c3cfdd` | `#20334d` / `#38506e` | Bordas de cartão / de campo |
+| `--azul-900` | `#12498f` | — | Marca, topbar, cartão hero, valores em R$ no tema claro |
+| `--amarelo-500` | `#ffd900` | — | Botão primário, dia marcado, valores em R$ no tema escuro |
+| `--amarelo-linha` | `#9a8200` | `#ffd900` | Linha amarela; no claro o amarelo puro não aparece |
+| `--sobre-amarelo` | `#0a0b0c` | — | Texto sobre amarelo |
+| `--bg` | `#f4f6fa` | `#081426` | Fundo da página |
+| `--surface` | `#ffffff` | `#0d1f38` | Cartões |
+| `--surface-2` / `--surface-3` | `#f8fafc` / `#eef2f7` | `#122845` / `#183355` | Campos, chips, hover |
+| `--border` / `--border-strong` | `#dde4ee` / `#c3cfdd` | `#22416a` / `#3b5f8f` | Bordas de cartão / de campo |
 | `--text` / `--text-muted` / `--text-faint` | `#122033` / `#627286` / `#64707c` | `#e8eef7` / `#a5b4c7` / `#73859d` | Texto |
-| `--green-600` / `--green-700` | `#059669` / `#047857` | `#34d399` | Valores em R$ |
+| `--green-600` / `--green-700` | `#00923f` / `#007a35` | — | Escala conferida, faixa do topo / verde em texto |
+| `--valor-texto` | `--azul-900` | `--amarelo-500` | Valores em R$ |
+| `--danger` / `--danger-forte` | `#da251d` / `#b91c1c` | `#f87171` | Já lançado, erro, excluir |
+
+**Fonte:** [Manual de Identidade Visual da PMGO](https://goias.gov.br/policiamilitar/wp-content/uploads/sites/67/2021/07/Manual_de_Identidade_Visual_PM5.pdf) (PM/5, 2021). O verde de texto foi escurecido para dar 4,5:1. O amarelo vem da receita de impressão (C0 M15 Y100 K0); o RGB do manual (255/245/0) fica limão na tela. Ícone e imagem da escala (`salvarImagemResultado`) usam as mesmas cores.
 
 **Situação da escala** (faixa lateral do card, borda do seletor e painel do mês):
-Planejada `--gold-500` · Realizada `--blue-600` · Conferida `--green-600` · Recebida `#7c3aed`.
+Planejada `--amarelo-linha` · Realizada `--blue-600` · Conferida `--green-600` · Recebida `#7c3aed`.
 
 ## Tipografia
 
@@ -67,11 +73,11 @@ Todo número monetário ou de horas usa `font-variant-numeric: tabular-nums`.
 
 ## Componentes
 
-- **Cartão hero** (`.metric-card.highlight`): fundo `--hero-bg`, texto branco, rótulo dourado.
-- **Card de escala** (`.escala-card`): data (eyebrow dourado) → horário → duração · unidade; valor à direita; rodapé com seletor de situação + Editar + Mais.
-- **Botão primário** (`.btn-primary`): gradiente dourado vertical, borda e brilho interno de 1px.
-- **Botões da topbar**: fundo branco 6%, borda branca 16%, ícone dourado.
-- **Calendário de lote** (`.lote-dialog`, v79/v81): grade seg–dom de botões `.lote-dia` (≥ 44 px a partir de 390 px, letra de leitura); marcado em dourado como o botão primário (`aria-pressed`) com a hora de início embaixo (`.lote-dia-hora`, rótulo); selecionado com contorno; ocupado no horário da base com borda tracejada (tocável); com problema, borda `--danger`; dia de origem tracejado e fora da vigência riscado (`aria-disabled`). Painel `.lote-dia-painel` abaixo da grade com o dia tocado e "Alterar"; rodapé fixo com "Lançar N escalas".
+- **Cartão hero** (`.metric-card.highlight`): fundo `--hero-bg`, texto branco, rótulo amarelo.
+- **Card de escala** (`.escala-card`): data (eyebrow azul; amarelo no escuro) → horário → duração · unidade; valor à direita; rodapé com seletor de situação + Editar + Mais.
+- **Botão primário** (`.btn-primary`): amarelo liso com texto preto e borda `--amarelo-borda`.
+- **Botões da topbar**: fundo branco 6%, borda branca 16%, ícone amarelo.
+- **Calendário de lote** (`.lote-dialog`, v79/v81): grade seg–dom de botões `.lote-dia` (≥ 44 px a partir de 390 px, letra de leitura); marcado em amarelo como o botão primário (`aria-pressed`) com a hora de início embaixo (`.lote-dia-hora`, rótulo); selecionado com contorno; ocupado no horário da base com borda tracejada (tocável); com problema, borda `--danger`; dia de origem tracejado e fora da vigência riscado (`aria-disabled`). Painel `.lote-dia-painel` abaixo da grade com o dia tocado e "Alterar"; rodapé fixo com "Lançar N escalas".
 
 ## Checklist para mudanças visuais
 

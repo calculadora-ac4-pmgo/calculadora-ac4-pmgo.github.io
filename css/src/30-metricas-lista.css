@@ -28,13 +28,13 @@
   color: #fff;
   box-shadow: 0 1px 2px rgb(7 20 38 / 0.2), 0 18px 40px -20px rgb(11 31 58 / 0.7);
 }
-.metric-card.highlight .metric-label { color: color-mix(in srgb, var(--gold-300) 88%, #fff); }
+.metric-card.highlight .metric-label { color: color-mix(in srgb, var(--amarelo-300) 88%, #fff); }
 .metric-card.highlight .metric-sub,
 .metric-card.highlight .metric-resumo-mobile { color: rgb(255 255 255 / 0.74); }
 .metric-card.highlight .metric-icon.metric-money {
   background: rgb(255 255 255 / 0.08);
-  color: var(--gold-300);
-  box-shadow: inset 0 0 0 1px rgb(242 221 155 / 0.26);
+  color: var(--amarelo-300);
+  box-shadow: inset 0 0 0 1px rgb(255 217 0 / 0.26);
 }
 .metric-label {
   color: var(--text-muted);
@@ -79,7 +79,7 @@
 .dinheiro-seg { display: block; height: 100%; width: 0; transition: width var(--dur) var(--ease-out); }
 .dinheiro-seg--recebida, .dinheiro-parte--recebida .dinheiro-ponto { background: #a78bfa; }
 .dinheiro-seg--a-receber, .dinheiro-parte--a-receber .dinheiro-ponto { background: #60a5fa; }
-.dinheiro-seg--planejada, .dinheiro-parte--planejada .dinheiro-ponto { background: var(--gold-300); }
+.dinheiro-seg--planejada, .dinheiro-parte--planejada .dinheiro-ponto { background: var(--amarelo-300); }
 .dinheiro-partes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
 .dinheiro-parte {
   display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
@@ -89,8 +89,8 @@
   font-variant-numeric: tabular-nums;
 }
 .dinheiro-parte:hover { background: rgb(255 255 255 / 0.12); }
-.dinheiro-parte[aria-pressed="true"] { border-color: var(--gold-300); background: rgb(255 255 255 / 0.14); }
-.dinheiro-parte:focus-visible { outline: 2px solid var(--gold-300); outline-offset: 2px; }
+.dinheiro-parte[aria-pressed="true"] { border-color: var(--amarelo-300); background: rgb(255 255 255 / 0.14); }
+.dinheiro-parte:focus-visible { outline: 2px solid var(--amarelo-300); outline-offset: 2px; }
 .dinheiro-rotulo {
   display: inline-flex; align-items: center; gap: 5px;
   color: rgb(255 255 255 / 0.8); font-size: var(--fs-rotulo); font-weight: 700;
@@ -111,7 +111,7 @@
   box-shadow: var(--shadow-sm);
 }
 .proxima-escala:hover { border-color: var(--border-strong); }
-.proxima-escala:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.proxima-escala:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
 .proxima-icone {
   display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px;
   border-radius: var(--radius-md); background: var(--info-soft); color: var(--info-text);
@@ -125,18 +125,18 @@
 .proxima-seta { flex-shrink: 0; color: var(--text-muted); }
 .escala-card.is-destaque { animation: destaque-escala 1.8s var(--ease-out); }
 @keyframes destaque-escala {
-  0%, 35% { box-shadow: 0 0 0 3px var(--gold-500); }
+  0%, 35% { box-shadow: 0 0 0 3px var(--primary-text); }
   100% { box-shadow: 0 0 0 0 transparent; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .escala-card.is-destaque { animation: none; outline: 3px solid var(--gold-500); }
+  .escala-card.is-destaque { animation: none; outline: 3px solid var(--primary-text); }
 }
 
 /* ===== JÁ PASSOU? (v89): escalas encerradas ainda como planejadas ===== */
 .ja-passou {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 14px;
   margin-top: 14px; padding: 12px 14px;
-  border: 1px solid color-mix(in srgb, var(--gold-500) 42%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--amarelo-500) 42%, var(--border));
   border-radius: var(--radius-lg);
   background: var(--warn-soft);
 }
@@ -238,7 +238,7 @@
 .chip-night   { background: var(--info-soft); color: var(--info-text); }
 .chip-day     { background: var(--surface-3); color: var(--text-muted); }
 .chip-neutral { background: var(--surface-3); color: var(--text-muted); border: 1px solid var(--border); }
-.chip-origem  { background: color-mix(in srgb, var(--gold-500) 14%, var(--surface-3)); color: var(--warn-text); border: 1px solid color-mix(in srgb, var(--gold-500) 30%, var(--border)); }
+.chip-origem  { background: color-mix(in srgb, var(--amarelo-500) 14%, var(--surface-3)); color: var(--warn-text); border: 1px solid color-mix(in srgb, var(--amarelo-500) 30%, var(--border)); }
 
 .escala-actions { display: flex; gap: 4px; justify-content: flex-end; }
 .escala-actions .btn-icon { width: 32px; height: 32px; border-color: transparent; background: transparent; }
@@ -260,7 +260,7 @@
 .legal-alert {
   margin-top: 16px;
   padding: 14px 18px;
-  border: 1px solid color-mix(in srgb, var(--gold-500) 40%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--amarelo-500) 40%, var(--border));
   border-radius: var(--radius-lg);
   background: color-mix(in srgb, var(--warn-soft) 78%, var(--glass));
   color: var(--warn-text);

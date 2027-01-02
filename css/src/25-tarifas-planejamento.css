@@ -73,10 +73,10 @@
 .planning-progress-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-muted); font-size: 0.76rem; font-weight: 750; }
 .planning-progress-head strong { color: var(--text); font-variant-numeric: tabular-nums; }
 .planning-progress-track { height: 10px; margin-top: 8px; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
-.planning-progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold-500), var(--green-600)); transition: width 0.2s ease; }
+.planning-progress-track span { display: block; width: 0; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--amarelo-500), var(--green-600)); transition: width 0.2s ease; }
 .planning-hours { margin-top: 18px; }
 .planning-hours-bar { display: flex; height: 8px; overflow: hidden; border-radius: 999px; background: var(--surface-3); }
-.planning-day { background: #f4b942; }
+.planning-day { background: var(--amarelo-500); }
 .planning-night { background: #2536a8; }
 .planning-hours-labels { display: flex; justify-content: space-between; gap: 10px; margin-top: 7px; color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 750; }
 /* Histórico de 6 meses: altura fixa (sem CLS ao popular), barras via CSSOM. */
@@ -107,7 +107,7 @@
 }
 .planning-status strong { display: block; font-size: 1.05rem; font-weight: 900; font-variant-numeric: tabular-nums; }
 .planning-status span { display: block; margin-top: 2px; color: var(--text-muted); font-size: var(--fs-rotulo); font-weight: 750; overflow: hidden; text-overflow: ellipsis; }
-.planning-status--planejada { border-left: 4px solid var(--gold-500); }
+.planning-status--planejada { border-left: 4px solid var(--amarelo-linha); }
 .planning-status--realizada { border-left: 4px solid var(--blue-600); }
 .planning-status--conferida { border-left: 4px solid var(--green-600); }
 .planning-status--recebida { border-left: 4px solid #7c3aed; }
@@ -126,7 +126,7 @@
   font-weight: 850;
   cursor: pointer;
 }
-.status-select--planejada { border-color: color-mix(in srgb, var(--gold-500) 55%, var(--border)); }
+.status-select--planejada { border-color: color-mix(in srgb, var(--amarelo-linha) 55%, var(--border)); }
 .status-select--realizada { border-color: color-mix(in srgb, var(--blue-600) 48%, var(--border)); }
 .status-select--conferida { border-color: color-mix(in srgb, var(--green-600) 48%, var(--border)); }
 .status-select--recebida { border-color: color-mix(in srgb, #7c3aed 48%, var(--border)); }
@@ -235,4 +235,4 @@
 .planning-resumo { display: none; }
 .planning-panel { scroll-margin-top: 12px; }
 .planning-panel:focus { outline: none; }
-.planning-panel:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+.planning-panel:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }

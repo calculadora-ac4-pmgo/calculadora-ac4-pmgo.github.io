@@ -63,7 +63,7 @@
   width: 32px; height: 32px; padding: 7px;
   border-radius: 10px;
   color: var(--warn-text);
-  background: color-mix(in srgb, var(--gold-500) 16%, var(--surface));
+  background: color-mix(in srgb, var(--amarelo-500) 16%, var(--surface));
 }
 .quick-launch-tools {
   display: flex;
@@ -87,7 +87,7 @@
   font-weight: 800;
   cursor: pointer;
 }
-.quick-launch-btn:hover { border-color: var(--gold-500); background: var(--surface-3); }
+.quick-launch-btn:hover { border-color: var(--amarelo-linha); background: var(--surface-3); }
 .quick-launch-delete { width: 42px; padding: 0; color: var(--danger); }
 .template-select-wrap { min-width: min(220px, 100%); }
 .template-select { min-height: 42px; padding-block: 8px; font-size: 0.8rem; font-weight: 750; }
@@ -102,9 +102,9 @@ body.sem-escalas .layout > .feed { display: none; }
 .convite-vazio {
   margin-top: 20px;
   padding: 28px 22px;
-  border: 1px solid color-mix(in srgb, var(--gold-500) 38%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--amarelo-500) 38%, var(--border));
   border-radius: var(--radius-lg);
-  background: linear-gradient(150deg, color-mix(in srgb, var(--gold-500) 12%, var(--surface)), var(--surface));
+  background: linear-gradient(150deg, color-mix(in srgb, var(--amarelo-500) 12%, var(--surface)), var(--surface));
   box-shadow: var(--shadow-md);
   text-align: center;
 }

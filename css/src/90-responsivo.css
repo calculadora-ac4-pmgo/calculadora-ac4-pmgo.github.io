@@ -266,7 +266,7 @@
     width: 18px;
     height: 18px;
     flex-shrink: 0;
-    color: var(--gold-500);
+    color: var(--primary-text);
   }
   .field-ico svg { width: 18px; height: 18px; }
   .launch-panel .field .control {
@@ -368,10 +368,10 @@
   }
   .dur-preco { display: block; margin-top: 2px; font-size: var(--fs-leitura); white-space: nowrap; }
   .dur-chip.is-active {
-    background: var(--navy-900);
-    border-color: var(--navy-900);
+    background: var(--azul-900);
+    border-color: var(--azul-900);
     color: #fff;
-    box-shadow: 0 8px 18px -12px var(--navy-900);
+    box-shadow: 0 8px 18px -12px var(--azul-900);
   }
   .dur-chip.is-active::after {
     content: '✓';
@@ -473,9 +473,9 @@
     left: -1px; top: 12px; bottom: 12px;
     width: 3px;
     border-radius: 0 3px 3px 0;
-    background: var(--status-cor, var(--gold-500));
+    background: var(--status-cor, var(--amarelo-500));
   }
-  .escala-card--planejada { --status-cor: var(--gold-500); }
+  .escala-card--planejada { --status-cor: var(--amarelo-linha); }
   .escala-card--realizada { --status-cor: var(--blue-600); }
   .escala-card--conferida { --status-cor: var(--green-600); }
   .escala-card--recebida  { --status-cor: #7c3aed; }
@@ -629,9 +629,9 @@
 }
 
 [data-theme="dark"] .dur-chip.is-active {
-  background: var(--gold-500);
-  border-color: var(--gold-500);
-  color: var(--navy-950);
+  background: var(--amarelo-500);
+  border-color: var(--amarelo-500);
+  color: var(--azul-950);
 }
 /* v136: duração que cairia em cima de escala já lançada. */
 .dur-chip.is-lancada { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-forte); }
@@ -703,7 +703,7 @@
     right: 10px;
     bottom: calc(78px + env(safe-area-inset-bottom));
     padding: 8px 8px 8px 12px;
-    border: 1px solid rgba(214, 173, 85, 0.32);
+    border: 1px solid rgb(255 217 0 / 0.32);
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     animation-name: bannerSobe;
@@ -764,7 +764,7 @@
   .planning-resumo strong { color: var(--text); font-weight: 850; }
   .planning-resumo.is-acima strong { color: var(--danger); }
   .planning-resumo .icon { flex-shrink: 0; }
-  .planning-resumo:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+  .planning-resumo:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
 }
 
 @media (min-width: 360px) and (max-width: 374px) {
@@ -794,9 +794,9 @@
     font-size: var(--fs-leitura); cursor: pointer; touch-action: manipulation;
   }
   .quick-date-actions button[aria-pressed="true"] {
-    background: var(--navy-900); border-color: var(--navy-900); color: #fff;
+    background: var(--azul-900); border-color: var(--azul-900); color: #fff;
   }
-  .quick-date-actions button:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+  .quick-date-actions button:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
   .quick-confirmacao:not([hidden]) {
     display: block; color: var(--text-muted); font-size: var(--fs-leitura);
     font-weight: 700; line-height: 1.35; margin: 0 0 4px;
@@ -828,7 +828,7 @@
     cursor: pointer;
   }
   #mobileLaunchMinimize:active { background: var(--surface-3); }
-  #mobileLaunchMinimize:focus-visible { outline: 2px solid var(--gold-500); outline-offset: 2px; }
+  #mobileLaunchMinimize:focus-visible { outline: 2px solid var(--primary-text); outline-offset: 2px; }
   #mobileLaunchMinimize + #btnSubmit {
     min-width: 0;
     flex-wrap: wrap;
@@ -848,18 +848,17 @@
 
 /* Ação principal com contraste nos dois temas e retorno imediato ao toque. */
 #btnSubmit {
-  background: #0755bf;
-  border-color: #06449a;
-  color: #fff;
+  background: var(--amarelo-500);
+  border-color: var(--amarelo-borda);
+  color: var(--sobre-amarelo);
   font-size: 1rem;
   font-weight: 800;
   letter-spacing: 0;
   text-transform: none;
-  box-shadow: 0 3px 8px rgb(7 64 148 / 22%);
+  box-shadow: 0 3px 8px rgb(10 11 12 / 18%);
 }
 #btnSubmit .icon { width: 20px; height: 20px; flex: none; }
 #btnSubmit .submit-result { color: inherit; font-variant-numeric: tabular-nums; }
-[data-theme="dark"] #btnSubmit { background: #86c5ff; color: #071c36; border-color: #acd8ff; }
 #btnSubmit:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
 #btnSubmit:active { filter: brightness(.88); box-shadow: none; }
 @media (max-width: 760px) {
@@ -917,7 +916,7 @@
 #agendaGrade button { position: relative; font-variant-numeric: tabular-nums; }
 #agendaGrade .com-escala::after { content: ''; position: absolute; bottom: 4px; background: currentColor; width: 6px; height: 6px; border-radius: 50%; }
 #agendaGrade [aria-current] { border-color: var(--field-focus); }
-#agendaGrade [aria-pressed="true"] { background: #0755bf; color: white; }
+#agendaGrade [aria-pressed="true"] { background: var(--amarelo-500); border-color: var(--amarelo-borda); color: var(--sobre-amarelo); }
 .agenda-mensal :focus-visible { outline: 2px solid var(--field-focus); outline-offset: 1px; }
 .agenda-legenda { color: var(--text-muted); font-size: .875rem; margin-block: 8px; }
 #agendaDetalhe { background: var(--surface-2); padding: 12px; margin-bottom: 14px; border-radius: 12px; font-size: .94rem; overflow-wrap: anywhere; }
