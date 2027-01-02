@@ -4,16 +4,18 @@
    nos dias. Cada dia marcado mostra a hora de início. v119: o editor do dia
    tocado fica fixo na parte de baixo da janela, junto do "Lançar" (início,
    duração e término calculado), sempre visível sem rolar; só o calendário rola
-   acima dele. Tocar de novo no dia selecionado não o desmarca mais (o toque
-   duplo apagava o dia): desmarcar é um botão explícito. A regra (conflito,
+   acima dele. v138: a própria data marca e desmarca. Tocar no dia em edição o
+   desmarca; tocar em outro dia marcado abre a edição dele. O segundo toque de um
+   toque duplo é ignorado e o horário escolhido volta ao marcar de novo, para o
+   toque sem querer não apagar nada (causa da v119). A regra (conflito,
    vigência, geração) fica em ../lote.mjs; aqui só a interface.
    Estado só via `estado`.
    ========================================================================== */
-import { hojeGoias } from '../goias.mjs?v=137';
-import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, ocupacaoPorDia, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=137';
-import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=137';
-import { prepararDetectorConflitos } from '../persistencia.mjs?v=137';
-import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=137';
+import { hojeGoias } from '../goias.mjs?v=138';
+import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, ocupacaoPorDia, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=138';
+import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=138';
+import { prepararDetectorConflitos } from '../persistencia.mjs?v=138';
+import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=138';
 
 const MESES_NAVEGACAO = 3;
 const CHAVE_RASCUNHO_LOTE = 'pmgoRascunhoLote';
@@ -24,6 +26,9 @@ const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 /* Atalhos do editor do dia (v119). Não restringem: "Outro"/"Outra" aceitam qualquer valor. */
 const INICIOS_RAPIDOS = ['07:00', '08:00', '18:00', '19:00'];
 const DURACOES_RAPIDAS = [12, 14, 24];
+/* v138: toques mais próximos que isto, no mesmo dia ou no mesmo ponto, são um toque duplo. */
+const TOQUE_DUPLO_MS = 350;
+const TOQUE_DUPLO_PX = 24;
 
 const doisDigitos = (n) => String(n).padStart(2, '0');
 const chaveData = (a, m, d) => `${a}-${doisDigitos(m + 1)}-${doisDigitos(d)}`;
@@ -46,6 +51,8 @@ export function criarAgendaDias(ctx) {
   let mesBase = 0;            // índice ano*12+mês do mês da base
   let mesAtual = 0;           // índice do mês exibido
   const marcados = new Map(); // data → horário trocado (ou null = horário da base)
+  const desmarcados = new Map(); // v138: data → horário que o dia tinha ao ser desmarcado
+  let ultimoToque = null;     // v138: { data, t, x, y } do último toque na grade
   let selecionado = null;     // dia mostrado no editor
   let resultado = null;       // v82: { escalas, desfazer } depois de lançar
   let campoHoraAberto = false; // v119: "Outro" início aberto no dia selecionado
@@ -305,29 +312,43 @@ export function criarAgendaDias(ctx) {
     guardarRascunho();
   }
 
-  function tocarDia(btn) {
+  /* v138: marcar e desmarcar abrem e fecham o editor e a grade muda de lugar; por isso o
+     segundo toque conta pelo ponto do dedo também, não só pelo dia. Clique sem ponteiro
+     (teclado, detail 0) compara só o dia. */
+  function ehToqueDuplo(data, ev) {
+    const antes = ultimoToque;
+    ultimoToque = { data, t: ev.timeStamp, x: ev.clientX, y: ev.clientY };
+    if (!antes || ev.timeStamp - antes.t > TOQUE_DUPLO_MS) return false;
+    return antes.data === data ||
+      (ev.detail > 0 && Math.hypot(ev.clientX - antes.x, ev.clientY - antes.y) <= TOQUE_DUPLO_PX);
+  }
+
+  function tocarDia(btn, ev) {
     const data = btn.dataset.data;
+    if (ehToqueDuplo(data, ev)) return;
     if (btn.getAttribute('aria-disabled') === 'true') { setAviso(btn.title); return; }
     setAviso();
     if (selecionado !== data) { campoHoraAberto = false; campoFimAberto = false; }
+    if (selecionado === data) { desmarcarSelecionado(); return; }
+    const horario = desmarcados.get(data) || null;
     if (marcados.has(data)) {
-      /* v119: tocar de novo no dia selecionado não desmarca (o toque duplo apagava o dia). */
-      selecionado = data;
-    } else if (situacaoDoDia(estado.escalas, base, data).estado === 'ocupado') {
+      selecionado = data; // abre a edição; tocar de novo desmarca
+    } else if (situacaoDoDia(estado.escalas, base, data, horario || undefined).estado === 'ocupado') {
       selecionado = data; // não marca: o editor oferece outro horário
     } else {
       if (marcados.size >= LIMITE_LOTE) { setAviso(`Limite de ${LIMITE_LOTE} dias por lote.`); return; }
-      marcados.set(data, null);
+      marcados.set(data, horario);
       selecionado = data;
     }
     haptic(8);
     renderTudo();
   }
 
-  /* v119: desmarcar é explícito, no editor do dia. */
+  /* Pelo toque na data em edição (v138) ou pelo botão do editor. */
   function desmarcarSelecionado() {
     if (!selecionado) return;
     const dia = selecionado;
+    if (marcados.get(dia)) desmarcados.set(dia, marcados.get(dia));
     marcados.delete(dia);
     selecionado = null;
     campoHoraAberto = false;
@@ -335,7 +356,6 @@ export function criarAgendaDias(ctx) {
     setAviso();
     haptic(8);
     renderTudo();
-    botaoDia(dia)?.focus({ preventScroll: true });
   }
 
   function mudarMes(delta) {
@@ -432,6 +452,8 @@ export function criarAgendaDias(ctx) {
     if (!escala || !dlg) return;
     base = escala;
     marcados.clear();
+    desmarcados.clear();
+    ultimoToque = null;
     selecionado = null;
     resultado = null;
     campoHoraAberto = false;
@@ -467,9 +489,15 @@ export function criarAgendaDias(ctx) {
     on('loteNext', 'click', () => mudarMes(1));
     on('loteGrade', 'click', (ev) => {
       const btn = ev.target.closest('.lote-dia');
-      if (btn) tocarDia(btn);
+      if (btn) tocarDia(btn, ev);
     });
-    on('loteDesmarcar', 'click', desmarcarSelecionado);
+    /* O botão some com o editor: o foco vai para o dia. No toque na data não precisa, e o
+       contorno de foco faria o dia parecer ainda marcado. */
+    on('loteDesmarcar', 'click', () => {
+      const dia = selecionado;
+      desmarcarSelecionado();
+      if (dia) botaoDia(dia)?.focus({ preventScroll: true });
+    });
     document.querySelectorAll('#loteDiaPainel [data-inicio]').forEach((chip) => {
       chip.addEventListener('click', () => { campoHoraAberto = false; trocarHorario({ hora: chip.dataset.inicio }); });
     });

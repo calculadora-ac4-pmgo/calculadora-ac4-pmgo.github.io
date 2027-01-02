@@ -999,8 +999,12 @@ const ROTEIRO_LOTE = `(async () => {
      $('loteHora')?.value === '18:00' && $('loteFimData')?.value === '2026-11-20' && $('loteFimHora')?.value === '08:00',
      pressionado('[data-inicio]') + ' ' + pressionado('.lote-dur') + ' ' + [$('loteHora')?.value, $('loteFimData')?.value, $('loteFimHora')?.value].join(' '));
   dia(19)?.click(); await espera(30);
-  ok('tocar de novo no dia selecionado não desmarca (v119)', dia(19)?.getAttribute('aria-pressed') === 'true' &&
+  ok('segundo clique imediato no mesmo dia é ignorado', dia(19)?.getAttribute('aria-pressed') === 'true' &&
      $('loteContador')?.textContent.trim() === '3 dias marcados', $('loteContador')?.textContent);
+  await espera(400); dia(19)?.click(); await espera(30);
+  ok('tocar no dia em edição desmarca e fecha o editor (v138)', dia(19)?.getAttribute('aria-pressed') === 'false' &&
+     $('loteContador')?.textContent.trim() === '2 dias marcados' && $('loteDiaPainel').classList.contains('hidden'), $('loteContador')?.textContent);
+  await espera(400); dia(19)?.click(); await espera(30);
   $('loteDesmarcar')?.click(); await espera(30);
   ok('"Desmarcar" tira o dia do lote e fecha o editor', dia(19)?.getAttribute('aria-pressed') === 'false' &&
      $('loteContador')?.textContent.trim() === '2 dias marcados' && $('loteDiaPainel').classList.contains('hidden'), $('loteContador')?.textContent);
@@ -1382,7 +1386,23 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   const sab = await medir('#loteGrade [data-data="2027-01-09"]');
   await toque(sab.x, sab.y); await espera(80); await toque(sab.x, sab.y); await espera(250);
   e = await ler();
-  ok('toque duplo no dia mantém o dia e a configuração', e.marcados === '09=08h' && e.dur === '24h' && e.inicio === '08h', JSON.stringify(e));
+  ok('toque duplo no dia em edição só desmarca, sem mexer em outro dia', e.marcados === '' && e.selecionado === '', JSON.stringify(e));
+  await espera(400);
+  await tocar('#loteGrade [data-data="2027-01-09"]', 'Marcar de novo Sáb 09/01', { rolarDedo: true });
+  e = await ler();
+  ok('marcar de novo traz o mesmo início e duração', e.marcados === '09=08h' && e.dur === '24h' && e.inicio === '08h', JSON.stringify(e));
+  await espera(400);
+  const novo = await medir('#loteGrade [data-data="2027-01-12"]');
+  if (novo.dentro && novo.livre) {
+    await toque(novo.x, novo.y); await espera(80); await toque(novo.x, novo.y); await espera(250);
+    e = await ler();
+    ok('toque duplo em dia livre marca só ele', e.marcados === '09=08h 12=18h', JSON.stringify(e));
+    await espera(400);
+    await tocar('#loteGrade [data-data="2027-01-12"]', 'Desmarcar Ter 12/01 na data', { rolarDedo: true });
+    e = await ler();
+    ok('toque na data desmarca; o outro dia fica intacto', e.marcados === '09=08h' && e.selecionado === '', JSON.stringify(e));
+    await espera(400);
+  }
   await tocar('#loteGrade [data-data="2027-01-10"]', 'Dom 10/01', { rolarDedo: true });
   await tocar('#loteDiaPainel [data-inicio="08:00"]', 'Dom: início 08h');
   await tocar('#loteDiaPainel .lote-dur[data-horas="12"]', 'Dom: duração 12h');
@@ -1392,6 +1412,7 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   await tocar('#loteGrade [data-data="2027-01-09"]', 'Voltar ao Sáb 09/01', { rolarDedo: true });
   e = await ler();
   ok('Sáb 09/01 conserva 08h e 24h após outras renderizações', e.inicio === '08h' && e.dur === '24h' && e.conf === 'Sáb 09/01 08:00 → Dom 10/01 08:00 · 24h', JSON.stringify(e));
+  ok('tocar em outro dia marcado edita, não desmarca', e.marcados === '09=08h 10=08h' && e.selecionado === '2027-01-09', JSON.stringify(e));
   await tocar('#loteOutroInicio', '"Outro" início');
   ok('"Outro" abre o campo de hora com foco', await avaliar(`!document.getElementById('loteCampoHora').classList.contains('hidden') && document.activeElement === document.getElementById('loteHora')`));
   await avaliar(`(() => { const h = document.getElementById('loteHora'); h.value = '08:00'; h.dispatchEvent(new Event('change', { bubbles: true })); h.blur(); return 1; })()`);

@@ -1,5 +1,12 @@
 # Changelog
 
+## v138 — Desmarcar tocando na data
+
+- Pedido do gestor: desmarcar o dia na própria data, só com o toque, sem ir ao botão "Desmarcar". Sem pergunta e sem texto novo no calendário.
+- Tocar no dia em edição (o destacado) o desmarca; tocar de novo marca outra vez. Tocar em outro dia marcado abre início e duração dele, e mais um toque desmarca.
+- Proteção contra o toque sem querer, que na v119 apagava o dia: o segundo toque de um toque duplo é ignorado, e o dia desmarcado volta com o mesmo início e a mesma duração se for marcado de novo.
+- O botão "Desmarcar" continua no editor. Sem alteração de cálculo nem dos dados.
+
 ## v137 — Um valor só no calendário
 
 - Pedido do gestor: dois valores no rodapé do calendário confundiam. Fica só um, ao lado do "Lançar": horas e valor do total do mês exibido, somando as escalas já lançadas com os dias marcados. Saíram a soma só dos marcados e o valor do dia em edição.

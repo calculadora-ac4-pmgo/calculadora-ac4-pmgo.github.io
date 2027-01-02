@@ -3,8 +3,8 @@
    Modelos salvos no aparelho (duração, Qtd. PM, unidade, origem), seletor
    "Meus modelos" e "Repetir última" (preenche o dia seguinte sem salvar).
    ========================================================================== */
-import { calcularTerminoPorDuracao, parseDateTimeLocal, toInputLocal } from '../formato.mjs?v=137';
-import { gerarIdEscala } from '../persistencia.mjs?v=137';
+import { calcularTerminoPorDuracao, parseDateTimeLocal, toInputLocal } from '../formato.mjs?v=138';
+import { gerarIdEscala } from '../persistencia.mjs?v=138';
 
 /**
  * Cria os modelos favoritos.

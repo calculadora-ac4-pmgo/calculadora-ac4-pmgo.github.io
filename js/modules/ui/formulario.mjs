@@ -9,12 +9,12 @@ import {
   fmtMoeda, fmtHoras, fmtDataHora, fmtData, fmtDiaSemana,
   combinarDataHoraLocal, parseDateTimeLocal, formatarDataHoraInput, toInputLocal,
   calcularTerminoPorDuracao, validarIntervaloEscala,
-} from '../formato.mjs?v=137';
-import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=137';
-import { detectarConflitos, prepararDetectorConflitos, aplicarNorma } from '../persistencia.mjs?v=137';
-import { rotuloQuantidadePm } from '../templates.mjs?v=137';
-import { primeiraDoMes } from '../lote.mjs?v=137';
-import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=137';
+} from '../formato.mjs?v=138';
+import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=138';
+import { detectarConflitos, prepararDetectorConflitos, aplicarNorma } from '../persistencia.mjs?v=138';
+import { rotuloQuantidadePm } from '../templates.mjs?v=138';
+import { primeiraDoMes } from '../lote.mjs?v=138';
+import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=138';
 
 /**
  * Hora de início da última escala lançada (a última da lista salva), ou 07:00.
