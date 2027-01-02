@@ -806,7 +806,7 @@ try {
     return JSON.stringify(r);`);
   passos.push({ nome: 'Faixa da Portaria: recolhida no celular e abre com um toque', ok: faixa.itensOcultos && faixa.itensAbertos, detalhe: JSON.stringify(faixa) });
   await abrirDin();
-  const hora = await avaliarDin(`document.getElementById('mobileAdd').click();
+  const hora = await avaliarDin(`document.getElementById('mobileAdd').click(); document.getElementById('loteFormulario').click();
     for(let i=0;i<30&&!document.getElementById('escalaInicioHora').value;i++)await sl(100); await sl(200);
     const r={padrao:document.getElementById('escalaInicioHora').value, data:document.getElementById('escalaInicioData').value,
       semChipsHora:!document.getElementById('horaChips'),
@@ -1066,7 +1066,7 @@ try {
     r.rodape=q('.footer-link').map(a=>Math.round(a.getBoundingClientRect().height)); r.rodapeOk=q('.footer-link').length>0&&q('.footer-link').every(a=>a.getBoundingClientRect().height>=44);
     const b=$('pwaBanner'); b.classList.remove('hidden'); await sl(450); const rb=b.getBoundingClientRect(); const topo=document.querySelector('.topbar, header').getBoundingClientRect(); const barra=document.querySelector('.mobile-bar').getBoundingClientRect();
     r.banner={top:Math.round(rb.top),bottom:Math.round(rb.bottom),topoFim:Math.round(topo.bottom),barraTopo:Math.round(barra.top)}; r.bannerOk=rb.top>=topo.bottom&&rb.bottom<=barra.top+1; b.classList.add('hidden');
-    $('mobileAdd').click(); await sl(900);
+    $('mobileAdd').click(); $('loteFormulario').click(); await sl(900);
     const fim=$('launchResumo').getBoundingClientRect(); const add=$('btnSubmit').getBoundingClientRect();
     r.fimBottom=Math.round(fim.bottom); r.addTop=Math.round(add.top); r.fimVisivel=fim.top>0&&fim.bottom<=add.top+1; r.textoFs=fs($('escalaTexto'));
     }catch(e){r.erro=String(e&&e.stack||e);}

@@ -6,9 +6,9 @@
    7 dias depois. A semana vai de segunda a domingo, pelo início da escala.
    Sem DOM.
    ========================================================================== */
-import { tabelaParaData } from './calculo.mjs?v=138';
-import { parseDateTimeLocal, toInputLocal } from './formato.mjs?v=138';
-import { detectarConflitos, gerarIdEscala } from './persistencia.mjs?v=138';
+import { tabelaParaData } from './calculo.mjs?v=139';
+import { parseDateTimeLocal, toInputLocal } from './formato.mjs?v=139';
+import { detectarConflitos, gerarIdEscala } from './persistencia.mjs?v=139';
 
 const MOTIVOS = Object.freeze({
   ocupado: 'Já existe escala neste horário.',

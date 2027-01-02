@@ -7,15 +7,17 @@
    acima dele. v138: a própria data marca e desmarca. Tocar no dia em edição o
    desmarca; tocar em outro dia marcado abre a edição dele. O segundo toque de um
    toque duplo é ignorado e o horário escolhido volta ao marcar de novo, para o
-   toque sem querer não apagar nada (causa da v119). A regra (conflito,
+   toque sem querer não apagar nada (causa da v119). v139: "Nova escala" no celular
+   abre direto aqui, sem escala de origem (base.nova); o botão Formulário leva aos
+   campos que o calendário não tem (PMs, unidade, origem, texto). A regra (conflito,
    vigência, geração) fica em ../lote.mjs; aqui só a interface.
    Estado só via `estado`.
    ========================================================================== */
-import { hojeGoias } from '../goias.mjs?v=138';
-import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, ocupacaoPorDia, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=138';
-import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=138';
-import { prepararDetectorConflitos } from '../persistencia.mjs?v=138';
-import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=138';
+import { hojeGoias } from '../goias.mjs?v=139';
+import { LIMITE_LOTE, baseNovaEscala, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, ocupacaoPorDia, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=139';
+import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=139';
+import { prepararDetectorConflitos } from '../persistencia.mjs?v=139';
+import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=139';
 
 const MESES_NAVEGACAO = 3;
 const CHAVE_RASCUNHO_LOTE = 'pmgoRascunhoLote';
@@ -41,11 +43,13 @@ const duracaoTexto = (min) => `${Math.floor(min / 60)}h${min % 60 ? doisDigitos(
 /**
  * Cria a janela "Lançar em outros dias".
  * @param {Object} ctx Dependências de app.js: $, on, estado, toast, salvar, render, haptic,
- *   clonarEscalas, aposProximoPaint, desfazerLancamento, agendarEscalas.
- * @returns {{abrir:Function, fechar:Function, recuperar:Function, ligarEventos:Function}}
+ *   clonarEscalas, aposProximoPaint, desfazerLancamento, agendarEscalas, temRascunho,
+ *   abrirFormulario(intervalo|null) e aposLancarNova.
+ * @returns {{abrir:Function, abrirNova:Function, fechar:Function, recuperar:Function, ligarEventos:Function}}
  */
 export function criarAgendaDias(ctx) {
-  const { $, on, estado, toast, dialogConfirmar, salvar, render, haptic, clonarEscalas, desfazerLancamento, agendarEscalas, calcularEscala } = ctx;
+  const { $, on, estado, toast, dialogConfirmar, salvar, render, haptic, clonarEscalas, desfazerLancamento, agendarEscalas, calcularEscala,
+    temRascunho, abrirFormulario, aposLancarNova } = ctx;
 
   let base = null;
   let mesBase = 0;            // índice ano*12+mês do mês da base
@@ -65,7 +69,7 @@ export function criarAgendaDias(ctx) {
      Não cria escala; fechar a janela ou lançar apaga. */
   function guardarRascunho() {
     if (!marcados.size) { apagarRascunho(); return; }
-    const novo = JSON.stringify({ versao: 1, base: { id: base.id, inicio: base.inicio, fim: base.fim },
+    const novo = JSON.stringify({ versao: 1, base: { id: base.id, inicio: base.inicio, fim: base.fim, ...(base.nova ? { nova: true } : {}) },
       dias: [...marcados], selecionado, mes: mesAtual });
     if (novo === brutoRascunho) return;
     try {
@@ -282,7 +286,9 @@ export function criarAgendaDias(ctx) {
 
   /* v82: depois de lançar, a janela mostra o resultado (agenda / desfazer / concluir). */
   function mostrarEtapaResultado(ativo) {
-    ['loteBase', 'loteCalendario', 'loteDock', 'loteAviso'].forEach((id) => $(id)?.classList.toggle('hidden', ativo));
+    ['loteCalendario', 'loteDock', 'loteAviso'].forEach((id) => $(id)?.classList.toggle('hidden', ativo));
+    $('loteBase')?.classList.toggle('hidden', ativo || !!base?.nova);
+    $('loteFormulario')?.classList.toggle('hidden', ativo || !base?.nova);
     $('loteResultado')?.classList.toggle('hidden', !ativo);
   }
 
@@ -415,6 +421,7 @@ export function criarAgendaDias(ctx) {
     estado.escalas.push(...novas);
     if (!salvar()) { estado.escalas = antes; render(); renderTudo(); return; }
     const ids = new Set(novas.map((e) => e.id));
+    const eraNova = base.nova;
     base = null;
     apagarRascunho();
     marcados.clear();
@@ -431,6 +438,7 @@ export function criarAgendaDias(ctx) {
     $('loteResultadoTotal').textContent = `${t.rotulo}: ${fmtHoras(t.mins)} · ${fmtMoeda(t.valorCentavos)}`;
     mostrarEtapaResultado(true);
     toast(texto, { acao: { rotulo: 'Desfazer', fn: desfazer } });
+    if (eraNova) aposLancarNova();
   }
 
   /* v129: reabre o calendário que ficou no meio quando o app foi fechado. */
@@ -441,16 +449,43 @@ export function criarAgendaDias(ctx) {
     brutoRascunho = bruto;
     const r = lerRascunhoLote(bruto, estado.escalas);
     if (!r) { apagarRascunho(); return false; }
-    abrir(r.base.id, r);
+    abrirCom(r.base, r);
     setAviso('Dias recuperados. Confira e toque em Lançar.');
     return true;
   }
 
-  function abrir(idBase, recuperado = null) {
+  function abrir(idBase) {
     const escala = estado.escalas.find((e) => String(e.id) === String(idBase));
+    if (escala) abrirCom(escala);
+  }
+
+  /** v139: "Nova escala" no celular, sem passar pelo formulário. */
+  function abrirNova() {
+    if (!$('dialogLote')?.open) abrirCom(baseNovaEscala(estado.escalas, hojeGoias()));
+  }
+
+  /* Do calendário para o formulário: leva o dia em edição (ou o primeiro marcado). O
+     formulário lança uma escala por vez; se outros dias se perderiam, pergunta antes. */
+  async function irParaFormulario() {
+    if (!base?.nova) return;
+    const comRascunho = temRascunho();
+    const dia = comRascunho ? null : (selecionado || [...marcados.keys()].sort()[0] || null);
+    const perdidos = [...marcados.keys()].filter((data) => data !== dia).length;
+    if (perdidos) {
+      const ok = await dialogConfirmar(
+        `${perdidos === 1 ? '1 dia marcado será desmarcado' : `${perdidos} dias marcados serão desmarcados`}. Abrir o formulário?`,
+        { textoOk: 'Abrir' });
+      if (!ok || !base?.nova || !$('dialogLote')?.open) return;
+    }
+    const intervalo = dia ? escalaDoDia(base, dia, horarioDe(dia)) : null;
+    fechar();
+    abrirFormulario(intervalo);
+  }
+
+  function abrirCom(origem, recuperado = null) {
     const dlg = $('dialogLote');
-    if (!escala || !dlg) return;
-    base = escala;
+    if (!dlg) return;
+    base = origem;
     marcados.clear();
     desmarcados.clear();
     ultimoToque = null;
@@ -468,6 +503,8 @@ export function criarAgendaDias(ctx) {
       selecionado = recuperado.selecionado;
       mesAtual = Math.min(mesBase + MESES_NAVEGACAO, Math.max(mesBase - MESES_NAVEGACAO, recuperado.mes));
     }
+    if ($('loteTitulo')) $('loteTitulo').textContent = base.nova ? 'Nova escala AC4' : 'Lançar em outros dias';
+    if ($('loteFormulario')) $('loteFormulario').textContent = temRascunho() ? 'Rascunho' : 'Formulário';
     if ($('loteBase')) {
       /* v120: texto curto que cabe inteiro em 320 px (antes era cortado com reticências). */
       $('loteBase').textContent = `Base: ${rotuloDia(base.inicio.slice(0, 10))} · ${base.inicio.slice(11, 16)} → ${base.fim.slice(11, 16)} · ${duracaoTexto(duracaoMinutos(base))}`;
@@ -483,6 +520,7 @@ export function criarAgendaDias(ctx) {
 
   function ligarEventos() {
     on('loteFechar', 'click', fechar);
+    on('loteFormulario', 'click', irParaFormulario);
     /* `close` chega depois: se a janela já reabriu, o rascunho é da nova. */
     on('dialogLote', 'close', () => { if (!$('dialogLote').open) apagarRascunho(); });
     on('lotePrev', 'click', () => mudarMes(-1));
@@ -533,5 +571,5 @@ export function criarAgendaDias(ctx) {
     on('loteConcluir', 'click', () => { resultado = null; fechar(); });
   }
 
-  return { abrir, fechar, recuperar, ligarEventos };
+  return { abrir, abrirNova, fechar, recuperar, ligarEventos };
 }

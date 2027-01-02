@@ -1,5 +1,13 @@
 # Changelog
 
+## v139 — Nova escala abre direto no calendário
+
+- Pedido do gestor: no celular, "Nova escala" abre o calendário de marcar os dias, sem o formulário no caminho. Os dias já lançados aparecem em vermelho e os livres ficam prontos para tocar.
+- O horário sugerido é a hora e a duração da última escala lançada; sem nenhuma, 18h e 14h. Cada dia pode ser ajustado no editor, e nada é gravado antes de "Lançar".
+- O formulário continua no botão "Formulário", no topo do calendário: quantidade de PMs, unidade, origem, término e lançar por texto. Ele leva o dia em edição. Se houver rascunho, o botão vira "Rascunho" e o abre como estava.
+- Uma edição aberta e fechada sem mudança não aparece mais no lugar da "Nova escala".
+- Computador sem mudança. Sem alteração de cálculo nem dos dados.
+
 ## v138 — Desmarcar tocando na data
 
 - Pedido do gestor: desmarcar o dia na própria data, só com o toque, sem ir ao botão "Desmarcar". Sem pergunta e sem texto novo no calendário.

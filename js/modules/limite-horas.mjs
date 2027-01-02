@@ -10,7 +10,7 @@
      (decisão do gestor em 10/11/2026, v99).
    O app só avisa; quem decide é quem lança. Sem DOM.
    ========================================================================== */
-import { fmtMesRef, parseDateTimeLocal, toInputMonth } from './formato.mjs?v=138';
+import { fmtMesRef, parseDateTimeLocal, toInputMonth } from './formato.mjs?v=139';
 
 /** Limite mensal de horas de AC4 por policial (confirmado pelo gestor em 10/11/2026). */
 export const LIMITE_HORAS_MES = 192;

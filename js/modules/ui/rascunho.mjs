@@ -4,7 +4,7 @@
    meio, e devolve os campos ao reabrir o app. Nunca grava, altera ou exporta
    escalas: chaves próprias, fora do histórico e do backup.
    ========================================================================== */
-import { gerarIdEscala } from '../persistencia.mjs?v=138';
+import { gerarIdEscala } from '../persistencia.mjs?v=139';
 
 /* Rascunho de nova escala: campos permitidos, nunca parte do histórico ou backup. */
 const CAMPOS_RASCUNHO = ['escalaInicio', 'escalaFim', 'escalaDuracao', 'escalaInicioData', 'escalaInicioHora',
@@ -171,6 +171,9 @@ export function criarRascunho(ctx) {
     edicao = { original: assinaturaEscala(escala), limpos: JSON.stringify(camposRascunho()), bruto: null };
   }
 
+  /** A escala em edição tem campo diferente do que está gravado? */
+  const edicaoAlterada = () => !!edicao && JSON.stringify(camposRascunho()) !== edicao.limpos;
+
   function encerrarEdicao() {
     limparEdicao();
     edicao = null;
@@ -183,6 +186,6 @@ export function criarRascunho(ctx) {
 
   return {
     rascunhoAtual, rascunhoAlterado, marcarRascunhoLimpo, sinalizarRascunho, persistirRascunho, limparRascunho,
-    restaurarRascunho, recuperarEdicao, limparEdicao, iniciarEdicao, encerrarEdicao, idNovaEscala, temRascunho,
+    restaurarRascunho, recuperarEdicao, limparEdicao, iniciarEdicao, encerrarEdicao, edicaoAlterada, idNovaEscala, temRascunho,
   };
 }

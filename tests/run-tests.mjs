@@ -8,7 +8,7 @@ import { performance } from 'node:perf_hooks';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { calcularEscala, regraNormativaParaData, TABELA_OFICIAL, tabelaParaData } from '../js/modules/calculo.mjs';
 import { lerRascunhoNovaEscala, lerRascunhoEdicao } from '../js/modules/ui/rascunho.mjs';
-import { lerRascunhoLote } from '../js/modules/lote.mjs';
+import { baseNovaEscala, lerRascunhoLote, situacaoDoDia } from '../js/modules/lote.mjs';
 import { NORMAS, normaParaData, normaAtual, citacaoNorma } from '../js/modules/portarias.mjs';
 import { aplicarNorma, desserializarEscalas, detectarConflitos, prepararDetectorConflitos, normalizarEscala, STORAGE_SCHEMA_VERSION } from '../js/modules/persistencia.mjs';
 
@@ -132,8 +132,25 @@ rodar('v129 — leitura defensiva de edição e calendário interrompidos', () =
     [lerRascunhoLote('{', [escala]) === null && lerRascunhoLote(null, [escala]) === null && recusa({ versao: 2 }), 'calendário ilegível'],
     [recusa({ dias: [] }) && recusa({ dias: [['2027-02-31', null]] }) && recusa({ dias: [['2027-01-11', null], ['2027-01-11', null]] }), 'dias inválidos'],
     [recusa({ dias: [['2027-01-11', { hora: '25:00', duracaoMin: 60 }]] }) && recusa({ dias: [['2027-01-11', { hora: '07:00', duracaoMin: 1e9 }]] }), 'horário inválido'],
+    [lerRascunhoLote(lote({ base: { id: null, nova: true, inicio: '2027-01-02T18:00', fim: '2027-01-03T08:00' } }), [])?.base.nova === true, 'nova escala sem origem (v139)'],
+    [recusa({ base: { nova: true, inicio: 'x', fim: '2027-01-03T08:00' } }) && recusa({ base: { nova: true, inicio: '2027-01-03T08:00', fim: '2027-01-02T08:00' } }), 'nova escala inválida (v139)'],
   ].filter(([ok]) => !ok).map(([, nome]) => nome);
-  return falhas.length ? falhas : 'INTERRUPÇÕES OK (9 casos)';
+  return falhas.length ? falhas : 'INTERRUPÇÕES OK (11 casos)';
+});
+
+rodar('v139 — horário sugerido ao abrir Nova escala no calendário', () => {
+  const ultima = { id: 'u', inicio: '2027-01-05T08:01', fim: '2027-01-05T22:00', descricao: 'Sede', origem: 'DETRAN', qtdPm: 5 };
+  const vazia = baseNovaEscala([], '2027-01-31');
+  const b = baseNovaEscala([ultima], '2027-01-02');
+  const falhas = [
+    [vazia.inicio === '2027-01-31T18:00' && vazia.fim === '2027-02-01T08:00', 'sem escalas: 18h, 14h, virada do mês'],
+    [b.inicio === '2027-01-02T08:01' && b.fim === '2027-01-02T22:00', 'hora e duração da última'],
+    [b.qtdPm === 1 && b.origem === 'AC4' && b.descricao === 'Escala AC4' && b.id === null, 'não herda PMs, origem nem unidade'],
+    [baseNovaEscala([{ inicio: 'x', fim: 'y' }], '2027-01-02').inicio === '2027-01-02T18:00', 'última ilegível'],
+    [situacaoDoDia([], b, '2027-01-02').estado === 'livre', 'hoje pode ser marcado'],
+    [situacaoDoDia([{ id: 'h', inicio: '2027-01-02T18:00', fim: '2027-01-03T08:00' }], b, '2027-01-02').estado === 'ocupado', 'hoje ocupado continua ocupado'],
+  ].filter(([ok]) => !ok).map(([, nome]) => nome);
+  return falhas.length ? falhas : 'NOVA ESCALA OK (6 casos)';
 });
 
 rodar('__ac4Testes (regras de cálculo AC4)', globalThis.__ac4Testes);
