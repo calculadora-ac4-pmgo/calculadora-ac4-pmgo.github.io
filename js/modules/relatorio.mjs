@@ -6,10 +6,10 @@
    ========================================================================== */
 import {
   fmtMoeda, fmtHoras, fmtDataHora, fmtData, fmtHora, fmtMesRef, escapeHTML, csvTextoSeguro,
-} from './formato.mjs?v=134';
-import { labelOrigem } from './calculo.mjs?v=134';
-import { NORMAS, normaAtual, citacaoNorma } from './portarias.mjs?v=134';
-import { STATUS_INFO, statusEscala } from './templates.mjs?v=134';
+} from './formato.mjs?v=135';
+import { labelOrigem } from './calculo.mjs?v=135';
+import { NORMAS, normaAtual, citacaoNorma } from './portarias.mjs?v=135';
+import { STATUS_INFO, statusEscala } from './templates.mjs?v=135';
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 

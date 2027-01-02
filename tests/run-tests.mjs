@@ -1498,6 +1498,16 @@ const resultadoLote = await (async () => {
   let lancou = false;
   try { gerarEscalasLote(base, [{ data: '2026-06-20' }]); } catch { lancou = true; }
   ok('gerar fora da vigência lança erro', lancou);
+  /* v135: totais do calendário, conferidos à mão pela Portaria (595 + 995 + 480). */
+  const { escalasPrevia, somarEscalas } = lote;
+  const umPm = { ...sexta, qtdPm: 1 };
+  const diasSoma = [sabado, { data: '2027-01-10', horario: { hora: '08:00', duracaoMin: 720 } }];
+  const soma = somarEscalas([umPm, ...escalasPrevia(umPm, diasSoma)], calcularEscala);
+  ok('soma do calendário: 3 escalas, 50 h, R$ 2.070', soma.qtd === 3 && soma.mins === 50 * 60 && soma.valorCentavos === 207000, JSON.stringify(soma));
+  const previa2 = somarEscalas(escalasPrevia(sexta, diasSoma), calcularEscala);
+  const gravada2 = somarEscalas(gerarEscalasLote(sexta, diasSoma), calcularEscala);
+  ok('prévia igual ao que é gravado; Qtd. PM multiplica só o valor', JSON.stringify(previa2) === JSON.stringify(gravada2) && previa2.mins === 36 * 60 && previa2.valorCentavos === 295000, JSON.stringify(previa2));
+  ok('soma vazia', JSON.stringify(somarEscalas([], calcularEscala)) === '{"qtd":0,"mins":0,"valorCentavos":0}');
   return erros.length ? erros : 'LOTE OK';
 })();
 rodar('Lançamento em lote', () => resultadoLote);

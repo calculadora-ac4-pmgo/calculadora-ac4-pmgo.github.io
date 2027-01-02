@@ -60,7 +60,9 @@
     ".lote-problema",
     ".lote-chip",
     ".lote-dia-conferencia",
-    ".lote-desmarcar"
+    ".lote-desmarcar",
+    ".lote-dia-valor",
+    ".lote-mes-total"
   ],
   "naoAvaliaveisAceitos": []
 }

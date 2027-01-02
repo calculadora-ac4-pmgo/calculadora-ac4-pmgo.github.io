@@ -4,7 +4,7 @@
    meio, e devolve os campos ao reabrir o app. Nunca grava, altera ou exporta
    escalas: chaves próprias, fora do histórico e do backup.
    ========================================================================== */
-import { gerarIdEscala } from '../persistencia.mjs?v=134';
+import { gerarIdEscala } from '../persistencia.mjs?v=135';
 
 /* Rascunho de nova escala: campos permitidos, nunca parte do histórico ou backup. */
 const CAMPOS_RASCUNHO = ['escalaInicio', 'escalaFim', 'escalaDuracao', 'escalaInicioData', 'escalaInicioHora',
