@@ -95,7 +95,7 @@ try {
   };
 
   await navegar(390, 844);
-  await avaliar(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<50&&!document.getElementById('formEscala');i++)await w(50);localStorage.removeItem('pmgoEscalas');document.getElementById('mobileAdd').click();await w(300);document.getElementById('escalaDuracao').value='';document.getElementById('launchResumo').scrollIntoView({block:'center'});await w(100)})()`);
+  await avaliar(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));for(let i=0;i<50&&!document.getElementById('formEscala');i++)await w(50);localStorage.removeItem('pmgoEscalas');document.getElementById('mobileAdd').click();document.getElementById('loteFormulario').click();await w(300);document.getElementById('escalaDuracao').value='';document.getElementById('launchResumo').scrollIntoView({block:'center'});await w(100)})()`);
   await capturar('01-formulario-antes-calculo-390.png');
   await avaliar(`(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms));const i=document.getElementById('escalaInicio'),d=document.getElementById('escalaDuracao');i.value='2026-07-10T18:00';i.dispatchEvent(new Event('change',{bubbles:true}));d.value='14';d.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('launchResumo').scrollIntoView({block:'center'});await w(100)})()`);
   await capturar('02-resultado-1-pm-390.png');
@@ -119,7 +119,7 @@ try {
     const out=[]; const ok=(n,c,d='')=>out.push({n,ok:!!c,d:String(d)}); const wait=(ms)=>new Promise(r=>setTimeout(r,ms));
     for(let i=0;i<50&&!document.getElementById('formEscala');i++)await wait(50);
     localStorage.removeItem('pmgoEscalas');
-    document.getElementById('mobileAdd').click(); await wait(300);
+    document.getElementById('mobileAdd').click();document.getElementById('loteFormulario').click(); await wait(300);
     const inicio=document.getElementById('escalaInicio'), dur=document.getElementById('escalaDuracao'), qtd=document.getElementById('escalaQtdPm');
     const setDur=(h)=>{dur.value=String(h);dur.dispatchEvent(new Event('change',{bubbles:true}));};
     inicio.value='2026-07-10T18:00'; inicio.dispatchEvent(new Event('change',{bubbles:true})); setDur(14); await wait(30);

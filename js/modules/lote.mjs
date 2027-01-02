@@ -5,15 +5,29 @@
    confere vigência da Portaria, conflito com escalas existentes e conflito
    entre os dias do próprio lote. Sem DOM.
    ========================================================================== */
-import { tabelaParaData } from './calculo.mjs?v=137';
-import { DURACAO_MAX_HORAS, parseDateTimeLocal, toInputLocal } from './formato.mjs?v=137';
-import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs?v=137';
+import { tabelaParaData } from './calculo.mjs?v=139';
+import { DURACAO_MAX_HORAS, parseDateTimeLocal, toInputLocal } from './formato.mjs?v=139';
+import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs?v=139';
 
 export const LIMITE_LOTE = 31;
 
 const MOTIVO_OCUPADO = 'Já existe escala neste horário.';
 const MOTIVO_FORA = 'Data fora da vigência da Portaria.';
 const MOTIVO_BASE = 'Escala de origem.';
+
+/**
+ * Origem do calendário aberto por "Nova escala" (v139): não é uma escala gravada, só o
+ * horário sugerido. Hoje, com a hora e a duração da última escala lançada; sem nenhuma,
+ * 18h e 14h. `nova` diz que este dia também pode ser marcado.
+ */
+export function baseNovaEscala(escalas, hoje) {
+  const ultima = escalas[escalas.length - 1];
+  const ini = parseDateTimeLocal(ultima?.inicio);
+  const min = ini ? duracaoMinutos(ultima) : 0;
+  const valida = min > 0 && min <= DURACAO_MAX_HORAS * 60;
+  const horario = { hora: valida ? toInputLocal(ini).slice(11, 16) : '18:00', duracaoMin: valida ? min : 840 };
+  return { id: null, nova: true, ...escalaDoDia(null, hoje, horario), descricao: 'Escala AC4', origem: 'AC4', qtdPm: 1 };
+}
 
 /** Duração da escala base em minutos (fim − início). */
 export function duracaoMinutos(base) {
@@ -46,7 +60,7 @@ export function escalaDoDia(base, data, horario) {
 export function situacaoDoDia(escalas, base, data, horario, detectar = null) {
   const cand = escalaDoDia(base, data, horario);
   if (!tabelaParaData(cand.inicio)) return { estado: 'fora-vigencia', motivo: MOTIVO_FORA, conflitos: [] };
-  if (cand.inicio === base.inicio && cand.fim === base.fim) return { estado: 'base', motivo: MOTIVO_BASE, conflitos: [] };
+  if (!base.nova && cand.inicio === base.inicio && cand.fim === base.fim) return { estado: 'base', motivo: MOTIVO_BASE, conflitos: [] };
   /* Sem ignorar a base: o caso idêntico já foi tratado acima; um horário trocado
      pode sobrepor a própria escala de origem (revisão final, I1). */
   const { duplicadas, sobrepostas } = detectar ? detectar(cand) : detectarConflitos(escalas, cand);
@@ -118,15 +132,23 @@ export function validarLote(escalas, base, dias, detectar = prepararDetectorConf
   return { ok: problemas.length === 0, problemas };
 }
 
+function lerBaseNova({ inicio, fim }) {
+  const ini = parseDateTimeLocal(inicio);
+  const min = ini && parseDateTimeLocal(fim) ? duracaoMinutos({ inicio, fim }) : 0;
+  return min > 0 && min <= DURACAO_MAX_HORAS * 60
+    ? { ...baseNovaEscala([{ inicio, fim }], toInputLocal(ini).slice(0, 10)), inicio, fim } : null;
+}
+
 /**
  * Lê os dias marcados de um calendário interrompido (v129). Só vale se a escala
- * de origem ainda existir com o mesmo horário; conflito é conferido na tela.
+ * de origem ainda existir com o mesmo horário, ou se não havia escala de origem
+ * ("Nova escala", v139); conflito é conferido na tela.
  * @returns {{base:Object, dias:[string, Object|null][], selecionado:string|null, mes:number}|null}
  */
 export function lerRascunhoLote(bruto, escalas) {
   try {
     const r = JSON.parse(bruto);
-    const base = r?.versao === 1 && escalas.find((e) => e.id === r.base?.id);
+    const base = r?.versao === 1 && (r.base?.nova === true ? lerBaseNova(r.base) : escalas.find((e) => e.id === r.base?.id));
     if (!base || base.inicio !== r.base.inicio || base.fim !== r.base.fim) return null;
     const dataOk = (d) => typeof d === 'string' && !!parseDateTimeLocal(`${d}T00:00`);
     const horarioOk = (h) => h === null || (!!h && typeof h.hora === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(h.hora) &&

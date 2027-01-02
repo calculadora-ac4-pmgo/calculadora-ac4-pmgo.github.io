@@ -122,7 +122,7 @@ try {
       // 3. sheet de lançamento (celular) ou painel de lançamento (desktop)
       await semear();
       if (vp.mobile) {
-        await avaliar(`document.getElementById('mobileAdd').click()`);
+        await avaliar(`document.getElementById('mobileAdd').click();document.getElementById('loteFormulario').click()`);
         await espera(500);
         await salvar(`${base}-sheet`);
       } else {

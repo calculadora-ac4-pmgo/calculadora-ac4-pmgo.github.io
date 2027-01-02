@@ -1,4 +1,4 @@
-import { hojeGoias, diasDoMes, escalasPorDia } from '../goias.mjs?v=137';
+import { hojeGoias, diasDoMes, escalasPorDia } from '../goias.mjs?v=139';
 
 const nomeMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 const nomeDia = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });

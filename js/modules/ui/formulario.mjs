@@ -9,12 +9,12 @@ import {
   fmtMoeda, fmtHoras, fmtDataHora, fmtData, fmtDiaSemana,
   combinarDataHoraLocal, parseDateTimeLocal, formatarDataHoraInput, toInputLocal,
   calcularTerminoPorDuracao, validarIntervaloEscala,
-} from '../formato.mjs?v=137';
-import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=137';
-import { detectarConflitos, prepararDetectorConflitos, aplicarNorma } from '../persistencia.mjs?v=137';
-import { rotuloQuantidadePm } from '../templates.mjs?v=137';
-import { primeiraDoMes } from '../lote.mjs?v=137';
-import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=137';
+} from '../formato.mjs?v=139';
+import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=139';
+import { detectarConflitos, prepararDetectorConflitos, aplicarNorma } from '../persistencia.mjs?v=139';
+import { rotuloQuantidadePm } from '../templates.mjs?v=139';
+import { primeiraDoMes } from '../lote.mjs?v=139';
+import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=139';
 
 /**
  * Hora de início da última escala lançada (a última da lista salva), ou 07:00.
@@ -77,18 +77,18 @@ export function intervaloDiaRapido(inicio, fim, duracao, dia, horaPadrao = '07:0
  * Cria o formulário de lançamento.
  * @param {Object} ctx Dependências de app.js: $, on, estado, toast, dialogConfirmar, haptic,
  *   salvar, render, calcularEscala, clonarEscalas, aposProximoPaint, esperarProximoPaint,
- *   pedirArmazenamentoPersistente, mostrarInstalacaoAposConversao, abrirLote, e as áreas
+ *   pedirArmazenamentoPersistente, mostrarInstalacaoAposConversao, abrirLote, abrirCalendarioNovo, e as áreas
  *   painel (criarPainelLancamento) e rascunho (criarRascunho).
  * @returns {Object} Funções públicas da área, incluindo ligarEventos().
  */
 export function criarFormulario(ctx) {
   const { $, on, estado, toast, dialogConfirmar, haptic, salvar, render, calcularEscala, clonarEscalas,
     aposProximoPaint, esperarProximoPaint, pedirArmazenamentoPersistente, mostrarInstalacaoAposConversao,
-    abrirLote, painel, rascunho } = ctx;
+    abrirLote, abrirCalendarioNovo, painel, rascunho } = ctx;
   const { isMobileViewport, setTituloSheet, abrirPainelLancamentoMobile, fecharPainelLancamentoMobile, prenderFoco } = painel;
   const {
     marcarRascunhoLimpo, sinalizarRascunho, persistirRascunho, limparRascunho, restaurarRascunho,
-    limparEdicao, iniciarEdicao, encerrarEdicao, idNovaEscala, temRascunho,
+    limparEdicao, iniciarEdicao, encerrarEdicao, edicaoAlterada, idNovaEscala, temRascunho,
   } = rascunho;
 
   function aplicarCamposRascunho(r) {
@@ -236,22 +236,40 @@ export function criarFormulario(ctx) {
     }
   }
 
-  /* Prepara os campos de uma escala nova: hoje, hora e duração da última. */
-  function prepararNovaEscala() {
+  /* Prepara os campos de uma escala nova: hoje, hora e duração da última, ou o dia que
+     veio do calendário (v139). */
+  function prepararNovaEscala(intervalo = null) {
     setTituloSheet('Nova escala AC4');
     setDetalhesAvancados(!!$('escalaDescricao')?.value.trim() || $('escalaOrigem')?.value !== 'AC4');
-    $('escalaInicio').value = inicioPadrao(estado.escalas);
-    const dur = duracaoUltimaEscala(estado.escalas);
-    if (dur && $('escalaDuracao')) $('escalaDuracao').value = dur;
+    $('escalaInicio').value = intervalo?.inicio || inicioPadrao(estado.escalas);
+    const dur = duracaoUltimaEscala(intervalo ? [intervalo] : estado.escalas);
+    if ((dur || intervalo) && $('escalaDuracao')) $('escalaDuracao').value = dur;
     /* Sem duração rápida, o término da escala anterior não vale para esta: com o
        campo recolhido, ele ficaria escondido e o valor sairia errado. */
-    $('escalaFim').value = '';
+    $('escalaFim').value = intervalo?.fim || '';
     sincronizarControlesDataHora('escalaInicio');
     if (!aplicarDuracao()) {
+      if (intervalo) setDetalhesAvancados(true); /* término fora dos atalhos: fica à vista */
       sincronizarControlesDataHora('escalaFim');
       atualizarResumoLancamento();
     }
     marcarRascunhoLimpo();
+  }
+
+  /* v139: formulário do celular, aberto pelo calendário da "Nova escala".
+     Preparar uma única vez enquanto o painel está oculto. Assim o primeiro frame já
+     contém os dados corretos e não existe callback tardio que possa sobrescrever um
+     horário informado pelo usuário. Tornar o fundo inerte continua pós-paint. */
+  function abrirNovaNoPainel(intervalo = null) {
+    if (estado.sheetAberto || estado.editandoId !== null) return;
+    if (temRascunho() || restaurarRascunho()) {
+      persistirRascunho();
+      atualizarResumoLancamento();
+    } else {
+      prepararNovaEscala(intervalo);
+    }
+    $('launchPanel').scrollTop = 0; /* não reabrir rolado pelo lançamento anterior */
+    abrirPainelLancamentoMobile();
   }
 
   async function submeterFormulario() {
@@ -664,19 +682,15 @@ export function criarFormulario(ctx) {
     on('mobileAdd', 'click', () => {
       if (isMobileViewport()) {
         if (estado.sheetAberto) return;
-        /* Preparar uma única vez enquanto o painel está oculto. Assim o
-           primeiro frame já contém os dados corretos e não existe callback
-           tardio que possa sobrescrever um horário informado pelo usuário.
-           A operação cara de tornar o fundo inerte continua pós-paint. */
-        if (estado.editandoId === null && (temRascunho() || restaurarRascunho())) {
-          persistirRascunho();
+        /* Edição com mudança não salva volta para a tela dela; sem mudança, acaba aqui. */
+        if (estado.editandoId !== null && edicaoAlterada()) {
           atualizarResumoLancamento();
-        } else if (estado.editandoId === null) {
-          prepararNovaEscala();
-        } else {
-          atualizarResumoLancamento();
+          abrirPainelLancamentoMobile();
+          return;
         }
-        abrirPainelLancamentoMobile();
+        if (estado.editandoId !== null) cancelarEdicao();
+        /* v139 (pedido do gestor): direto no calendário, sem o formulário no caminho. */
+        abrirCalendarioNovo();
         return;
       }
       document.querySelector('.launch-panel')?.scrollIntoView({ behavior: 'smooth' });
@@ -794,7 +808,7 @@ export function criarFormulario(ctx) {
   }
 
   return {
-    mostrarCartaoResultado, setDetalhesAvancados, validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento, atualizarPeriodoLancado,
+    abrirNovaNoPainel, mostrarCartaoResultado, setDetalhesAvancados, validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento, atualizarPeriodoLancado,
     sincronizarTodosControlesDataHora, aplicarPartesDataHora, atualizarChipsDuracao, atualizarResumoFim, lerQtdPm,
     preencherHorarios, aplicarCamposRascunho, ligarEventos,
   };

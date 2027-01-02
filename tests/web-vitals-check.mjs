@@ -250,6 +250,7 @@ const INTERACOES_CTA = `(async () => {
   };
 
   const abrir = await medir(() => document.getElementById('mobileAdd').click());
+  document.getElementById('loteFormulario').click(); await doisFrames();
   document.getElementById('escalaInicio').value = '2026-08-20T08:00';
   const chip = [...document.querySelectorAll('#durChips .dur-chip')].find((el) => el.dataset.horas === '14');
   const duracao = await medir(() => chip.click());
@@ -577,13 +578,17 @@ try {
       const hoje = agora.getFullYear() + '-' + pad(agora.getMonth() + 1) + '-' + pad(agora.getDate());
       const t0 = performance.now();
       abrir.click();
-      const preparado = painel.classList.contains('is-open') &&
+      const calendario = $('dialogLote').open && !painel.classList.contains('is-open');
+      const frames = await doisFrames();
+      const abrirMs = performance.now() - t0;
+      const formulario = $('loteFormulario');
+      formulario.click();
+      const preparado = calendario && painel.classList.contains('is-open') &&
         inicio.value === hoje + 'T08:00' && fim.value === hoje + 'T22:00' &&
         data.value === hoje && hora.value === '08:00' &&
         $('escalaFimData').value === hoje && $('escalaFimHora').value === '22:00' &&
         !$('launchResumo').classList.contains('is-empty') && $('btnSubmitResult').textContent.trim().length > 0;
-      const frames = await doisFrames();
-      const abrirMs = performance.now() - t0;
+      await doisFrames();
       // O horário alterado logo após abrir não pode ser reescrito depois.
       hora.focus({ preventScroll: true });
       hora.value = '09:15';
@@ -598,7 +603,8 @@ try {
       const fechou = !painel.classList.contains('is-open') && !document.querySelector('.metrics').inert &&
         $('mobileAdd').getAttribute('aria-expanded') === 'false' && document.activeElement === $('mobileAdd');
       // Reabre, fecha e abre de novo sem esperar a animação anterior.
-      abrir.click(); fechar.click(); abrir.click(); abrir.click();
+      const novaEscala = () => { abrir.click(); formulario.click(); };
+      novaEscala(); fechar.click(); novaEscala(); abrir.click();
       hora.focus({ preventScroll: true });
       hora.value = '10:00';
       hora.dispatchEvent(new Event('change', { bubbles: true }));

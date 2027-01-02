@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Calculadora AC4 — v137
+   Calculadora AC4 — v139
    Arquivo gerado por tools/montar-css.mjs — edite css/src/ e rode o script.
    ========================================================================== */
 
@@ -1761,6 +1761,10 @@ textarea.control { min-height: 74px; resize: vertical; }
 .lote-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 14px 14px 0; }
 .lote-topo { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: 0 0 auto; }
 .lote-fechar { width: 44px; height: 44px; flex: 0 0 44px; }
+/* Recebe o foco ao abrir: sem ele, o contorno destacaria o Formulário. */
+#loteTitulo:focus,
+#loteTitulo:focus-visible { outline: none; box-shadow: none; }
+.lote-formulario { min-height: 44px; margin-left: auto; padding-inline: 12px; font-size: var(--fs-leitura); flex: 0 0 auto; }
 .lote-base { flex: 0 0 auto; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .lote-rolagem {
   flex: 1 1 auto; min-height: 0;
@@ -1886,6 +1890,9 @@ textarea.control { min-height: 74px; resize: vertical; }
   .lote-chips { gap: 4px; }
   .lote-grade, .lote-semana { column-gap: 0; row-gap: 3px; }
   .lote-topo, .lote-base { padding-inline: 4px; }
+  .lote-topo { gap: 4px; }
+  .lote-topo .agenda-title { font-size: 1rem; }
+  .lote-formulario { padding-inline: 8px; }
 }
 @media (min-width: 360px) and (max-width: 389px) {
   .lote-body { padding-inline: 8px; }

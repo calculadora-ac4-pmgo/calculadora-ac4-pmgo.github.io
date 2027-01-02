@@ -3,7 +3,7 @@
    Folha "Compartilhar" (WhatsApp, compartilhar nativo, copiar resumo, status
    do backup) e o canal de feedback por e-mail (mailto, sem backend).
    ========================================================================== */
-import { montarTextoResumo } from '../relatorio.mjs?v=137';
+import { montarTextoResumo } from '../relatorio.mjs?v=139';
 
 /**
  * Cria o compartilhamento e o canal de feedback.

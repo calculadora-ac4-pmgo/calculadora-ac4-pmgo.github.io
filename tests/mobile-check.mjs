@@ -330,8 +330,10 @@ const ROTEIRO_MOBILE = `(async () => {
   const btnAdd = document.getElementById('mobileAdd');
   ok('Sheet fechado por padrão', !!painel && !painel.classList.contains('is-open') && getComputedStyle(painel).visibility === 'hidden');
   btnAdd.click();
+  ok('v139: Nova escala abre o calendário, não o formulário', document.getElementById('dialogLote').open && !painel.classList.contains('is-open'));
+  document.getElementById('loteFormulario').click();
   await espera(350);
-  ok('Nova escala abre o bottom sheet', painel.classList.contains('is-open') && getComputedStyle(painel).visibility === 'visible');
+  ok('Formulário abre o bottom sheet', painel.classList.contains('is-open') && getComputedStyle(painel).visibility === 'visible');
   ok('Backdrop visível ao abrir', document.getElementById('mobileLaunchBackdrop').classList.contains('is-open'));
   ok('Fundo travado (body lock)', document.body.classList.contains('mobile-sheet-open'));
   ok('aria-expanded=true ao abrir', btnAdd.getAttribute('aria-expanded') === 'true');
@@ -562,7 +564,7 @@ const ROTEIRO_CAMPO = `(async () => {
   const depois = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()+2);
   const antes = localStorage.getItem('pmgoEscalas');
   document.querySelectorAll('dialog[open]').forEach(d => d.close());
-  $('mobileAdd').click();
+  $('mobileAdd').click(); $('loteFormulario').click();
   await espera(350);
   const alvos = [$('diaRapidoHoje'), $('diaRapidoAmanha')];
   const tocavel = el => { const r=el.getBoundingClientRect(); const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2); return r.width>=44&&r.height>=44&&r.top>=0&&r.bottom<=innerHeight&&el.contains(hit); };
@@ -738,7 +740,7 @@ const ROTEIRO_ANDROID_TECLADO = `(async () => {
   const campo = $('escalaDescricao');
   const rect = el => el.getBoundingClientRect();
   try {
-    $('mobileAdd').click();
+    $('mobileAdd').click(); $('loteFormulario').click();
     await espera(320);
     $('toggleAdvanced').click();
     campo.value = 'Unidade sintética';
@@ -793,7 +795,7 @@ const ROTEIRO_V131 = `(async () => {
   $('mobileLaunchClose').click(); await espera(300);
   ok('Só olhar o exemplo não cria rascunho', localStorage.getItem('pmgoRascunhoNovaEscala') === null);
 
-  $('conviteNova').click(); await espera(350);
+  $('conviteNova').click(); $('loteFormulario').click(); await espera(350);
   $('escalaDescricao').value = 'Sede'; $('escalaDescricao').dispatchEvent(new Event('input', { bubbles: true }));
   $('mobileLaunchClose').click(); await espera(300);
   $('conviteExemplo').click(); await espera(200);
@@ -812,7 +814,7 @@ const ROTEIRO_V131 = `(async () => {
   document.querySelector('#listaEscalas [data-acao="enviar"]').click(); await espera(150);
   ok('Cartão explica a faixa pela regra (sexta a domingo), sem falar em feriado',
      $('resultadoFaixas').textContent.includes('sexta a domingo') && !$('resultadoFaixas').textContent.includes('feriado'), $('resultadoFaixas').textContent);
-  $('resultadoFechar').click(); await espera(150); $('mobileAdd').click(); await espera(350);
+  $('resultadoFechar').click(); await espera(150); $('mobileAdd').click(); $('loteFormulario').click(); await espera(350);
   ok('Nova escala depois de 8h: término antigo não fica escondido no formulário',
      $('escalaFim').value === '' && $('launchResumo').classList.contains('is-empty'), $('escalaFim').value);
   $('escalaTexto').value = 'sexta 18 às 2'; $('btnTextoEscala').click(); await espera(100);
@@ -999,8 +1001,12 @@ const ROTEIRO_LOTE = `(async () => {
      $('loteHora')?.value === '18:00' && $('loteFimData')?.value === '2026-11-20' && $('loteFimHora')?.value === '08:00',
      pressionado('[data-inicio]') + ' ' + pressionado('.lote-dur') + ' ' + [$('loteHora')?.value, $('loteFimData')?.value, $('loteFimHora')?.value].join(' '));
   dia(19)?.click(); await espera(30);
-  ok('tocar de novo no dia selecionado não desmarca (v119)', dia(19)?.getAttribute('aria-pressed') === 'true' &&
+  ok('segundo clique imediato no mesmo dia é ignorado', dia(19)?.getAttribute('aria-pressed') === 'true' &&
      $('loteContador')?.textContent.trim() === '3 dias marcados', $('loteContador')?.textContent);
+  await espera(400); dia(19)?.click(); await espera(30);
+  ok('tocar no dia em edição desmarca e fecha o editor (v138)', dia(19)?.getAttribute('aria-pressed') === 'false' &&
+     $('loteContador')?.textContent.trim() === '2 dias marcados' && $('loteDiaPainel').classList.contains('hidden'), $('loteContador')?.textContent);
+  await espera(400); dia(19)?.click(); await espera(30);
   $('loteDesmarcar')?.click(); await espera(30);
   ok('"Desmarcar" tira o dia do lote e fecha o editor', dia(19)?.getAttribute('aria-pressed') === 'false' &&
      $('loteContador')?.textContent.trim() === '2 dias marcados' && $('loteDiaPainel').classList.contains('hidden'), $('loteContador')?.textContent);
@@ -1353,6 +1359,7 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
       larguraOk: document.getElementById('dialogLote').scrollWidth <= document.getElementById('dialogLote').clientWidth + 1 }; })()`);
 
   await tocar('#mobileAdd', 'Nova escala');
+  await tocar('#loteFormulario', 'Formulário');
   await espera(350);
   await avaliar(`(() => { const i = document.getElementById('escalaInicio'); i.value = '2027-01-08T18:00'; i.dispatchEvent(new Event('change', { bubbles: true }));
     const d = document.getElementById('escalaDuracao'); d.value = '14'; d.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1382,7 +1389,23 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   const sab = await medir('#loteGrade [data-data="2027-01-09"]');
   await toque(sab.x, sab.y); await espera(80); await toque(sab.x, sab.y); await espera(250);
   e = await ler();
-  ok('toque duplo no dia mantém o dia e a configuração', e.marcados === '09=08h' && e.dur === '24h' && e.inicio === '08h', JSON.stringify(e));
+  ok('toque duplo no dia em edição só desmarca, sem mexer em outro dia', e.marcados === '' && e.selecionado === '', JSON.stringify(e));
+  await espera(400);
+  await tocar('#loteGrade [data-data="2027-01-09"]', 'Marcar de novo Sáb 09/01', { rolarDedo: true });
+  e = await ler();
+  ok('marcar de novo traz o mesmo início e duração', e.marcados === '09=08h' && e.dur === '24h' && e.inicio === '08h', JSON.stringify(e));
+  await espera(400);
+  const novo = await medir('#loteGrade [data-data="2027-01-12"]');
+  if (novo.dentro && novo.livre) {
+    await toque(novo.x, novo.y); await espera(80); await toque(novo.x, novo.y); await espera(250);
+    e = await ler();
+    ok('toque duplo em dia livre marca só ele', e.marcados === '09=08h 12=18h', JSON.stringify(e));
+    await espera(400);
+    await tocar('#loteGrade [data-data="2027-01-12"]', 'Desmarcar Ter 12/01 na data', { rolarDedo: true });
+    e = await ler();
+    ok('toque na data desmarca; o outro dia fica intacto', e.marcados === '09=08h' && e.selecionado === '', JSON.stringify(e));
+    await espera(400);
+  }
   await tocar('#loteGrade [data-data="2027-01-10"]', 'Dom 10/01', { rolarDedo: true });
   await tocar('#loteDiaPainel [data-inicio="08:00"]', 'Dom: início 08h');
   await tocar('#loteDiaPainel .lote-dur[data-horas="12"]', 'Dom: duração 12h');
@@ -1392,6 +1415,7 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   await tocar('#loteGrade [data-data="2027-01-09"]', 'Voltar ao Sáb 09/01', { rolarDedo: true });
   e = await ler();
   ok('Sáb 09/01 conserva 08h e 24h após outras renderizações', e.inicio === '08h' && e.dur === '24h' && e.conf === 'Sáb 09/01 08:00 → Dom 10/01 08:00 · 24h', JSON.stringify(e));
+  ok('tocar em outro dia marcado edita, não desmarca', e.marcados === '09=08h 10=08h' && e.selecionado === '2027-01-09', JSON.stringify(e));
   await tocar('#loteOutroInicio', '"Outro" início');
   ok('"Outro" abre o campo de hora com foco', await avaliar(`!document.getElementById('loteCampoHora').classList.contains('hidden') && document.activeElement === document.getElementById('loteHora')`));
   await avaliar(`(() => { const h = document.getElementById('loteHora'); h.value = '08:00'; h.dispatchEvent(new Event('change', { bubbles: true })); h.blur(); return 1; })()`);
@@ -1407,6 +1431,7 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   await avaliar(`(() => { document.getElementById('loteConcluir')?.click(); document.querySelectorAll('dialog[open]').forEach((d) => d.close()); return 1; })()`);
   await espera(300);
   await tocar('#mobileAdd', 'Nova escala no mesmo período');
+  await tocar('#loteFormulario', 'Formulário no mesmo período');
   await espera(350);
   await avaliar(`(() => { const i = document.getElementById('escalaInicio'); i.value = '2027-01-10T08:00'; i.dispatchEvent(new Event('change', { bubbles: true }));
     const d = document.getElementById('escalaDuracao'); d.value = '14'; d.dispatchEvent(new Event('change', { bubbles: true }));
@@ -1430,6 +1455,34 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   ok('dia já lançado não é marcado sozinho', (await ler()).marcados === '', (await ler()).marcados);
   await tocar('#loteGrade [data-data="2027-01-20"]', 'Qua 20/01', { rolarDedo: true });
   ok('dia marcado no calendário', (await ler()).marcados.startsWith('20='), (await ler()).marcados);
+  /* v139: "Nova escala" direto no calendário, sem escala de origem. Um dia livre do mês
+     seguinte ao de hoje vale em qualquer data em que o teste rode. */
+  await avaliar(`(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); return 1; })()`);
+  await espera(300);
+  const antesNova = JSON.parse(await avaliar(`localStorage.getItem('pmgoEscalas')`)).length;
+  await tocar('#mobileAdd', 'Nova escala (direto)');
+  const abertura = await avaliar(`(() => { const $ = (i) => document.getElementById(i); return JSON.stringify({ lote: $('dialogLote').open, sheet: $('launchPanel').classList.contains('is-open'),
+    titulo: $('loteTitulo').textContent, base: $('loteBase').getClientRects().length, cabe: document.querySelector('.lote-topo').scrollWidth <= document.querySelector('.lote-topo').clientWidth + 1,
+    linha: $('loteTitulo').getBoundingClientRect().height < 40, marcados: document.querySelectorAll('#loteGrade [aria-pressed="true"]').length }); })()`).then(JSON.parse);
+  ok('v139: abre o calendário sem formulário, sem dia marcado', abertura.lote && !abertura.sheet && abertura.titulo === 'Nova escala AC4' && abertura.base === 0 && abertura.cabe && abertura.linha && abertura.marcados === 0, JSON.stringify(abertura));
+  await tocar('#loteNext', 'Próximo mês');
+  const livre = await avaliar(`[...document.querySelectorAll('#loteGrade .lote-dia:not(.is-lancada):not(.is-continua)')][9].dataset.data`);
+  await tocar('#loteGrade [data-data="' + livre + '"]', 'Dia livre', { rolarDedo: true });
+  e = await ler();
+  ok('v139: dia livre sugere hora e duração da última escala', e.inicio === '08h' && e.dur === '14h' && e.lancar === 'Lançar 1 escala', JSON.stringify(e));
+  await tocar('#loteFormulario', 'Formulário com dia marcado');
+  await espera(300);
+  ok('v139: formulário recebe o dia marcado', await avaliar(`document.getElementById('launchPanel').classList.contains('is-open') && !document.getElementById('dialogLote').open && document.getElementById('escalaInicio').value === '${livre}T08:00' && document.getElementById('escalaDuracao').value === '14'`));
+  await tocar('#mobileLaunchClose', 'Fechar formulário');
+  await espera(300);
+  ok('v139: só olhar o formulário não grava nem cria rascunho', await avaliar(`localStorage.getItem('pmgoRascunhoNovaEscala') === null && JSON.parse(localStorage.getItem('pmgoEscalas')).length === ${antesNova}`));
+  await tocar('#mobileAdd', 'Nova escala de novo');
+  await tocar('#loteNext', 'Próximo mês de novo');
+  await tocar('#loteGrade [data-data="' + livre + '"]', 'Marcar dia livre', { rolarDedo: true });
+  await tocar('#loteLancar', 'Lançar 1 escala');
+  await espera(400);
+  const nova = await avaliar(`JSON.stringify(JSON.parse(localStorage.getItem('pmgoEscalas')).slice(${antesNova}))`).then(JSON.parse);
+  ok('v139: grava só o dia marcado, escala individual', nova.length === 1 && nova[0].inicio === livre + 'T08:00' && nova[0].fim === livre + 'T22:00' && nova[0].qtdPm === 1 && nova[0].origem === 'AC4' && !('nova' in nova[0]), JSON.stringify(nova));
   await avaliar(`(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); localStorage.removeItem('pmgoEscalas'); localStorage.removeItem('pmgoRascunhoLote'); return 1; })()`);
   await env('Emulation.setEmulatedMedia', { features: [] });
   console.log(`\n=== Toque real 08–10/01/2027 — ${largura}×${altura}${escuro ? ' escuro' : ''} ===`);
@@ -1511,6 +1564,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await avaliar(antes === null ? `localStorage.removeItem('pmgoEscalas'); true` : `localStorage.setItem('pmgoEscalas', ${JSON.stringify(antes)}); true`);
   await navegar();
   await toque('#mobileAdd');
+  await toque('#loteFormulario');
   await avaliar(`(() => {const $=id=>document.getElementById(id);$('escalaInicio').value='2027-01-08T18:00';$('escalaInicio').dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
   await toque('#durChips [data-horas="14"]', true);
   await toque('#toggleAdvanced', true);
@@ -1567,10 +1621,12 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await toque('#mobileLaunchMinimize');
   ok('Recolher mantém histórico e devolve foco', (await ler()).historico === antes && await avaliar("document.activeElement === document.getElementById('mobileAdd')"));
   await toque('#mobileAdd');
+  await toque('#loteFormulario');
   let atual = await ler();
   ok('Fechar e reabrir mantém todos os campos', JSON.stringify(atual) === JSON.stringify(original));
   await navegar();
   await toque('#mobileAdd');
+  await toque('#loteFormulario');
   atual = await ler();
   ok('Recarga mantém início, término, duração, unidade, quantidade, origem e texto', JSON.stringify(atual) === JSON.stringify(original));
   await toque('#btnDescartarRascunho', true);
@@ -1593,6 +1649,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   // O intervalo manual pode coincidir exatamente com uma escala existente.
   // Cancelar a edição dessa escala não pode redefinir a referência limpa.
   await toque('#mobileAdd');
+  await toque('#loteFormulario');
   await avaliar(`(() => {const $=id=>document.getElementById(id);$('escalaInicio').value='2027-01-08T18:00';$('escalaInicio').dispatchEvent(new Event('change',{bubbles:true}));$('escalaFim').value='2027-01-09T08:00';$('escalaFim').dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
   const coincidente = await ler();
   ok('Rascunho manual coincidente tem ID independente', !!coincidente.rascunho && JSON.parse(coincidente.rascunho).id !== id && coincidente.dur === '');
@@ -1604,6 +1661,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await avaliar(`(() => {document.getElementById('btnCancelEdit').click();return true;})()`);
   await espera(400);
   await toque('#mobileAdd');
+  await toque('#loteFormulario');
   atual = await ler();
   ok('Cancelar edição preserva rascunho coincidente e histórico', atual.rascunho === coincidente.rascunho && atual.historico === coincidente.historico && atual.inicio === coincidente.inicio && atual.fim === coincidente.fim);
   await toque('#mobileLaunchClose', true);
@@ -1611,6 +1669,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   ok('Rascunho coincidente sobrevive à recarga', (await ler()).rascunho === coincidente.rascunho);
   // Operações do histórico não podem descartar nem modificar a nova escala.
   await toque('#mobileAdd');
+  await toque('#loteFormulario');
   await toque('#toggleAdvanced', true);
   await avaliar(`(() => {const $=id=>document.getElementById(id);for(const [id,valor] of [['escalaDescricao','Rascunho independente'],['escalaOrigem','DETRAN'],['escalaQtdPm','2'],['escalaTexto','sexta 18h']]){$(id).value=valor;$(id).dispatchEvent(new Event('input',{bubbles:true}));}return true;})()`);
   if (await avaliar("document.getElementById('toggleAdvanced').getAttribute('aria-expanded') === 'true'")) await toque('#toggleAdvanced', true);
@@ -1620,6 +1679,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await avaliar(`document.getElementById('btnClearAll').click(); true`);
   await toque('#dialogOk');
   await toque('#mobileAdd');
+  await toque('#loteFormulario');
   atual = await ler();
   ok('Limpar histórico preserva todos os campos e ID do rascunho', JSON.parse(atual.historico).length === 0 && JSON.stringify({...atual,historico:pendente.historico}) === JSON.stringify(pendente));
   await toque('#mobileLaunchClose', true);
@@ -1630,6 +1690,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await toque('#dialogOk');
   const aposRestaurar = await ler();
   await toque('#mobileAdd');
+  await toque('#loteFormulario');
   atual = await ler();
   ok('Backup restaura a escala original sem alterar o rascunho antes da abertura', aposRestaurar.rascunho === pendente.rascunho && JSON.parse(aposRestaurar.historico)[0]?.id === id);
   ok('Detalhes continuam recolhidos após restaurar e reabrir', await avaliar("document.getElementById('toggleAdvanced').getAttribute('aria-expanded') === 'false'"));
@@ -1638,6 +1699,7 @@ async function rodarRascunho(cdp, sessionId, porta, largura, altura) {
   await navegar();
   ok('Rascunho sobrevive à recarga após restaurar backup', (await ler()).rascunho === pendente.rascunho);
   await toque('#mobileAdd');
+  await toque('#loteFormulario');
   await avaliar(`(() => {const f=document.getElementById('escalaFim');f.value='2027-01-08T17:00';f.dispatchEvent(new Event('change',{bubbles:true}));document.getElementById('btnSubmit').click();return true;})()`);
   await espera(500);
   ok('Término inválido sinalizado na data e hora', await avaliar(`['Data','Hora'].every(s=>document.getElementById('escalaFim'+s).getAttribute('aria-invalid')==='true') && document.getElementById('fimErro').getClientRects().length>0`));
