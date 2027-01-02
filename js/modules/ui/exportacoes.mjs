@@ -4,9 +4,9 @@
    arquivo PDF gerado no aparelho, v86) e agenda: diálogo de provedores (Google,
    Outlook pessoal/corporativo) e arquivo .ics.
    ========================================================================== */
-import { montarRelatorioImpressao, dadosRelatorio, descreverFiltros, montarCSV, baixarArquivo } from '../relatorio.mjs?v=139';
-import { gerarPdfRelatorio } from '../pdf.mjs?v=139';
-import { escapeHTML, fmtDataHora } from '../formato.mjs?v=139';
+import { montarRelatorioImpressao, dadosRelatorio, descreverFiltros, montarCSV, baixarArquivo } from '../relatorio.mjs?v=140';
+import { gerarPdfRelatorio } from '../pdf.mjs?v=140';
+import { escapeHTML, fmtDataHora } from '../formato.mjs?v=140';
 
 /**
  * Cria as exportações.

@@ -4,10 +4,10 @@
    histórico dos últimos 6 meses, meta mensal e os filtros da lista
    (mês, origem, situação e busca). Estado só via `estado`.
    ========================================================================== */
-import { toInputMonth, fmtMesRef, fmtMoeda, fmtHoras } from '../formato.mjs?v=139';
-import { STATUS_ESCALA } from '../persistencia.mjs?v=139';
-import { STATUS_INFO, statusEscala } from '../templates.mjs?v=139';
-import { mesDaEscala, horasDoMes, mesSoDeSecao, situacaoLimite } from '../limite-horas.mjs?v=139';
+import { toInputMonth, fmtMesRef, fmtMoeda, fmtHoras } from '../formato.mjs?v=140';
+import { STATUS_ESCALA } from '../persistencia.mjs?v=140';
+import { STATUS_INFO, statusEscala } from '../templates.mjs?v=140';
+import { mesDaEscala, horasDoMes, mesSoDeSecao, situacaoLimite } from '../limite-horas.mjs?v=140';
 
 /**
  * Textos da linha "Horas no mês" do Planejamento (v97).

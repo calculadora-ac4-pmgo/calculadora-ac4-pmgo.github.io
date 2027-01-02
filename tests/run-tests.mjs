@@ -1378,6 +1378,15 @@ rodar('Contraste do verde e do vermelho de texto (v128)', () => {
   for (const [tema, bloco] of [['claro', claro], ['escuro', escuro]]) {
     for (const fundo of ['--surface', '--surface-2', '--surface-3']) medir(tema, bloco, '--valor-texto', fundo);
   }
+  /* v140: cores da PMGO. Texto sobre amarelo, rótulos azuis e a linha amarela no claro. */
+  medir('claro', claro, '--sobre-amarelo', '--amarelo-500');
+  medir('claro', claro, '--surface', '--azul-900');
+  medir('claro', claro, '--amarelo-300', '--azul-900');
+  medir('claro', claro, '--green-700', '--surface');
+  for (const [tema, bloco] of [['claro', claro], ['escuro', escuro]]) {
+    for (const texto of ['--primary-text', '--warn-text']) medir(tema, bloco, texto, '--surface');
+  }
+  if (!(razao(cor(claro, '--amarelo-linha'), '#ffffff') >= 3)) falhas.push('claro: --amarelo-linha abaixo de 3:1');
   medir('claro', claro, '--danger-forte', '--danger-soft'); // no escuro o fundo é translúcido
   for (const arquivo of readdirSync(pasta)) {
     if (/(?<![-\w])color:\s*var\(--green-600\)/.test(readFileSync(new URL(arquivo, pasta), 'utf8'))) falhas.push(`${arquivo}: --green-600 em texto`);

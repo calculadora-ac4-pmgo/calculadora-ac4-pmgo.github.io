@@ -6,7 +6,7 @@
   <title>Calculadora AC4</title>
   <meta name="description" content="Calculadora de escalas AC4 para simulação de horas diurnas, horas noturnas, valor estimado, exportação para agenda e relatório em PDF.">
   <meta name="referrer" content="no-referrer">
-  <meta name="theme-color" content="#0b1f3a">
+  <meta name="theme-color" content="#12498f">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://cloudflareinsights.com https://static.cloudflareinsights.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
@@ -15,47 +15,47 @@
   <!-- Preload da fonte principal — reduz reflow/CLS do font-swap da Inter -->
   <link rel="preload" href="assets/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <link rel="stylesheet" href="css/styles.css?v=139">
+  <link rel="stylesheet" href="css/styles.css?v=140">
   <!-- v102: baixa todos os módulos de uma vez, em vez de descobrir um nível de
        import por vez (cada nível custava uma ida e volta na rede do celular).
        Lista igual aos módulos do SHELL do sw.js (teste "Módulos pré-carregados"). -->
-  <link rel="modulepreload" href="js/app.js?v=139">
-  <link rel="modulepreload" href="js/modules/formato.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/calculo.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/portarias.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/goias.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/calendario.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/agenda.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/busca.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/persistencia.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/lote.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/templates.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/relatorio.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/pdf.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/dinheiro.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/proxima-escala.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/explicar-valor.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/repetir-semana.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/repetir-semana.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/texto-escala.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/texto-escala.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/limite-horas.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/pwa.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/avisos.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/observabilidade.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/aparencia.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/dados.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/exportacoes.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/compartilhar.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/planejamento.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/painel-lancamento.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/rascunho.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/lista-escalas.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/formulario.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/modelos.mjs?v=139" fetchpriority="low">
-  <link rel="modulepreload" href="js/modules/ui/agenda-dias.mjs?v=139" fetchpriority="low">
-  <script src="js/theme.js?v=139"></script>
-  <script src="js/inicio-seguro.js?v=139" defer></script>
+  <link rel="modulepreload" href="js/app.js?v=140">
+  <link rel="modulepreload" href="js/modules/formato.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/calculo.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/portarias.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/goias.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/calendario.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/agenda.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/busca.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/persistencia.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/lote.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/templates.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/relatorio.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/pdf.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/dinheiro.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/proxima-escala.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/explicar-valor.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/repetir-semana.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/repetir-semana.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/texto-escala.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/texto-escala.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/limite-horas.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/pwa.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/avisos.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/observabilidade.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/aparencia.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/dados.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/exportacoes.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/compartilhar.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/planejamento.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/painel-lancamento.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/rascunho.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/lista-escalas.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/formulario.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/modelos.mjs?v=140" fetchpriority="low">
+  <link rel="modulepreload" href="js/modules/ui/agenda-dias.mjs?v=140" fetchpriority="low">
+  <script src="js/theme.js?v=140"></script>
+  <script src="js/inicio-seguro.js?v=140" defer></script>
 </head>
 <body>
 
@@ -656,7 +656,7 @@
         &copy; <span class="footer-year"></span> Weliton Pinheiro &mdash; Todos os direitos reservados.
       </p>
       <p class="site-footer-meta">
-        Calculadora AC4 &middot; PMGO &middot; v139 &middot;
+        Calculadora AC4 &middot; PMGO &middot; v140 &middot;
         <a href="#" id="footerNovidades" class="footer-link">Novidades</a> &middot;
         <a href="#" id="footerPrivacidade" class="footer-link">Privacidade</a> &middot;
         <a href="#" id="footerFeedback" class="footer-link">Feedback</a> &middot;
@@ -707,10 +707,10 @@
 
   <!-- Novidades: exibido uma única vez após cada atualização e sempre
        disponível pelo rodapé. A confirmação fica somente neste aparelho. -->
-  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="139" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
+  <dialog class="confirm-dialog whats-new-dialog" id="dialogNovidades" data-conteudo="140" aria-modal="true" aria-labelledby="novidadesTitle" aria-describedby="novidadesIntro">
     <div class="whats-new-body">
       <div class="whats-new-topbar">
-        <span class="whats-new-badge">Nova versão <strong>v139</strong></span>
+        <span class="whats-new-badge">Nova versão <strong>v140</strong></span>
         <button class="btn-icon whats-new-close" id="novidadesFechar" type="button" aria-label="Fechar novidades">
           <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
         </button>
@@ -720,8 +720,8 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 3-1.7 4.3L6 9l4.3 1.7L12 15l1.7-4.3L18 9l-4.3-1.7L12 3Z"/><path d="m19 15-.8 2.2L16 18l2.2.8L19 21l.8-2.2L22 18l-2.2-.8L19 15Z"/></svg>
         </span>
         <div>
-          <h2 id="novidadesTitle">Nova escala abre no calendário</h2>
-          <p id="novidadesIntro">Você já vê os dias ocupados e os disponíveis.</p>
+          <h2 id="novidadesTitle">O app com as cores da PMGO</h2>
+          <p id="novidadesIntro">O azul fica na frente, com amarelo e verde de apoio.</p>
         </div>
       </div>
       <ul class="whats-new-list">
@@ -729,19 +729,19 @@
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16v4zM13 7l4 4"/></svg>
           </span>
-          <div><strong>Direto nos dias</strong><span>Toque em Nova escala e marque os dias. Os já lançados aparecem em vermelho.</span></div>
+          <div><strong>Botões amarelos</strong><span>Nova escala, Lançar e Adicionar agora têm a mesma cor.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
           </span>
-          <div><strong>Toque para desmarcar</strong><span>Toque no dia destacado e ele sai. Em outro dia marcado, o toque abre o horário.</span></div>
+          <div><strong>Calendário igual</strong><span>O dia marcado fica amarelo. Os já lançados continuam em vermelho.</span></div>
         </li>
         <li>
           <span class="whats-new-item-icon" aria-hidden="true">
             <svg class="icon icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
           </span>
-          <div><strong>Formulário continua</strong><span>Quantidade de PMs, unidade, origem e texto ficam no botão Formulário.</span></div>
+          <div><strong>Valores mais fáceis de ler</strong><span>Azul no tema claro e amarelo no escuro. O cálculo não mudou.</span></div>
         </li>
       </ul>
       <p class="whats-new-privacy">
@@ -1080,7 +1080,7 @@
     </div>
   </dialog>
 
-  <script type="module" src="js/app.js?v=139"></script>
+  <script type="module" src="js/app.js?v=140"></script>
 
   <!-- Relatório profissional de impressão — populado pelo JS antes de window.print() -->
   <section id="printReport">

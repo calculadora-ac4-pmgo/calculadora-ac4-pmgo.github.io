@@ -13,11 +13,11 @@
    vigência, geração) fica em ../lote.mjs; aqui só a interface.
    Estado só via `estado`.
    ========================================================================== */
-import { hojeGoias } from '../goias.mjs?v=139';
-import { LIMITE_LOTE, baseNovaEscala, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, ocupacaoPorDia, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=139';
-import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=139';
-import { prepararDetectorConflitos } from '../persistencia.mjs?v=139';
-import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=139';
+import { hojeGoias } from '../goias.mjs?v=140';
+import { LIMITE_LOTE, baseNovaEscala, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, ocupacaoPorDia, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=140';
+import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=140';
+import { prepararDetectorConflitos } from '../persistencia.mjs?v=140';
+import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=140';
 
 const MESES_NAVEGACAO = 3;
 const CHAVE_RASCUNHO_LOTE = 'pmgoRascunhoLote';
