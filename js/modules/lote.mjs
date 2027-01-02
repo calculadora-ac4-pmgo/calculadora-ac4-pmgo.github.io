@@ -5,9 +5,9 @@
    confere vigência da Portaria, conflito com escalas existentes e conflito
    entre os dias do próprio lote. Sem DOM.
    ========================================================================== */
-import { tabelaParaData } from './calculo.mjs?v=134';
-import { DURACAO_MAX_HORAS, parseDateTimeLocal, toInputLocal } from './formato.mjs?v=134';
-import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs?v=134';
+import { tabelaParaData } from './calculo.mjs?v=135';
+import { DURACAO_MAX_HORAS, parseDateTimeLocal, toInputLocal } from './formato.mjs?v=135';
+import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs?v=135';
 
 export const LIMITE_LOTE = 31;
 
@@ -126,6 +126,26 @@ export function gerarEscalasLote(base, dias) {
       status: 'planejada', tabela,
     };
   });
+}
+
+/** Dias marcados como escalas de prévia (sem id): só para somar horas e valor (v135). */
+export function escalasPrevia(base, dias) {
+  return dias.map(({ data, horario }) => {
+    const { inicio, fim } = escalaDoDia(base, data, horario);
+    return { inicio, fim, qtdPm: base.qtdPm, tabela: tabelaParaData(inicio) };
+  });
+}
+
+/**
+ * Soma quantidade, tempo e valor com a mesma função de cálculo do app (v135).
+ * Como no painel do mês: o valor multiplica pela Qtd. PM; as horas não.
+ * @returns {{qtd:number, mins:number, valorCentavos:number}}
+ */
+export function somarEscalas(escalas, calcularEscala) {
+  return escalas.reduce((t, e) => {
+    const r = calcularEscala(e);
+    return { qtd: t.qtd + 1, mins: t.mins + r.mins, valorCentavos: t.valorCentavos + r.valorCentavos * (e.qtdPm || 1) };
+  }, { qtd: 0, mins: 0, valorCentavos: 0 });
 }
 
 /**

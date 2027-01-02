@@ -9,15 +9,16 @@
    vigência, geração) fica em ../lote.mjs; aqui só a interface.
    Estado só via `estado`.
    ========================================================================== */
-import { hojeGoias } from '../goias.mjs?v=134';
-import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, gerarEscalasLote, lerRascunhoLote, situacaoDoDia, validarLote } from '../lote.mjs?v=134';
-import { parseDateTimeLocal } from '../formato.mjs?v=134';
-import { prepararDetectorConflitos } from '../persistencia.mjs?v=134';
-import { mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=134';
+import { hojeGoias } from '../goias.mjs?v=135';
+import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=135';
+import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=135';
+import { prepararDetectorConflitos } from '../persistencia.mjs?v=135';
+import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=135';
 
 const MESES_NAVEGACAO = 3;
 const CHAVE_RASCUNHO_LOTE = 'pmgoRascunhoLote';
 const fmtMes = new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric' });
+const fmtNomeMes = new Intl.DateTimeFormat('pt-BR', { month: 'long' });
 
 const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 /* Atalhos do editor do dia (v119). Não restringem: "Outro"/"Outra" aceitam qualquer valor. */
@@ -203,6 +204,25 @@ export function criarAgendaDias(ctx) {
     $('loteCampoFim').classList.toggle('hidden', !mostrarFim);
   }
 
+  /* v135: horas e valor à vista enquanto os dias são marcados. O rodapé soma só os
+     dias marcados (o que "Lançar" vai gravar); a linha do mês junta as já lançadas. */
+  function renderTotais() {
+    const previas = escalasPrevia(base, diasDoLote());
+    const lote = somarEscalas(previas, calcularEscala);
+    $('loteTotal')?.classList.toggle('hidden', !lote.qtd);
+    if ($('loteTotalHoras')) $('loteTotalHoras').textContent = fmtHoras(lote.mins);
+    if ($('loteTotalValor')) $('loteTotalValor').textContent = fmtMoeda(lote.valorCentavos);
+    const doDia = selecionado && marcados.has(selecionado) ? previas.find((e) => e.inicio.startsWith(selecionado)) : null;
+    if ($('loteDiaValor')) $('loteDiaValor').textContent = doDia ? fmtMoeda(somarEscalas([doDia], calcularEscala).valorCentavos) : '';
+    const ano = Math.floor(mesAtual / 12);
+    const mes = mesAtual % 12;
+    const chaveMes = `${ano}-${doisDigitos(mes + 1)}`;
+    const noMes = somarEscalas([...estado.escalas, ...previas].filter((e) => mesDaEscala(e) === chaveMes), calcularEscala);
+    if ($('loteMesRotulo')) $('loteMesRotulo').textContent = `Total de ${fmtNomeMes.format(new Date(ano, mes, 1))}`;
+    if ($('loteMesQtd')) $('loteMesQtd').textContent = `${textoEscalas(noMes.qtd)} · `;
+    if ($('loteMesSoma')) $('loteMesSoma').textContent = `${fmtHoras(noMes.mins)} · ${fmtMoeda(noMes.valorCentavos)}`;
+  }
+
   /* Abre o seletor nativo ainda dentro do toque (Android/iPhone); sem suporte, só foca. */
   function abrirSeletor(input) {
     if (!input) return;
@@ -229,6 +249,7 @@ export function criarAgendaDias(ctx) {
     /* O editor pode crescer ("Outro"/"Outra"): o dia em edição continua à vista. */
     if (selecionado) botaoDia(selecionado)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     if ($('loteContador')) $('loteContador').textContent = textoContador(marcados.size);
+    renderTotais();
     const lancar = $('loteLancar');
     if (lancar) {
       lancar.textContent = marcados.size ? `Lançar ${textoEscalas(marcados.size)}` : 'Lançar';

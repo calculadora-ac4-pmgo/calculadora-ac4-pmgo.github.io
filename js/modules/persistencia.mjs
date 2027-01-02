@@ -1,8 +1,8 @@
 /* Persistência defensiva da Calculadora AC4.
    Mantém compatibilidade com o array legado, mas valida e normaliza cada item
    antes que dados do navegador alcancem a regra de negócio ou a interface. */
-import { formatarDataHoraInput, validarIntervaloEscala } from './formato.mjs?v=134';
-import { tabelaEscalaValida, tabelaParaData } from './calculo.mjs?v=134';
+import { formatarDataHoraInput, validarIntervaloEscala } from './formato.mjs?v=135';
+import { tabelaEscalaValida, tabelaParaData } from './calculo.mjs?v=135';
 
 export const STORAGE_SCHEMA_VERSION = '2';
 export const STATUS_ESCALA = Object.freeze(['planejada', 'realizada', 'conferida', 'recebida']);

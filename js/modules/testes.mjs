@@ -8,10 +8,10 @@
 import {
   fmtMoeda, combinarDataHoraLocal, formatarDataHoraInput, calcularTerminoPorDuracao,
   validarIntervaloEscala, csvTextoSeguro,
-} from './formato.mjs?v=134';
-import { PORTARIA_ATUAL, TABELA_OFICIAL, calcularEscala as calcularEscalaBase } from './calculo.mjs?v=134';
-import { aplicarNorma } from './persistencia.mjs?v=134';
-import { ICS_DOMAIN, dataICS, desdobrarLinhasICS, validarICS as validarICSBase } from './agenda.mjs?v=134';
+} from './formato.mjs?v=135';
+import { PORTARIA_ATUAL, TABELA_OFICIAL, calcularEscala as calcularEscalaBase } from './calculo.mjs?v=135';
+import { aplicarNorma } from './persistencia.mjs?v=135';
+import { ICS_DOMAIN, dataICS, desdobrarLinhasICS, validarICS as validarICSBase } from './agenda.mjs?v=135';
 
 /**
  * Instala as suítes em `window`.

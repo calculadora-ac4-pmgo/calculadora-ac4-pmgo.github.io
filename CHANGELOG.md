@@ -1,5 +1,12 @@
 # Changelog
 
+## v135 — Horas e valor somados no calendário
+
+- Pedido do gestor: ver, na própria tela do calendário, quantas horas e quanto em dinheiro as escalas estão somando a cada dia marcado.
+- Ao lado do "Lançar", o rodapé fixo mostra as horas e o valor dos dias marcados (exatamente o que será gravado). Acima dele, uma linha mostra o total do mês exibido, com as escalas já lançadas mais as marcadas, já na abertura da janela. No editor, aparece o valor do dia selecionado.
+- Os totais mudam ao marcar, desmarcar, trocar início ou duração e navegar entre meses. Horas e valor seguem o painel do mês: tempo total da escala e valor multiplicado pela Qtd. PM.
+- **Sem alteração de cálculo:** usa a mesma função do lançamento. Testes novos na regra pura e com toque real, de 320 px a 430 px.
+
 ## v134 — Calendário abre direto ao lançar no celular
 
 - Relato do gestor (iPhone, v133): com escalas já salvas no mês, o calendário não abria ao lançar. Da v81 à v130 ele abria sozinho na 1ª escala do mês, e nas demais o aviso "Escala adicionada." trazia "Lançar em outros dias". O cartão de resultado (v131) tomou o lugar do aviso e tirou esse atalho.

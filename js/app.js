@@ -1,41 +1,41 @@
 /* ==========================================================================
-   Calculadora AC4 — v134
+   Calculadora AC4 — v135
    Módulo principal: estado, ligação dos módulos de interface (js/modules/ui/),
    render() e init(). Regras de negócio, formatação e agenda vivem em js/modules/.
    ========================================================================== */
-import { prepararBusca } from './modules/busca.mjs?v=134';
-import { fmtMoeda, fmtHoras, parseDateTimeLocal, toInputMonth, fmtMesRef, calcularTerminoPorDuracao } from './modules/formato.mjs?v=134';
+import { prepararBusca } from './modules/busca.mjs?v=135';
+import { fmtMoeda, fmtHoras, parseDateTimeLocal, toInputMonth, fmtMesRef, calcularTerminoPorDuracao } from './modules/formato.mjs?v=135';
 import {
   TABELA_OFICIAL, labelOrigem,
   calcularEscala as calcularEscalaBase, tabelaEscalaValida,
-} from './modules/calculo.mjs?v=134';
+} from './modules/calculo.mjs?v=135';
 import {
   montarICS as montarICSBase,
   gerarLinkGoogleAgenda as gerarLinkGoogleAgendaBase,
   gerarLinkOutlookAgenda as gerarLinkOutlookAgendaBase,
-} from './modules/agenda.mjs?v=134';
-import { desserializarEscalas } from './modules/persistencia.mjs?v=134';
-import { statusEscala } from './modules/templates.mjs?v=134';
-import { criarPWA } from './modules/pwa.mjs?v=134';
-import { criarAvisos } from './modules/ui/avisos.mjs?v=134';
-import { criarObservabilidade } from './modules/ui/observabilidade.mjs?v=134';
-import { criarAparencia } from './modules/ui/aparencia.mjs?v=134';
-import { criarDados } from './modules/ui/dados.mjs?v=134';
-import { criarExportacoes } from './modules/ui/exportacoes.mjs?v=134';
-import { criarCompartilhar } from './modules/ui/compartilhar.mjs?v=134';
-import { criarPlanejamento } from './modules/ui/planejamento.mjs?v=134';
-import { criarDinheiro, PARTES_DINHEIRO } from './modules/ui/dinheiro.mjs?v=134';
-import { criarProximaEscala } from './modules/ui/proxima-escala.mjs?v=134';
-import { criarExplicarValor } from './modules/ui/explicar-valor.mjs?v=134';
-import { criarRepetirSemana } from './modules/ui/repetir-semana.mjs?v=134';
-import { criarTextoEscala } from './modules/ui/texto-escala.mjs?v=134';
-import { criarPainelLancamento } from './modules/ui/painel-lancamento.mjs?v=134';
-import { criarRascunho } from './modules/ui/rascunho.mjs?v=134';
-import { criarFormulario, inicioPadrao, proximoSabado18 } from './modules/ui/formulario.mjs?v=134';
-import { criarListaEscalas } from './modules/ui/lista-escalas.mjs?v=134';
-import { criarModelos } from './modules/ui/modelos.mjs?v=134';
-import { criarCalendario } from './modules/ui/calendario.mjs?v=134';
-import { criarAgendaDias } from './modules/ui/agenda-dias.mjs?v=134';
+} from './modules/agenda.mjs?v=135';
+import { desserializarEscalas } from './modules/persistencia.mjs?v=135';
+import { statusEscala } from './modules/templates.mjs?v=135';
+import { criarPWA } from './modules/pwa.mjs?v=135';
+import { criarAvisos } from './modules/ui/avisos.mjs?v=135';
+import { criarObservabilidade } from './modules/ui/observabilidade.mjs?v=135';
+import { criarAparencia } from './modules/ui/aparencia.mjs?v=135';
+import { criarDados } from './modules/ui/dados.mjs?v=135';
+import { criarExportacoes } from './modules/ui/exportacoes.mjs?v=135';
+import { criarCompartilhar } from './modules/ui/compartilhar.mjs?v=135';
+import { criarPlanejamento } from './modules/ui/planejamento.mjs?v=135';
+import { criarDinheiro, PARTES_DINHEIRO } from './modules/ui/dinheiro.mjs?v=135';
+import { criarProximaEscala } from './modules/ui/proxima-escala.mjs?v=135';
+import { criarExplicarValor } from './modules/ui/explicar-valor.mjs?v=135';
+import { criarRepetirSemana } from './modules/ui/repetir-semana.mjs?v=135';
+import { criarTextoEscala } from './modules/ui/texto-escala.mjs?v=135';
+import { criarPainelLancamento } from './modules/ui/painel-lancamento.mjs?v=135';
+import { criarRascunho } from './modules/ui/rascunho.mjs?v=135';
+import { criarFormulario, inicioPadrao, proximoSabado18 } from './modules/ui/formulario.mjs?v=135';
+import { criarListaEscalas } from './modules/ui/lista-escalas.mjs?v=135';
+import { criarModelos } from './modules/ui/modelos.mjs?v=135';
+import { criarCalendario } from './modules/ui/calendario.mjs?v=135';
+import { criarAgendaDias } from './modules/ui/agenda-dias.mjs?v=135';
 
 (() => {
   'use strict';
@@ -46,7 +46,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs?v=134';
   /* Versão da aplicação (sincronizada pelo tools/bump-version.mjs). Serve para
      carimbar o log de erros e detectar clientes presos em cache antigo:
      se __ac4Version no console divergir do rodapé/CHANGELOG, o SW não atualizou. */
-  const APP_VERSION = '134';
+  const APP_VERSION = '135';
 
   const STORAGE = {
     escalas:   'pmgoEscalas',
@@ -426,7 +426,7 @@ import { criarAgendaDias } from './modules/ui/agenda-dias.mjs?v=134';
   /* Suítes de regressão: módulo carregado sob demanda só em localhost —
      não vai para o aparelho do usuário. tests/*.mjs aguardam esta promessa. */
   if (ambienteDeTeste) {
-    window.__ac4TestesProntos = import('./modules/testes.mjs?v=134').then(({ instalarTestes }) => instalarTestes({
+    window.__ac4TestesProntos = import('./modules/testes.mjs?v=135').then(({ instalarTestes }) => instalarTestes({
       calcularEscala, escalasOrdenadas, montarICS,
       gerarLinkOutlookAgenda, salvar, render, $, STORAGE,
       estado,

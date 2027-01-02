@@ -191,3 +191,7 @@ Preservar integralmente cálculos e regras de horas por decisão expressa do ges
 - Por decisão do gestor (22/12/2026), a recuperação passa a cobrir a edição (`pmgoRascunhoEdicao`) e os dias marcados no lote (`pmgoRascunhoLote`). O rascunho só vale se a escala de origem continuar igual; caso contrário é apagado. Salvar, cancelar, lançar ou fechar a janela apaga. Nada entra no histórico nem no backup.
 - Limites conhecidos: um rascunho de cada tipo por aparelho; com duas abas abertas vale o último gravado.
 - Testes: leitura defensiva (9 casos) e jornada de toque com reabertura em 360×640 e 393×852. Interrupção em aparelho físico ainda não ensaiada.
+
+### Horas e valor no calendário em lote (v135)
+
+- Pedido do gestor (02/01/2027): a tela do calendário mostra, a cada dia marcado, horas e valor dos dias marcados, o valor do dia em edição e o total do mês exibido. Usa a função de cálculo existente; nenhuma regra alterada.
