@@ -199,3 +199,7 @@ Preservar integralmente cálculos e regras de horas por decisão expressa do ges
 ### Horas e valor no calendário em lote (v135)
 
 - Pedido do gestor (02/01/2027): a tela do calendário mostra, a cada dia marcado, horas e valor dos dias marcados, o valor do dia em edição e o total do mês exibido. Usa a função de cálculo existente; nenhuma regra alterada.
+
+### Um valor só no calendário (v137)
+
+- Por decisão do gestor (02/01/2027), o rodapé do calendário mostra apenas o total do mês exibido (lançadas mais marcadas); a tela de conclusão repete o número. Substitui os três valores da v135.

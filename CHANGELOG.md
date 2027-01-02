@@ -1,5 +1,11 @@
 # Changelog
 
+## v137 — Um valor só no calendário
+
+- Pedido do gestor: dois valores no rodapé do calendário confundiam. Fica só um, ao lado do "Lançar": horas e valor do total do mês exibido, somando as escalas já lançadas com os dias marcados. Saíram a soma só dos marcados e o valor do dia em edição.
+- Depois de lançar, a tela de conclusão repete o mesmo total do mês, para conferência.
+- **Sem alteração de cálculo:** o caso real do gestor (118 h, R$ 4.841,00) entrou nos testes, igual antes e depois de lançar.
+
 ## v136 — Período já lançado em vermelho
 
 - Pedido do gestor: ao lançar outra escala, ver em vermelho que o período já tem escala lançada, sem impedir a alteração.

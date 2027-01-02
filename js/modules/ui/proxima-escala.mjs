@@ -3,7 +3,7 @@
    Mostra a escala em andamento ou a próxima que ainda vai começar (todas as
    escalas, sem depender dos filtros). Tocar leva até ela na lista.
    ========================================================================== */
-import { fmtMoeda, fmtHora, parseDateTimeLocal } from '../formato.mjs?v=136';
+import { fmtMoeda, fmtHora, parseDateTimeLocal } from '../formato.mjs?v=137';
 
 const dataDe = (v) => parseDateTimeLocal(v) || new Date(v);
 const diaSemanaBR = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });

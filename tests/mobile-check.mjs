@@ -1347,9 +1347,9 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
       selecionado: document.querySelector('#loteGrade .is-selecionado')?.dataset.data || '', lancar: $('loteLancar')?.disabled ? 'off' : $('loteLancar')?.textContent,
       chipFundo: getComputedStyle(document.querySelector('#loteDiaPainel .lote-dur[aria-pressed="true"]') || document.body).backgroundColor,
       chipFundoLivre: getComputedStyle(document.querySelector('#loteDiaPainel .lote-dur[aria-pressed="false"]') || document.body).backgroundColor,
-      soma: ['loteTotalHoras', 'loteTotalValor', 'loteDiaValor', 'loteMesRotulo', 'loteMesQtd', 'loteMesSoma'].map((id) => $(id).textContent.replace(/\\u00a0/g, ' ').trim()).join(' | '),
-      somaVisivel: $('loteTotal').getClientRects().length > 0,
-      somaCabe: ['loteTotal', 'loteMesTotal'].every((id) => { const r = $(id).getBoundingClientRect(); const d = $('loteDock').getBoundingClientRect(); return r.left >= d.left && r.right <= d.right && r.bottom <= innerHeight && $(id).scrollWidth <= $(id).clientWidth + 1; }),
+      soma: ['loteMesRotulo', 'loteTotalHoras', 'loteTotalValor'].map((id) => $(id).textContent.replace(/\\u00a0/g, ' ').trim()).join(' | '),
+      valores: $('loteDock').innerText.split('R$').length - 1,
+      somaCabe: ['loteTotal', 'loteMesRotulo'].every((id) => { const r = $(id).getBoundingClientRect(); const d = $('loteDock').getBoundingClientRect(); return r.left >= d.left && r.right <= d.right && r.bottom <= innerHeight && $(id).scrollWidth <= $(id).clientWidth + 1; }),
       larguraOk: document.getElementById('dialogLote').scrollWidth <= document.getElementById('dialogLote').clientWidth + 1 }; })()`);
 
   await tocar('#mobileAdd', 'Nova escala');
@@ -1366,7 +1366,7 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
 
   /* v135: horas e valor à vista na própria janela, a cada toque. */
   let e = await ler();
-  ok('total do mês já na abertura, sem dia marcado', !e.somaVisivel && e.soma.endsWith('Total de janeiro | 1 escala · | 14h · R$ 595,00'), e.soma);
+  ok('total do mês já na abertura, sem dia marcado', e.valores === 1 && e.somaCabe && e.soma === 'Total de janeiro | 14h | R$ 595,00', e.soma);
   await tocar('#loteGrade [data-data="2027-01-09"]', 'Sáb 09/01', { rolarDedo: true });
   e = await ler();
   ok('Sáb 09/01 marcado e em edição', e.titulo === 'Editando Sáb 09/01' && e.selecionado === '2027-01-09' && e.marcados === '09=18h', JSON.stringify(e));
@@ -1376,7 +1376,7 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   await tocar('#loteDiaPainel .lote-dur[data-horas="24"]', 'Duração 24h');
   e = await ler();
   ok('24h selecionado; término calculado Dom 10/01 08:00', e.dur === '24h' && e.inicio === '08h' && e.conf === 'Sáb 09/01 08:00 → Dom 10/01 08:00 · 24h', JSON.stringify(e));
-  ok('horas e valor acompanham a duração', e.somaVisivel && e.somaCabe && e.soma === '24h | R$ 995,00 | R$ 995,00 | Total de janeiro | 2 escalas · | 38h · R$ 1.590,00', e.soma);
+  ok('horas e valor acompanham a duração', e.valores === 1 && e.somaCabe && e.soma === 'Total de janeiro | 38h | R$ 1.590,00', e.soma);
   ok('estado escolhido com destaque visual (cor diferente)', e.chipFundo !== e.chipFundoLivre, e.chipFundo + ' vs ' + e.chipFundoLivre);
   /* Toque duplo no dia: não pode apagar a configuração. */
   const sab = await medir('#loteGrade [data-data="2027-01-09"]');
@@ -1388,7 +1388,7 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   await tocar('#loteDiaPainel .lote-dur[data-horas="12"]', 'Dom: duração 12h');
   e = await ler();
   ok('Dom 10/01 08h–20h consecutiva, sem conflito, Sáb intacto', e.conf === 'Dom 10/01 08:00 → Dom 10/01 20:00 · 12h' && e.marcados === '09=08h 10=08h' && e.lancar === 'Lançar 2 escalas', JSON.stringify(e));
-  ok('soma dos dois dias marcados e do mês', e.somaCabe && e.soma === '36h | R$ 1.475,00 | R$ 480,00 | Total de janeiro | 3 escalas · | 50h · R$ 2.070,00', e.soma);
+  ok('um valor só: lançada mais os dois dias marcados', e.valores === 1 && e.somaCabe && e.soma === 'Total de janeiro | 50h | R$ 2.070,00', e.soma);
   await tocar('#loteGrade [data-data="2027-01-09"]', 'Voltar ao Sáb 09/01', { rolarDedo: true });
   e = await ler();
   ok('Sáb 09/01 conserva 08h e 24h após outras renderizações', e.inicio === '08h' && e.dur === '24h' && e.conf === 'Sáb 09/01 08:00 → Dom 10/01 08:00 · 24h', JSON.stringify(e));
@@ -1399,6 +1399,8 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   ok('janela sem rolagem horizontal', e.larguraOk);
   await tocar('#loteLancar', 'Lançar 2 escalas');
   await espera(400);
+  const final = await avaliar(`[document.getElementById('loteResultadoTotal'), document.getElementById('planningValue')].map((x) => x.textContent.replace(/\\u00a0/g, ' ')).join(' | ')`);
+  ok('depois de lançar, o total do mês é o mesmo', final === 'Total de janeiro: 50h · R$ 2.070,00 | R$ 2.070,00', final);
   const lista = JSON.parse((await avaliar(`localStorage.getItem('pmgoEscalas')`)) || '[]').map((x) => x.inicio + '→' + x.fim).sort().join(' ');
   ok('3 escalas consecutivas gravadas com os intervalos corretos', lista === '2027-01-08T18:00→2027-01-09T08:00 2027-01-09T08:00→2027-01-10T08:00 2027-01-10T08:00→2027-01-10T20:00', lista);
   /* v134: com escalas já salvas no mesmo período, o calendário abre direto ao lançar (relato do gestor). */

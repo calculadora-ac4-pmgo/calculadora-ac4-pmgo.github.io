@@ -6,7 +6,7 @@
    de impressão. Fontes padrão do PDF (Helvetica), codificação WinAnsi: cobre os
    acentos do português. Função pura: recebe dados, devolve os bytes.
    ========================================================================== */
-import { COLUNAS_RELATORIO, COLUNAS_MESES } from './relatorio.mjs?v=136';
+import { COLUNAS_RELATORIO, COLUNAS_MESES } from './relatorio.mjs?v=137';
 
 /* Larguras (milésimos do corpo) da Helvetica e da Helvetica-Bold, códigos WinAnsi
    32 a 255 — métricas AFM da Adobe. */
