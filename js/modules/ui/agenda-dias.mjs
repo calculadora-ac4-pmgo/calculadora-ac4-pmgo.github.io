@@ -9,11 +9,11 @@
    vigência, geração) fica em ../lote.mjs; aqui só a interface.
    Estado só via `estado`.
    ========================================================================== */
-import { hojeGoias } from '../goias.mjs?v=136';
-import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, ocupacaoPorDia, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=136';
-import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=136';
-import { prepararDetectorConflitos } from '../persistencia.mjs?v=136';
-import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=136';
+import { hojeGoias } from '../goias.mjs?v=137';
+import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, ocupacaoPorDia, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=137';
+import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=137';
+import { prepararDetectorConflitos } from '../persistencia.mjs?v=137';
+import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=137';
 
 const MESES_NAVEGACAO = 3;
 const CHAVE_RASCUNHO_LOTE = 'pmgoRascunhoLote';
@@ -247,23 +247,23 @@ export function criarAgendaDias(ctx) {
     $('loteCampoFim').classList.toggle('hidden', !mostrarFim);
   }
 
-  /* v135: horas e valor à vista enquanto os dias são marcados. O rodapé soma só os
-     dias marcados (o que "Lançar" vai gravar); a linha do mês junta as já lançadas. */
-  function renderTotais() {
-    const previas = escalasPrevia(base, diasDoLote());
-    const lote = somarEscalas(previas, calcularEscala);
-    $('loteTotal')?.classList.toggle('hidden', !lote.qtd);
-    if ($('loteTotalHoras')) $('loteTotalHoras').textContent = fmtHoras(lote.mins);
-    if ($('loteTotalValor')) $('loteTotalValor').textContent = fmtMoeda(lote.valorCentavos);
-    const doDia = selecionado && marcados.has(selecionado) ? previas.find((e) => e.inicio.startsWith(selecionado)) : null;
-    if ($('loteDiaValor')) $('loteDiaValor').textContent = doDia ? fmtMoeda(somarEscalas([doDia], calcularEscala).valorCentavos) : '';
+  /* v137: um valor só no rodapé (pedido do gestor): o total do mês exibido, já com
+     as escalas lançadas e os dias marcados. Não muda ao lançar. */
+  function totalDoMes(escalas) {
     const ano = Math.floor(mesAtual / 12);
     const mes = mesAtual % 12;
     const chaveMes = `${ano}-${doisDigitos(mes + 1)}`;
-    const noMes = somarEscalas([...estado.escalas, ...previas].filter((e) => mesDaEscala(e) === chaveMes), calcularEscala);
-    if ($('loteMesRotulo')) $('loteMesRotulo').textContent = `Total de ${fmtNomeMes.format(new Date(ano, mes, 1))}`;
-    if ($('loteMesQtd')) $('loteMesQtd').textContent = `${textoEscalas(noMes.qtd)} · `;
-    if ($('loteMesSoma')) $('loteMesSoma').textContent = `${fmtHoras(noMes.mins)} · ${fmtMoeda(noMes.valorCentavos)}`;
+    return {
+      rotulo: `Total de ${fmtNomeMes.format(new Date(ano, mes, 1))}`,
+      ...somarEscalas(escalas.filter((e) => mesDaEscala(e) === chaveMes), calcularEscala),
+    };
+  }
+
+  function renderTotais() {
+    const t = totalDoMes([...estado.escalas, ...escalasPrevia(base, diasDoLote())]);
+    if ($('loteMesRotulo')) $('loteMesRotulo').textContent = t.rotulo;
+    if ($('loteTotalHoras')) $('loteTotalHoras').textContent = fmtHoras(t.mins);
+    if ($('loteTotalValor')) $('loteTotalValor').textContent = fmtMoeda(t.valorCentavos);
   }
 
   /* Abre o seletor nativo ainda dentro do toque (Android/iPhone); sem suporte, só foca. */
@@ -291,7 +291,11 @@ export function criarAgendaDias(ctx) {
     renderEditor(mapa, detectar);
     /* O editor pode crescer ("Outro"/"Outra"): o dia em edição continua à vista. */
     if (selecionado) botaoDia(selecionado)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-    if ($('loteContador')) $('loteContador').textContent = textoContador(marcados.size);
+    if ($('loteContador')) {
+      $('loteContador').textContent = textoContador(marcados.size);
+      /* O botão Lançar já diz quantas: a contagem fica só para o leitor de tela. */
+      $('loteContador').classList.toggle('sr-only', marcados.size > 0);
+    }
     renderTotais();
     const lancar = $('loteLancar');
     if (lancar) {
@@ -403,6 +407,8 @@ export function criarAgendaDias(ctx) {
     const texto = `${textoEscalas(novas.length)} ${novas.length === 1 ? 'lançada' : 'lançadas'}.`;
     resultado = { escalas: novas, desfazer };
     $('loteResultadoTexto').textContent = texto;
+    const t = totalDoMes(estado.escalas);
+    $('loteResultadoTotal').textContent = `${t.rotulo}: ${fmtHoras(t.mins)} · ${fmtMoeda(t.valorCentavos)}`;
     mostrarEtapaResultado(true);
     toast(texto, { acao: { rotulo: 'Desfazer', fn: desfazer } });
   }

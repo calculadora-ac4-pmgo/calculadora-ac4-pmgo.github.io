@@ -1516,6 +1516,13 @@ const resultadoLote = await (async () => {
   const previa2 = somarEscalas(escalasPrevia(sexta, diasSoma), calcularEscala);
   const gravada2 = somarEscalas(gerarEscalasLote(sexta, diasSoma), calcularEscala);
   ok('prévia igual ao que é gravado; Qtd. PM multiplica só o valor', JSON.stringify(previa2) === JSON.stringify(gravada2) && previa2.mins === 36 * 60 && previa2.valorCentavos === 295000, JSON.stringify(previa2));
+  /* v137: caso real do gestor (foto de 02/01/2027): 07/01 lançada + 6 dias marcados. */
+  const quinta = { ...umPm, inicio: '2027-01-07T18:00', fim: '2027-01-08T08:00' };
+  const sab24 = { hora: '08:00', duracaoMin: 1440 };
+  const marcadosFoto = [{ data: '2027-01-08' }, { data: '2027-01-09', horario: sab24 }, { data: '2027-01-15' }, { data: '2027-01-22' }, { data: '2027-01-23', horario: sab24 }, { data: '2027-01-29' }];
+  const antesFoto = somarEscalas([quinta, ...escalasPrevia(quinta, marcadosFoto)], calcularEscala);
+  const depoisFoto = somarEscalas([quinta, ...gerarEscalasLote(quinta, marcadosFoto)], calcularEscala);
+  ok('foto do gestor: 118 h e R$ 4.841 antes e depois de lançar', antesFoto.mins === 118 * 60 && antesFoto.valorCentavos === 484100 && JSON.stringify(antesFoto) === JSON.stringify(depoisFoto), JSON.stringify(antesFoto));
   ok('soma vazia', JSON.stringify(somarEscalas([], calcularEscala)) === '{"qtd":0,"mins":0,"valorCentavos":0}');
   return erros.length ? erros : 'LOTE OK';
 })();

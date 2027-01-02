@@ -61,8 +61,8 @@
     ".lote-chip",
     ".lote-dia-conferencia",
     ".lote-desmarcar",
-    ".lote-dia-valor",
-    ".lote-mes-total",
+    ".lote-total-rotulo",
+    ".lote-resultado-total",
     ".lote-legenda",
     ".periodo-lancado"
   ],
