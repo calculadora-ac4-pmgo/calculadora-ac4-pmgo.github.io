@@ -1,5 +1,13 @@
 # Changelog
 
+## v136 — Período já lançado em vermelho
+
+- Pedido do gestor: ao lançar outra escala, ver em vermelho que o período já tem escala lançada, sem impedir a alteração.
+- No formulário, data, hora e duração ficam vermelhas quando o período escolhido cai em cima de uma escala salva, com o texto de qual é ela. Cada botão de duração (12h, 14h, 24h) também avisa. Adicionar continua possível, com a confirmação que já existia. Ao editar, a própria escala não conta.
+- No calendário, os dias com escala lançada aparecem em vermelho com a hora de início dela; quando uma escala do dia anterior só termina naquele dia, aparece até que hora vai (ex.: →08h). No editor do dia, os horários e durações que bateriam com uma escala lançada ficam vermelhos.
+- A mensagem do editor agora diz o horário real da escala existente; antes citava o horário da escala de origem.
+- O bloqueio de sobreposição no calendário não mudou. Sem alteração de cálculo nem dos dados.
+
 ## v135 — Horas e valor somados no calendário
 
 - Pedido do gestor: ver, na própria tela do calendário, quantas horas e quanto em dinheiro as escalas estão somando a cada dia marcado.

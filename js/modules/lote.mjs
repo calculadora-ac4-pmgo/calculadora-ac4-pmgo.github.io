@@ -5,9 +5,9 @@
    confere vigência da Portaria, conflito com escalas existentes e conflito
    entre os dias do próprio lote. Sem DOM.
    ========================================================================== */
-import { tabelaParaData } from './calculo.mjs?v=135';
-import { DURACAO_MAX_HORAS, parseDateTimeLocal, toInputLocal } from './formato.mjs?v=135';
-import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs?v=135';
+import { tabelaParaData } from './calculo.mjs?v=136';
+import { DURACAO_MAX_HORAS, parseDateTimeLocal, toInputLocal } from './formato.mjs?v=136';
+import { detectarConflitos, prepararDetectorConflitos, gerarIdEscala } from './persistencia.mjs?v=136';
 
 export const LIMITE_LOTE = 31;
 
@@ -53,6 +53,36 @@ export function situacaoDoDia(escalas, base, data, horario, detectar = null) {
   const conflitos = [...duplicadas, ...sobrepostas];
   if (conflitos.length) return { estado: 'ocupado', motivo: MOTIVO_OCUPADO, conflitos };
   return { estado: 'livre', motivo: '', conflitos: [] };
+}
+
+/**
+ * Dias ocupados por escalas já lançadas (v136), só para o destaque no calendário.
+ * `inicios`: horas das escalas que começam no dia; `ate`: hora em que termina uma
+ * escala vinda de dia anterior ('24:00' se ela toma o dia inteiro). Término à
+ * meia-noite não ocupa o dia seguinte.
+ * @returns {Map<string, {inicios:string[], ate:string}>}
+ */
+export function ocupacaoPorDia(escalas) {
+  const dias = new Map();
+  const doDia = (data) => {
+    if (!dias.has(data)) dias.set(data, { inicios: [], ate: '' });
+    return dias.get(data);
+  };
+  escalas.forEach(({ inicio, fim }) => {
+    const ini = parseDateTimeLocal(inicio);
+    const termino = parseDateTimeLocal(fim);
+    if (!ini || !termino || termino <= ini) return;
+    doDia(toInputLocal(ini).slice(0, 10)).inicios.push(toInputLocal(ini).slice(11, 16));
+    for (let d = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() + 1); d < termino;
+      d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const seguinte = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1);
+      const ate = termino >= seguinte ? '24:00' : toInputLocal(termino).slice(11, 16);
+      const dia = doDia(toInputLocal(d).slice(0, 10));
+      if (ate > dia.ate) dia.ate = ate;
+    }
+  });
+  dias.forEach((d) => d.inicios.sort());
+  return dias;
 }
 
 /**

@@ -1498,6 +1498,15 @@ const resultadoLote = await (async () => {
   let lancou = false;
   try { gerarEscalasLote(base, [{ data: '2026-06-20' }]); } catch { lancou = true; }
   ok('gerar fora da vigência lança erro', lancou);
+  /* v136: dias ocupados para o destaque em vermelho. */
+  const ocup = lote.ocupacaoPorDia([
+    { inicio: '2027-01-08T18:00', fim: '2027-01-09T08:00' }, { inicio: '2027-01-09T08:00', fim: '2027-01-10T00:00' },
+    { inicio: '2027-01-30T12:00', fim: '2027-02-01T06:30' }, { inicio: 'x', fim: 'y' },
+  ]);
+  ok('ocupação por dia: início, continuação, meia-noite e virada de mês', JSON.stringify([...ocup]) === JSON.stringify([
+    ['2027-01-08', { inicios: ['18:00'], ate: '' }], ['2027-01-09', { inicios: ['08:00'], ate: '08:00' }],
+    ['2027-01-30', { inicios: ['12:00'], ate: '' }], ['2027-01-31', { inicios: [], ate: '24:00' }], ['2027-02-01', { inicios: [], ate: '06:30' }],
+  ]), JSON.stringify([...ocup]));
   /* v135: totais do calendário, conferidos à mão pela Portaria (595 + 995 + 480). */
   const { escalasPrevia, somarEscalas } = lote;
   const umPm = { ...sexta, qtdPm: 1 };

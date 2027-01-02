@@ -7,7 +7,7 @@
    sobrar dúvida, não devolve horário nenhum: quem lança confere e corrige.
    Sem DOM, sem rede: o ditado é o do teclado do aparelho.
    ========================================================================== */
-import { toInputLocal } from './formato.mjs?v=135';
+import { toInputLocal } from './formato.mjs?v=136';
 
 export const MOTIVOS_TEXTO = Object.freeze({
   vazio: 'Escreva o dia e as horas. Exemplo: sexta 18 às 8.',

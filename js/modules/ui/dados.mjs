@@ -4,10 +4,10 @@
    (exportar/restaurar), lembrete de backup e pedido de armazenamento
    persistente. Escalas, modelos e metas são lidos e gravados só via `estado`.
    ========================================================================== */
-import { STORAGE_SCHEMA_VERSION, desserializarEscalas } from '../persistencia.mjs?v=135';
-import { baixarArquivo } from '../relatorio.mjs?v=135';
-import { fmtData } from '../formato.mjs?v=135';
-import { normaAtual } from '../portarias.mjs?v=135';
+import { STORAGE_SCHEMA_VERSION, desserializarEscalas } from '../persistencia.mjs?v=136';
+import { baixarArquivo } from '../relatorio.mjs?v=136';
+import { fmtData } from '../formato.mjs?v=136';
+import { normaAtual } from '../portarias.mjs?v=136';
 
 /**
  * Cria a camada de dados da interface.
