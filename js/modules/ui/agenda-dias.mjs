@@ -9,11 +9,11 @@
    vigência, geração) fica em ../lote.mjs; aqui só a interface.
    Estado só via `estado`.
    ========================================================================== */
-import { hojeGoias } from '../goias.mjs?v=135';
-import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=135';
-import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=135';
-import { prepararDetectorConflitos } from '../persistencia.mjs?v=135';
-import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=135';
+import { hojeGoias } from '../goias.mjs?v=136';
+import { LIMITE_LOTE, duracaoMinutos, escalaDoDia, escalasPrevia, gerarEscalasLote, lerRascunhoLote, ocupacaoPorDia, situacaoDoDia, somarEscalas, validarLote } from '../lote.mjs?v=136';
+import { fmtHoras, fmtMoeda, parseDateTimeLocal } from '../formato.mjs?v=136';
+import { prepararDetectorConflitos } from '../persistencia.mjs?v=136';
+import { mesDaEscala, mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=136';
 
 const MESES_NAVEGACAO = 3;
 const CHAVE_RASCUNHO_LOTE = 'pmgoRascunhoLote';
@@ -91,6 +91,14 @@ export function criarAgendaDias(ctx) {
   const horarioAtual = (data) => marcados.get(data) || { hora: base.inicio.slice(11, 16), duracaoMin: duracaoMinutos(base) };
   const botaoDia = (data) => $('loteGrade')?.querySelector(`.lote-dia[data-data="${data}"]`);
 
+  /* v136: escalas já lançadas em cima de um horário, por extenso ("Sex 08/01 18:00 → Sáb 09/01 08:00"). */
+  const textoIntervalo = ({ inicio, fim }) =>
+    `${rotuloDia(inicio.slice(0, 10))} ${inicio.slice(11, 16)} → ${rotuloDia(fim.slice(0, 10))} ${fim.slice(11, 16)}`;
+  const lancadasEm = (data, horario, detectar) => {
+    const { duplicadas, sobrepostas } = detectar(escalaDoDia(base, data, horario));
+    return [...duplicadas, ...sobrepostas];
+  };
+
   /** Problemas do lote por data (validarLote) — recalculado a cada mudança. */
   function problemasPorData(detectar) {
     const { ok, problemas } = validarLote(estado.escalas, base, diasDoLote(), detectar);
@@ -107,6 +115,8 @@ export function criarAgendaDias(ctx) {
     $('lotePrev').disabled = mesAtual <= mesBase - MESES_NAVEGACAO;
     $('loteNext').disabled = mesAtual >= mesBase + MESES_NAVEGACAO;
     const chaveHoje = hojeGoias();
+    const ocupacao = ocupacaoPorDia(estado.escalas);
+    let temLancada = false;
     const fragmento = document.createDocumentFragment();
     const vazios = (primeiro.getDay() + 6) % 7;
     for (let i = 0; i < vazios; i++) {
@@ -128,6 +138,13 @@ export function criarAgendaDias(ctx) {
       num.textContent = String(d);
       btn.appendChild(num);
       btn.setAttribute('aria-pressed', marcado ? 'true' : 'false');
+      /* v136: vermelho = já tem escala lançada. Mostra a hora dela; se só termina
+         neste dia, mostra até quando vai. */
+      const ocupado = ocupacao.get(data);
+      if (ocupado) {
+        temLancada = true;
+        btn.classList.add(ocupado.inicios.length ? 'is-lancada' : 'is-continua');
+      }
       if (marcado) {
         const hora = document.createElement('span');
         hora.className = 'lote-dia-hora';
@@ -150,6 +167,22 @@ export function criarAgendaDias(ctx) {
         btn.title = s.motivo;
         btn.classList.add('is-ocupado');
       }
+      if (ocupado && !marcado && s.estado !== 'base') {
+        const hora = document.createElement('span');
+        hora.className = 'lote-dia-hora';
+        hora.setAttribute('aria-hidden', 'true');
+        const ate = ocupado.ate === '24:00' ? '24h' : ocupado.ate && horaCurta(ocupado.ate);
+        hora.textContent = ocupado.inicios.length ? horaCurta(ocupado.inicios[0]) : `→${ate}`;
+        btn.appendChild(hora);
+      }
+      if (ocupado && s.estado !== 'base') {
+        const leitura = document.createElement('span');
+        leitura.className = 'sr-only';
+        leitura.textContent = ocupado.inicios.length
+          ? `, já tem escala lançada às ${ocupado.inicios.join(' e ')}`
+          : `, escala do dia anterior até ${ocupado.ate}`;
+        btn.appendChild(leitura);
+      }
       if (data === selecionado) {
         btn.classList.add('is-selecionado');
         btn.setAttribute('aria-current', 'date');
@@ -158,9 +191,10 @@ export function criarAgendaDias(ctx) {
       fragmento.appendChild(btn);
     }
     grade.replaceChildren(fragmento);
+    $('loteLegenda')?.classList.toggle('hidden', !temLancada);
   }
 
-  function renderEditor(mapa) {
+  function renderEditor(mapa, detectar) {
     const painel = $('loteDiaPainel');
     if (!painel) return;
     painel.classList.toggle('hidden', !selecionado);
@@ -172,10 +206,10 @@ export function criarAgendaDias(ctx) {
       desmarcar.textContent = marcado ? 'Desmarcar' : 'Cancelar';
       desmarcar.setAttribute('aria-label', `${marcado ? 'Desmarcar' : 'Cancelar'} ${rotuloDia(selecionado)}`);
     }
-    const problema = marcado
-      ? (mapa.get(selecionado) || '')
-      : `Já existe escala às ${base.inicio.slice(11, 16)} neste dia. Escolha outro horário abaixo.`;
-    $('loteDiaProblema').textContent = problema;
+    const lancadas = lancadasEm(selecionado, horarioDe(selecionado), detectar);
+    $('loteDiaProblema').textContent = lancadas.length
+      ? `Já lançada: ${textoIntervalo(lancadas[0])}${lancadas.length > 1 ? ` e mais ${lancadas.length - 1}` : ''}. Escolha outro horário.`
+      : (mapa.get(selecionado) || '');
     const { inicio, fim } = escalaDoDia(base, selecionado, horarioDe(selecionado));
     const hora = inicio.slice(11, 16);
     const duracao = horarioAtual(selecionado).duracaoMin;
@@ -190,6 +224,15 @@ export function criarAgendaDias(ctx) {
     painel.querySelectorAll('[data-inicio]').forEach((chip) => chip.setAttribute('aria-pressed', String(chip.dataset.inicio === hora)));
     painel.querySelectorAll('.lote-dur[data-horas]').forEach((chip) =>
       chip.setAttribute('aria-pressed', String(Number(chip.dataset.horas) * 60 === duracao)));
+    /* v136: atalho que cairia em cima de escala já lançada fica vermelho, mas continua tocável. */
+    const sinalizar = (chip, horario) => {
+      const ocupado = lancadasEm(selecionado, horario, detectar).length > 0;
+      chip.classList.toggle('is-lancada', ocupado);
+      if (ocupado) chip.title = 'Já existe escala neste horário.';
+      else chip.removeAttribute('title');
+    };
+    painel.querySelectorAll('[data-inicio]').forEach((chip) => sinalizar(chip, { hora: chip.dataset.inicio, duracaoMin: duracao }));
+    painel.querySelectorAll('.lote-dur[data-horas]').forEach((chip) => sinalizar(chip, { hora, duracaoMin: Number(chip.dataset.horas) * 60 }));
     const outro = $('loteOutroInicio');
     const mostrarHora = campoHoraAberto || !horaRapida;
     outro.setAttribute('aria-pressed', String(!horaRapida));
@@ -245,7 +288,7 @@ export function criarAgendaDias(ctx) {
     const focoNaGrade = ativo?.classList?.contains('lote-dia') ? ativo.dataset.data : null;
     renderGrade(mapa, detectar);
     if (focoNaGrade) botaoDia(focoNaGrade)?.focus({ preventScroll: true });
-    renderEditor(mapa);
+    renderEditor(mapa, detectar);
     /* O editor pode crescer ("Outro"/"Outra"): o dia em edição continua à vista. */
     if (selecionado) botaoDia(selecionado)?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
     if ($('loteContador')) $('loteContador').textContent = textoContador(marcados.size);

@@ -9,12 +9,12 @@ import {
   fmtMoeda, fmtHoras, fmtDataHora, fmtData, fmtDiaSemana,
   combinarDataHoraLocal, parseDateTimeLocal, formatarDataHoraInput, toInputLocal,
   calcularTerminoPorDuracao, validarIntervaloEscala,
-} from '../formato.mjs?v=135';
-import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=135';
-import { detectarConflitos, aplicarNorma } from '../persistencia.mjs?v=135';
-import { rotuloQuantidadePm } from '../templates.mjs?v=135';
-import { primeiraDoMes } from '../lote.mjs?v=135';
-import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=135';
+} from '../formato.mjs?v=136';
+import { TABELA_OFICIAL, regraNormativaParaData, tabelaParaData } from '../calculo.mjs?v=136';
+import { detectarConflitos, prepararDetectorConflitos, aplicarNorma } from '../persistencia.mjs?v=136';
+import { rotuloQuantidadePm } from '../templates.mjs?v=136';
+import { primeiraDoMes } from '../lote.mjs?v=136';
+import { efeitoNoLimite, perguntaLimite } from '../limite-horas.mjs?v=136';
 
 /**
  * Hora de início da última escala lançada (a última da lista salva), ou 07:00.
@@ -413,6 +413,7 @@ export function criarFormulario(ctx) {
      centralizada em calcularEscala(); esta função só formata seu retorno. */
   function atualizarResumoLancamento() {
     atualizarChipsDuracao();
+    atualizarPeriodoLancado();
     const el = $('launchResumo');
     if (!el) return;
     const inicio = $('escalaInicio')?.value || '';
@@ -530,6 +531,35 @@ export function criarFormulario(ctx) {
       if (!op.value) return;
       const preco = precoDuracao(Number(op.value));
       op.textContent = preco === null ? `${op.value} horas` : `${op.value} horas · ${moedaCurta(preco)}`;
+    });
+  }
+
+  /* v136: período com escala já lançada fica vermelho antes de tocar em Adicionar.
+     Só avisa: a gravação continua possível, com a confirmação de sempre. Sem
+     término ainda, vale o minuto do início. */
+  function atualizarPeriodoLancado() {
+    const aviso = $('periodoLancado');
+    if (!aviso) return;
+    const detectar = prepararDetectorConflitos(estado.escalas);
+    const lancadasEm = (inicio, fim) => {
+      const { duplicadas, sobrepostas } = detectar({ inicio, fim }, estado.editandoId);
+      return [...duplicadas, ...sobrepostas];
+    };
+    const inicio = $('escalaInicio')?.value || '';
+    const fim = $('escalaFim')?.value || '';
+    const lancadas = lancadasEm(inicio, fim || calcularTerminoPorDuracao(inicio, 1 / 60));
+    const texto = lancadas.length
+      ? `Já tem escala lançada: ${fmtDiaSemana(lancadas[0].inicio)}, ${fmtDataHora(lancadas[0].inicio)} → ${fmtDataHora(lancadas[0].fim)}${lancadas.length > 1 ? ` e mais ${lancadas.length - 1}` : ''}.`
+      : '';
+    /* Região viva: só escreve quando muda, para o leitor de tela não repetir. */
+    if (aviso.textContent !== texto) aviso.textContent = texto;
+    $('fieldInicio').classList.toggle('is-lancado', lancadas.length > 0);
+    $('fieldFim').classList.toggle('is-lancado', lancadas.length > 0);
+    document.querySelectorAll('#durChips .dur-chip').forEach((chip) => {
+      const ocupado = lancadasEm(inicio, calcularTerminoPorDuracao(inicio, Number(chip.dataset.horas))).length > 0;
+      chip.classList.toggle('is-lancada', ocupado);
+      if (ocupado) chip.title = 'Já existe escala neste horário.';
+      else chip.removeAttribute('title');
     });
   }
 
@@ -764,7 +794,7 @@ export function criarFormulario(ctx) {
   }
 
   return {
-    mostrarCartaoResultado, setDetalhesAvancados, validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento,
+    mostrarCartaoResultado, setDetalhesAvancados, validarFormulario, submeterFormulario, editarEscala, cancelarEdicao, atualizarResumoLancamento, atualizarPeriodoLancado,
     sincronizarTodosControlesDataHora, aplicarPartesDataHora, atualizarChipsDuracao, atualizarResumoFim, lerQtdPm,
     preencherHorarios, aplicarCamposRascunho, ligarEventos,
   };

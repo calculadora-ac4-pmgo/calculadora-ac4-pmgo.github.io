@@ -5,8 +5,8 @@
    sendo um toque de quem lança. Não usa microfone nem rede: o ditado é o do
    teclado do aparelho.
    ========================================================================== */
-import { fmtDataHora, fmtDiaSemana } from '../formato.mjs?v=135';
-import { interpretarTextoEscala } from '../texto-escala.mjs?v=135';
+import { fmtDataHora, fmtDiaSemana } from '../formato.mjs?v=136';
+import { interpretarTextoEscala } from '../texto-escala.mjs?v=136';
 
 /**
  * Frase de conferência depois de preencher.

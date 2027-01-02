@@ -633,6 +633,10 @@
   border-color: var(--gold-500);
   color: var(--navy-950);
 }
+/* v136: duração que cairia em cima de escala já lançada. */
+.dur-chip.is-lancada { background: var(--danger-soft); border-color: var(--danger); color: var(--danger-forte); }
+.dur-chip.is-lancada.is-active,
+[data-theme="dark"] .dur-chip.is-lancada.is-active { background: #b91c1c; border-color: #b91c1c; color: #fff; }
 
 @media (max-width: 560px) {
   body { font-size: 14px; }
@@ -780,7 +784,8 @@
   }
   .launch-panel #fieldInicio > label { margin-bottom: 0; }
   .launch-panel #fieldInicio > .mobile-datetime,
-  .launch-panel #fieldInicio > .field-error { grid-column: 1 / -1; }
+  .launch-panel #fieldInicio > .field-error,
+  .launch-panel #fieldInicio > .periodo-lancado { grid-column: 1 / -1; }
   .quick-date-actions { display: flex; gap: 6px; margin-bottom: 4px; }
   .quick-date-actions button {
     min-height: 44px; min-width: 64px; padding: 0 10px;
@@ -873,6 +878,8 @@
 /* AC4-015: leitura e foco do lançamento em ambos os temas. */
 #formEscala .field .control { border-color: var(--field-edge); }
 #formEscala .field.invalid .control { border-color: var(--danger); }
+/* v136: período com escala já lançada. Só avisa; adicionar continua possível. */
+#formEscala .field.is-lancado .control { border-color: var(--danger); background-color: var(--danger-soft); color: var(--danger-forte); }
 #formEscala .field-error { font-weight: 700; }
 #formEscala .mobile-datetime-part span { font-size: var(--fs-leitura); }
 #formEscala .fim-auto { color: var(--time-summary); }

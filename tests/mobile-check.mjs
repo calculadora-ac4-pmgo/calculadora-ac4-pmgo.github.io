@@ -1011,7 +1011,7 @@ const ROTEIRO_LOTE = `(async () => {
   // dia ocupado no horário da base: escolher outro horário
   dia(14)?.click(); await espera(30);
   ok('dia ocupado não marca e explica', dia(14)?.getAttribute('aria-pressed') !== 'true' &&
-     problema() === 'Já existe escala às 18:00 neste dia. Escolha outro horário abaixo.', problema());
+     /^Já lançada: .+ → .+\. Escolha outro horário\.$/.test(problema()), problema());
   ok('abre a troca de horário ali mesmo', !$('loteDiaPainel').classList.contains('hidden') && titulo() === 'Editando Sáb 14/11' &&
      $('loteDesmarcar')?.textContent.trim() === 'Cancelar' && $('loteHora')?.value === '18:00' && !$('loteCalendario')?.classList.contains('hidden'), $('loteHora')?.value);
   if ($('loteHora')) { $('loteHora').value = '13:00'; $('loteHora').dispatchEvent(new Event('change', { bubbles: true })); }
@@ -1328,9 +1328,11 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
   };
   const tocar = async (sel, nome, { rolarDedo = false } = {}) => {
     let m = await medir(sel);
-    for (let i = 0; rolarDedo && m && !m.dentro && i < 4; i++) {
+    for (let i = 0; rolarDedo && m && !(m.dentro && m.livre) && i < 6; i++) {
       const area = await medir('#loteRolagem');
-      await arrastar(area.x, area.y + (m.y > area.y ? 60 : -60), area.y + (m.y > area.y ? -60 : 60));
+      /* O dedo começa dentro da área que rola: em 320 px ela é baixa com o editor aberto. */
+      const passo = Math.min(60, area.h / 2 - 8) * (m.y > area.y ? 1 : -1);
+      await arrastar(area.x, area.y + passo, area.y - passo);
       m = await medir(sel);
     }
     const tocavel = !!m && m.dentro && m.livre && m.w >= 44 && m.h >= 44;
@@ -1408,12 +1410,22 @@ async function rodarToqueReal(cdp, sessionId, porta, largura, altura, { escuro =
     const d = document.getElementById('escalaDuracao'); d.value = '14'; d.dispatchEvent(new Event('change', { bubbles: true }));
     document.getElementById('btnSubmit').scrollIntoView({ block: 'center', behavior: 'instant' }); return 1; })()`);
   await espera(100);
+  /* v136: o período ocupado aparece em vermelho antes de tocar em Adicionar. */
+  const aviso = await avaliar(`(() => { const a = document.getElementById('periodoLancado'); const c = document.querySelector('#durChips [data-horas="14"]');
+    return JSON.stringify({ texto: a.textContent, visivel: a.getClientRects().length > 0, campo: document.getElementById('fieldInicio').classList.contains('is-lancado'), chip: c.classList.contains('is-lancada'), cabe: document.documentElement.scrollWidth <= innerWidth }); })()`).then(JSON.parse);
+  ok('formulário avisa em vermelho o período já lançado', aviso.texto === 'Já tem escala lançada: Domingo, 10/01, 08:00 → 10/01, 20:00.' && aviso.visivel && aviso.campo && aviso.chip && aviso.cabe, JSON.stringify(aviso));
   await tocar('#btnSubmit', 'Salvar escala em período já ocupado');
   for (let i = 0; i < 40 && !(await avaliar(`document.getElementById('dialogConfirm').open`)); i++) await espera(50);
   await tocar('#dialogOk', 'Continuar apesar da sobreposição');
   for (let i = 0; i < 40 && !(await avaliar(`document.getElementById('dialogLote').open`)); i++) await espera(50);
   ok('calendário abre mesmo com outras escalas no período', await avaliar(`document.getElementById('dialogLote').open && !document.getElementById('dialogResultado').open && document.querySelectorAll('#loteGrade .lote-dia').length > 27`));
   await espera(300);
+  const verm = await avaliar(`[...document.querySelectorAll('#loteGrade .is-lancada, #loteGrade .is-continua')].map((b) => b.querySelector('.lote-dia-num').textContent + '=' + b.querySelector('.lote-dia-hora').textContent + (b.scrollWidth > b.clientWidth ? '!' : '')).join(' ')`);
+  ok('dias já lançados em vermelho, com a hora', verm === '8=18h 9=08h 10=08h', verm);
+  await tocar('#loteGrade [data-data="2027-01-09"]', 'Dia já lançado', { rolarDedo: true });
+  const ed = await avaliar(`document.getElementById('loteDiaProblema').textContent + '|' + [...document.querySelectorAll('#loteDiaPainel .is-lancada')].map((c) => c.textContent).join(' ')`);
+  ok('editor diz qual escala ocupa e avisa nos atalhos', ed === 'Já lançada: Sáb 09/01 08:00 → Dom 10/01 08:00. Escolha outro horário.|07h 08h 18h 19h 12h 14h 24h', ed);
+  ok('dia já lançado não é marcado sozinho', (await ler()).marcados === '', (await ler()).marcados);
   await tocar('#loteGrade [data-data="2027-01-20"]', 'Qua 20/01', { rolarDedo: true });
   ok('dia marcado no calendário', (await ler()).marcados.startsWith('20='), (await ler()).marcados);
   await avaliar(`(() => { document.querySelectorAll('dialog[open]').forEach((d) => d.close()); localStorage.removeItem('pmgoEscalas'); localStorage.removeItem('pmgoRascunhoLote'); return 1; })()`);

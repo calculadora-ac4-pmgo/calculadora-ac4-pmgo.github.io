@@ -6,10 +6,10 @@
    ========================================================================== */
 import {
   fmtMoeda, fmtHoras, fmtData, fmtDiaSemana, fmtHora, parseDateTimeLocal, toInputLocal, escapeHTML,
-} from '../formato.mjs?v=135';
-import { labelOrigem } from '../calculo.mjs?v=135';
-import { STATUS_ESCALA, gerarIdEscala } from '../persistencia.mjs?v=135';
-import { STATUS_INFO, statusEscala, botoesAcaoHTML, seletorStatusHTML, cardEscalaHTML } from '../templates.mjs?v=135';
+} from '../formato.mjs?v=136';
+import { labelOrigem } from '../calculo.mjs?v=136';
+import { STATUS_ESCALA, gerarIdEscala } from '../persistencia.mjs?v=136';
+import { STATUS_INFO, statusEscala, botoesAcaoHTML, seletorStatusHTML, cardEscalaHTML } from '../templates.mjs?v=136';
 
 /**
  * Cria a lista de escalas.

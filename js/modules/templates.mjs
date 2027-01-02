@@ -7,8 +7,8 @@
    ========================================================================== */
 import {
   fmtMoeda, fmtHoras, fmtData, fmtDiaSemana, fmtHora, parseDateTimeLocal, escapeHTML,
-} from './formato.mjs?v=135';
-import { STATUS_ESCALA } from './persistencia.mjs?v=135';
+} from './formato.mjs?v=136';
+import { STATUS_ESCALA } from './persistencia.mjs?v=136';
 
 export const STATUS_INFO = Object.freeze({
   planejada: { label: 'Planejada', curto: 'Planejadas' },

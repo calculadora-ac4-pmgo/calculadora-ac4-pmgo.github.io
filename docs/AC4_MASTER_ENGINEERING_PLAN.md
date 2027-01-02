@@ -192,6 +192,10 @@ Preservar integralmente cálculos e regras de horas por decisão expressa do ges
 - Limites conhecidos: um rascunho de cada tipo por aparelho; com duas abas abertas vale o último gravado.
 - Testes: leitura defensiva (9 casos) e jornada de toque com reabertura em 360×640 e 393×852. Interrupção em aparelho físico ainda não ensaiada.
 
+### Período já lançado em vermelho (v136)
+
+- Pedido do gestor (02/01/2027): formulário e calendário destacam em vermelho o período que já tem escala. É só aviso visual: o formulário continua permitindo com confirmação, e o calendário continua exigindo outro horário. Nenhuma regra de cálculo alterada.
+
 ### Horas e valor no calendário em lote (v135)
 
 - Pedido do gestor (02/01/2027): a tela do calendário mostra, a cada dia marcado, horas e valor dos dias marcados, o valor do dia em edição e o total do mês exibido. Usa a função de cálculo existente; nenhuma regra alterada.

@@ -4,9 +4,9 @@
    e janela de conferência: o usuário vê dia e horário de cada escala, desmarca
    o que não quiser e confirma. Estado só via `estado`.
    ========================================================================== */
-import { fmtMoeda, fmtHora, fmtData, parseDateTimeLocal, escapeHTML } from '../formato.mjs?v=135';
-import { mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=135';
-import { sugestaoRepetirSemana, gerarEscalasSemana, itemSelecionavel } from '../repetir-semana.mjs?v=135';
+import { fmtMoeda, fmtHora, fmtData, parseDateTimeLocal, escapeHTML } from '../formato.mjs?v=136';
+import { mesesAcimaDoLimite, perguntaLimite } from '../limite-horas.mjs?v=136';
+import { sugestaoRepetirSemana, gerarEscalasSemana, itemSelecionavel } from '../repetir-semana.mjs?v=136';
 
 const diaCurtoBR = new Intl.DateTimeFormat('pt-BR', { weekday: 'short' });
 const dataDe = (v) => parseDateTimeLocal(v) || new Date(v);

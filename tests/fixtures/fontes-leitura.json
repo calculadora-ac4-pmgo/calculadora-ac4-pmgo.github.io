@@ -62,7 +62,9 @@
     ".lote-dia-conferencia",
     ".lote-desmarcar",
     ".lote-dia-valor",
-    ".lote-mes-total"
+    ".lote-mes-total",
+    ".lote-legenda",
+    ".periodo-lancado"
   ],
   "naoAvaliaveisAceitos": []
 }

@@ -5,7 +5,7 @@
    - haptic: vibração curta, quando o aparelho suporta.
    Criado uma única vez pelo app.js (a fila de toasts precisa ser única).
    ========================================================================== */
-import { escapeHTML } from '../formato.mjs?v=135';
+import { escapeHTML } from '../formato.mjs?v=136';
 
 /**
  * Cria os avisos da interface.
